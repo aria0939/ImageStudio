@@ -348,8 +348,25 @@ private fun PinShortcutButton() {
 }
 
 @Composable
-private fun EmbeddedPickerButton(
-    onNavigate: (Screen) -> Unit
+private fun EmbeddedPickerButton(onNavigate: (Screen) -> Unit) {
+    MainImageIntake(onNavigate) { pick, pickWithSource ->
+        EnhancedIconButton(
+            onClick = pick,
+            onLongClick = pickWithSource,
+            forceMinimumInteractiveComponentSize = false
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.PhotoPrints,
+                contentDescription = "Embedded Picker Button"
+            )
+        }
+    }
+}
+
+@Composable
+internal fun MainImageIntake(
+    onNavigate: (Screen) -> Unit,
+    content: @Composable (pick: () -> Unit, pickWithSource: () -> Unit) -> Unit
 ) {
     var editSheetData by remember {
         mutableStateOf(listOf<Uri>())
@@ -363,16 +380,7 @@ private fun EmbeddedPickerButton(
         editSheetData = uris
     }
 
-    EnhancedIconButton(
-        onClick = imagePicker::pickImage,
-        onLongClick = { showOneTimeImagePickingDialog = true },
-        forceMinimumInteractiveComponentSize = false
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.PhotoPrints,
-            contentDescription = "Embedded Picker Button"
-        )
-    }
+    content(imagePicker::pickImage) { showOneTimeImagePickingDialog = true }
 
     OneTimeImagePickingDialog(
         onDismiss = { showOneTimeImagePickingDialog = false },

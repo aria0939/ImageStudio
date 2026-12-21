@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_brand" translatable="false">Image Studio</string>
+    <string name="studio_tagline">Your images. Your way.</string>
+    <string name="studio_home">Home</string>
+    <string name="studio_all_tools">All tools</string>
+    <string name="studio_find_tool">Find a tool</string>
+    <string name="studio_start_image">Start with an image</string>
+    <string name="studio_choose_description">Choose photos, then pick what you want to do.</string>
+    <string name="studio_choose_photos">Choose photos</string>
+    <string name="studio_quick_tools">Quick tools</string>
+    <string name="studio_view_all">View all</string>
+    <string name="studio_see_all">See all</string>
+    <string name="studio_recent_empty">Your recently opened tools will appear here.</string>
+    <string name="studio_compress">Compress</string>
+    <string name="studio_resize">Resize</string>
+    <string name="studio_convert">Convert</string>
+    <string name="studio_create_pdf">Create PDF</string>
+    <string name="studio_remove_bg">Remove background</string>
+    <string name="studio_pdf" translatable="false">PDF</string>
+    <string name="studio_pdf_studio">PDF Studio</string>
+    <string name="studio_grid">Grid</string>
+    <string name="studio_list">List</string>
+    <string name="studio_clear">Clear</string>
+    <string name="studio_tool_options">Tool options</string>
+    <string name="studio_organize">Organize tools</string>
+    <string name="studio_favorite">Add %1$s to favorites</string>
+    <string name="studio_unfavorite">Remove %1$s from favorites</string>
+    <plurals name="studio_tools_count">
+        <item quantity="one">%d tool</item>
+        <item quantity="other">%d tools</item>
+    </plurals>
+    <plurals name="studio_matches_count">
+        <item quantity="one">%d match</item>
+        <item quantity="other">%d matches</item>
+    </plurals>
+</resources>

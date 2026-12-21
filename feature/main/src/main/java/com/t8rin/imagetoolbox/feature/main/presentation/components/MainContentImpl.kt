@@ -18,6 +18,7 @@
 package com.t8rin.imagetoolbox.feature.main.presentation.components
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
@@ -30,10 +31,13 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -46,6 +50,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -55,9 +60,11 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import com.t8rin.imagetoolbox.core.settings.domain.model.SnowfallMode
+import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
 import com.t8rin.imagetoolbox.core.ui.theme.appBackgroundBehind
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ProvidesValue
@@ -66,6 +73,7 @@ import com.t8rin.imagetoolbox.core.ui.utils.provider.rememberCurrentLifecycleEve
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedTopAppBarType
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.realisticSnowfall
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
@@ -86,6 +94,33 @@ internal fun MainContentImpl(
     lastUsedTools: List<UiLastUsedTool>
 ) {
     val settingsState = LocalSettingsState.current
+    val scope = rememberCoroutineScope()
+    var organizing by rememberSaveable { mutableStateOf(false) }
+
+    if (!organizing) {
+        LocalLayoutDirection.ProvidesValue(layoutDirection) {
+            GlassStudio(
+                onNavigate = onNavigate,
+                onSettings = {
+                    if (settingsState.useFullscreenSettings || !isSheetSlideable) {
+                        onNavigate(Screen.Settings())
+                    } else {
+                        scope.launch { sideSheetState.open() }
+                    }
+                },
+                onOrganize = { organizing = true },
+                onToggleFavorite = onToggleFavorite,
+                onGetClipList = onGetClipList,
+                onUpdate = onTryGetUpdate,
+                isUpdateAvailable = isUpdateAvailable,
+                drawerOpen = sideSheetState.isOpen,
+                lastUsedTools = lastUsedTools
+            )
+        }
+        return
+    }
+
+    BackHandler(enabled = !sideSheetState.isOpen) { organizing = false }
 
     var selectedNavigationItem by rememberSaveable { mutableIntStateOf(0) }
     val showFavoriteTabInGroupedMode =
@@ -208,12 +243,15 @@ internal fun MainContentImpl(
                     key = colorScheme.primary
                 }
 
-                if (showSnowfall) {
-                    key(key) {
+                Column {
+                    if (showSnowfall) key(key) {
+                        topBar()
+                    } else {
                         topBar()
                     }
-                } else {
-                    topBar()
+                    TextButton(onClick = { organizing = false }) {
+                        Text(stringResource(R.string.studio_home))
+                    }
                 }
             },
             bottomBar = {

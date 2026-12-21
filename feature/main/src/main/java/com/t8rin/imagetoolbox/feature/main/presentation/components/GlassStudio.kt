@@ -1,0 +1,725 @@
+/*
+ * ImageToolbox is an image editor for android
+ * Copyright (c) 2026 T8RIN (Malik Mukhametzyanov)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.t8rin.imagetoolbox.feature.main.presentation.components
+
+import android.content.ClipboardManager
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.resources.Icons
+import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.resources.icons.*
+import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.utils.helper.AppToastHost
+import com.t8rin.imagetoolbox.core.ui.utils.helper.clipList
+import com.t8rin.imagetoolbox.core.ui.utils.helper.rememberClipboardData
+import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
+import com.t8rin.imagetoolbox.core.ui.utils.navigation.matchesSearchQuery
+
+private enum class StudioPage { Home, Tools, Favorites }
+
+@Composable
+internal fun GlassStudio(
+    onNavigate: (Screen) -> Unit,
+    onSettings: () -> Unit,
+    onOrganize: () -> Unit,
+    onToggleFavorite: (Screen) -> Unit,
+    onGetClipList: (List<Uri>) -> Unit,
+    onUpdate: () -> Unit,
+    isUpdateAvailable: Boolean,
+    drawerOpen: Boolean,
+    lastUsedTools: List<UiLastUsedTool>
+) {
+    val context = LocalContext.current
+    val settings = LocalSettingsState.current
+    val preferences = remember(context) { context.getSharedPreferences("glass_studio", Context.MODE_PRIVATE) }
+    var listMode by remember { mutableStateOf(preferences.getBoolean("catalogue_list", false)) }
+    var page by rememberSaveable { mutableStateOf(StudioPage.Home) }
+    var category by rememberSaveable { mutableIntStateOf(R.string.all) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var focusSearch by rememberSaveable { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
+
+    fun openTools(search: Boolean) {
+        category = R.string.all
+        query = ""
+        focusSearch = search
+        page = StudioPage.Tools
+    }
+
+    fun goBack() {
+        if (query.isNotEmpty()) query = "" else page = StudioPage.Home
+    }
+
+    BackHandler(enabled = page != StudioPage.Home && !drawerOpen) { goBack() }
+
+    GlassNoirTheme {
+        val colors = MaterialTheme.colorScheme
+        BoxWithConstraints(
+            Modifier.fillMaxSize()
+                .background(colors.background)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .imePadding()
+        ) {
+            val wide = maxWidth >= 700.dp
+            val padding = if (maxWidth < 360.dp) GlassNoir.CompactPadding else GlassNoir.ScreenPadding
+            val clipboard by rememberClipboardData()
+            val emptyClipboard = stringResource(R.string.clipboard_paste_invalid_empty)
+            val navigation: @Composable (Boolean) -> Unit = { rail ->
+                StudioNavigation(
+                    rail = rail,
+                    page = page,
+                    onHome = { page = StudioPage.Home },
+                    onTools = { if (page != StudioPage.Tools) openTools(search = false) },
+                    onFavorites = {
+                        if (page != StudioPage.Favorites) {
+                            query = ""
+                            focusSearch = false
+                            page = StudioPage.Favorites
+                        }
+                    },
+                    onSettings = onSettings
+                )
+            }
+
+            Row(Modifier.fillMaxSize().padding(horizontal = padding), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (wide) Box(Modifier.align(Alignment.CenterVertically)) { navigation(true) }
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    if (page == StudioPage.Home) {
+                        StudioHome(
+                            modifier = Modifier.weight(1f),
+                            lastUsedTools = lastUsedTools,
+                            onSettings = onSettings,
+                            onNavigate = onNavigate,
+                            onTools = ::openTools
+                        )
+                    } else {
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                            GlassIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.studio_home), {
+                                query = ""
+                                page = StudioPage.Home
+                            }, mirror = rtl)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                stringResource(if (page == StudioPage.Tools) R.string.studio_all_tools else R.string.gallery_favorites),
+                                Modifier.weight(1f), fontSize = 24.sp, fontWeight = FontWeight.Bold
+                            )
+                            if (!settings.allowAutoClipboardPaste || clipboard.isNotEmpty()) {
+                                GlassIconButton(Icons.Rounded.ContentPaste, stringResource(R.string.clipboard), {
+                                    val uris = if (settings.allowAutoClipboardPaste) clipboard else
+                                        context.getSystemService(ClipboardManager::class.java).clipList()
+                                    if (uris.isEmpty()) {
+                                        AppToastHost.showToast(emptyClipboard, icon = Icons.Rounded.ContentPasteOff)
+                                    } else onGetClipList(uris)
+                                })
+                            }
+                            Box {
+                                GlassIconButton(Icons.Rounded.MoreVert, stringResource(R.string.studio_tool_options), {
+                                    showMenu = true
+                                })
+                                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.studio_organize)) },
+                                        onClick = { showMenu = false; onOrganize() }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.recently_used)) },
+                                        onClick = { showMenu = false; onNavigate(Screen.UsageStatistics) }
+                                    )
+                                    if (settings.isAiAssistantEnabled) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.ai_assistant)) },
+                                            onClick = { showMenu = false; onNavigate(Screen.Assistant(source = Screen.Main)) }
+                                        )
+                                    }
+                                    if (isUpdateAvailable) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.update)) },
+                                            onClick = { showMenu = false; onUpdate() }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (settings.screensSearchEnabled) {
+                            val requester = remember { FocusRequester() }
+                            val focusManager = LocalFocusManager.current
+                            OutlinedTextField(
+                                modifier = Modifier.fillMaxWidth().focusRequester(requester),
+                                value = query,
+                                onValueChange = { query = it },
+                                singleLine = true,
+                                shape = RoundedCornerShape(GlassNoir.TileRadius),
+                                label = { Text(stringResource(R.string.studio_find_tool)) },
+                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                                trailingIcon = if (query.isNotEmpty()) {
+                                    { TextButton(onClick = { query = "" }) { Text(stringResource(R.string.studio_clear)) } }
+                                } else null
+                            )
+                            LaunchedEffect(focusSearch) {
+                                if (focusSearch) {
+                                    requester.requestFocus()
+                                    focusSearch = false
+                                }
+                            }
+                        }
+
+                        StudioCatalogue(
+                            modifier = Modifier.weight(1f),
+                            favoritesOnly = page == StudioPage.Favorites,
+                            category = category,
+                            onCategory = { category = it },
+                            query = if (settings.screensSearchEnabled) query.trim() else "",
+                            listMode = listMode,
+                            onListMode = {
+                                listMode = it
+                                preferences.edit().putBoolean("catalogue_list", it).apply()
+                            },
+                            onNavigate = onNavigate,
+                            onToggleFavorite = onToggleFavorite
+                        )
+                    }
+                    if (!wide) navigation(false)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudioHome(
+    modifier: Modifier,
+    lastUsedTools: List<UiLastUsedTool>,
+    onSettings: () -> Unit,
+    onNavigate: (Screen) -> Unit,
+    onTools: (Boolean) -> Unit
+) {
+    val settings = LocalSettingsState.current
+    val colors = MaterialTheme.colorScheme
+    val fontScale = LocalDensity.current.fontScale
+    val configuredTitle = settings.mainScreenTitle
+    val quickTools = remember {
+        listOf(
+            Screen.WeightResize() to R.string.studio_compress,
+            Screen.ResizeAndConvert() to R.string.studio_resize,
+            Screen.FormatConversion() to R.string.studio_convert,
+            Screen.PdfTools.ImagesToPdf() to R.string.studio_create_pdf,
+            Screen.EraseBackground() to R.string.studio_remove_bg,
+            Screen.DocumentScanner to R.string.document_scanner
+        )
+    }
+
+    Column(
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PhotoArt(Modifier.size(44.dp), stacked = false)
+            Column(Modifier.weight(1f)) {
+                val brand = stringResource(R.string.studio_brand)
+                val title = if (configuredTitle == stringResource(R.string.app_name) || configuredTitle.isBlank()) {
+                    buildAnnotatedString {
+                        val split = brand.lastIndexOf(' ')
+                        if (split < 0) append(brand) else {
+                            append(brand.substring(0, split + 1))
+                            withStyle(SpanStyle(color = colors.primary)) { append(brand.substring(split + 1)) }
+                        }
+                    }
+                } else AnnotatedString(configuredTitle)
+                Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.studio_tagline), color = colors.onSurfaceVariant)
+            }
+            GlassIconButton(Icons.Outlined.Settings, stringResource(R.string.settings), onSettings)
+        }
+
+        GlassPanel(Modifier.fillMaxWidth(), onClick = { onTools(settings.screensSearchEnabled) }) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Outlined.Search, null, tint = colors.onSurfaceVariant)
+                Text(
+                    stringResource(if (settings.screensSearchEnabled) R.string.studio_find_tool else R.string.studio_all_tools),
+                    Modifier.weight(1f), color = colors.onSurfaceVariant
+                )
+                if (settings.screensSearchEnabled && fontScale < 1.4f) {
+                    Text(stringResource(R.string.studio_all_tools), color = colors.onSurfaceVariant, fontSize = 12.sp)
+                }
+            }
+        }
+
+        GlassPanel(Modifier.fillMaxWidth(), radius = GlassNoir.HeroRadius, surface = GlassSurface.Hero) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 166.dp).padding(15.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.studio_start_image), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(R.string.studio_choose_description), color = colors.onSurfaceVariant)
+                    MainImageIntake(onNavigate) { pick, pickWithSource ->
+                        val label = stringResource(R.string.studio_choose_photos)
+                        Row(
+                            Modifier.heightIn(min = GlassNoir.Touch)
+                                .clip(RoundedCornerShape(GlassNoir.ActionRadius))
+                                .background(GlassNoir.Action)
+                                .combinedClickable(role = Role.Button, onClick = pick, onLongClick = pickWithSource)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Outlined.PhotoPrints, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                            Text(label, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                if (fontScale <= 1.3f) {
+                    PhotoArt(Modifier.weight(0.55f, fill = false).widthIn(max = 124.dp)
+                        .fillMaxWidth().aspectRatio(150f / 140), stacked = true)
+                }
+            }
+        }
+
+        StudioToolCard(Screen.PdfTools, onOpen = { onNavigate(Screen.PdfTools) }, listMode = true,
+            title = stringResource(R.string.studio_pdf_studio))
+
+        StudioSection(R.string.studio_quick_tools, R.string.studio_view_all) { onTools(false) }
+        BoxWithConstraints {
+            val columns = if (maxWidth < 310.dp || fontScale >= 1.4f) 2 else 3
+            Column(verticalArrangement = Arrangement.spacedBy(GlassNoir.Gap)) {
+                quickTools.chunked(columns).forEach { group ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(GlassNoir.Gap)) {
+                        group.forEach { (screen, title) ->
+                            GlassPanel(Modifier.weight(1f), radius = GlassNoir.TileRadius, onClick = { onNavigate(screen) }) {
+                                Column(
+                                    Modifier.fillMaxWidth().heightIn(min = 101.dp).padding(horizontal = 6.dp, vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
+                                ) {
+                                    ToolIcon(screen)
+                                    Text(stringResource(title), textAlign = TextAlign.Center, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(screen.subtitle), textAlign = TextAlign.Center, fontSize = 11.sp,
+                                        color = colors.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (settings.showToolsHistory) {
+            StudioSection(R.string.recently_used, R.string.studio_see_all) { onNavigate(Screen.UsageStatistics) }
+            if (lastUsedTools.isEmpty()) {
+                GlassPanel(Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.studio_recent_empty), Modifier.padding(14.dp),
+                        color = colors.onSurfaceVariant)
+                }
+            } else {
+                lastUsedTools.take(2).forEach { tool ->
+                    StudioToolCard(tool.screen, onOpen = { onNavigate(tool.screen) }, listMode = true)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudioSection(title: Int, action: Int, onAction: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(title), Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        TextButton(onClick = onAction) { Text(stringResource(action)) }
+    }
+}
+
+@Composable
+private fun StudioCatalogue(
+    modifier: Modifier,
+    favoritesOnly: Boolean,
+    category: Int,
+    onCategory: (Int) -> Unit,
+    query: String,
+    listMode: Boolean,
+    onListMode: (Boolean) -> Unit,
+    onNavigate: (Screen) -> Unit,
+    onToggleFavorite: (Screen) -> Unit
+) {
+    val settings = LocalSettingsState.current
+    val topLevel = remember { Screen.typedEntries.flatMap { it.entries }.distinctBy { it.id } }
+    val sections = remember {
+        Screen.typedEntries.map { it.title to it.entries } + (R.string.studio_pdf to Screen.PdfTools.options)
+    }
+    val order = if (settings.groupOptionsByTypes && !favoritesOnly && query.isEmpty()) {
+        settings.groupedScreenOrder
+    } else settings.screenList
+    val favoriteIds = settings.favoriteScreenList
+    val results = remember(favoritesOnly, category, query, order, favoriteIds) {
+        val candidates = when {
+            favoritesOnly -> Screen.entries.filter { it.id in favoriteIds }
+            category != R.string.all -> sections.firstOrNull { it.first == category }?.second.orEmpty()
+            query.isNotEmpty() -> Screen.entries
+            else -> topLevel
+        }
+        val rank = order.withIndex().associate { it.value to it.index }
+        candidates.distinctBy { it.id }.filter { it.matchesSearchQuery(query) }
+            .sortedBy { rank[it.id] ?: Int.MAX_VALUE }
+    }
+
+    if (!favoritesOnly) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            (listOf(R.string.all) + sections.map { it.first }).forEach { label ->
+                FilterChip(
+                    selected = category == label,
+                    onClick = { onCategory(label) },
+                    label = { Text(stringResource(label)) },
+                    modifier = Modifier.heightIn(min = GlassNoir.Touch)
+                )
+            }
+        }
+    }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            pluralStringResource(
+                if (query.isEmpty()) R.plurals.studio_tools_count else R.plurals.studio_matches_count,
+                results.size, results.size
+            ),
+            Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Bold
+        )
+        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            LayoutChip(R.string.studio_grid, !listMode) { onListMode(false) }
+            LayoutChip(R.string.studio_list, listMode) { onListMode(true) }
+        }
+    }
+
+    val minColumn = (145 * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp
+    val resultSections = remember(results, favoritesOnly, category, settings.groupOptionsByTypes) {
+        if (favoritesOnly || category != R.string.all || !settings.groupOptionsByTypes) {
+            listOf(null to results)
+        } else {
+            val sectionById = buildMap {
+                sections.forEach { (title, entries) ->
+                    entries.forEach { putIfAbsent(it.id, title) }
+                }
+                Screen.SvgTools.options.forEach { putIfAbsent(it.id, R.string.tools) }
+            }
+            val bySection = results.groupBy { sectionById[it.id] }
+            (sections.map { it.first } + null).mapNotNull { title ->
+                bySection[title]?.let { title to it }
+            }
+        }
+    }
+    key(favoritesOnly, category, listMode) {
+        LazyVerticalGrid(
+            modifier = modifier.fillMaxWidth(),
+            columns = if (listMode) GridCells.Fixed(1) else GridCells.Adaptive(minColumn),
+            contentPadding = PaddingValues(bottom = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(GlassNoir.Gap),
+            verticalArrangement = Arrangement.spacedBy(GlassNoir.Gap)
+        ) {
+            if (results.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    GlassPanel(Modifier.fillMaxWidth()) {
+                        Text(
+                            stringResource(
+                                if (favoritesOnly && query.isEmpty()) R.string.no_favorite_options_selected
+                                else R.string.nothing_found_by_search
+                            ),
+                            Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            resultSections.forEach { (heading, screens) ->
+                if (heading != null) {
+                    item(key = "heading-$heading", span = { GridItemSpan(maxLineSpan) }) {
+                        Text(
+                            stringResource(heading),
+                            Modifier.padding(top = 5.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                items(screens, key = { it.id }) { screen ->
+                    StudioToolCard(
+                        screen = screen,
+                        onOpen = { onNavigate(screen) },
+                        listMode = listMode,
+                        favorite = screen.id in favoriteIds,
+                        onFavorite = { onToggleFavorite(screen) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LayoutChip(label: Int, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(stringResource(label)) },
+        modifier = Modifier.heightIn(min = GlassNoir.Touch)
+    )
+}
+
+@Composable
+private fun StudioToolCard(
+    screen: Screen,
+    onOpen: () -> Unit,
+    listMode: Boolean,
+    title: String = stringResource(screen.title),
+    favorite: Boolean = false,
+    onFavorite: (() -> Unit)? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    GlassPanel(Modifier.fillMaxWidth(), radius = GlassNoir.TileRadius) {
+        if (listMode) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f).heightIn(min = 58.dp)
+                        .combinedClickable(role = Role.Button, onClick = onOpen).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ToolIcon(screen)
+                    Column {
+                        Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(stringResource(screen.subtitle), color = colors.onSurfaceVariant, fontSize = 12.sp)
+                    }
+                }
+                if (onFavorite != null) FavoriteButton(title, favorite, onFavorite)
+            }
+        } else {
+            Column(
+                Modifier.fillMaxWidth().heightIn(min = 110.dp)
+                    .combinedClickable(role = Role.Button, onClick = onOpen)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Box(Modifier.heightIn(min = 36.dp), contentAlignment = Alignment.CenterStart) { ToolIcon(screen) }
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(stringResource(screen.subtitle), color = colors.onSurfaceVariant, fontSize = 12.sp)
+            }
+            if (onFavorite != null) {
+                Box(Modifier.align(Alignment.TopEnd)) { FavoriteButton(title, favorite, onFavorite) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoriteButton(title: String, favorite: Boolean, onClick: () -> Unit) {
+    IconToggleButton(checked = favorite, onCheckedChange = { onClick() }, modifier = Modifier.size(GlassNoir.Touch)) {
+        Icon(
+            if (favorite) Icons.Rounded.Star else Icons.Outlined.Star,
+            stringResource(if (favorite) R.string.studio_unfavorite else R.string.studio_favorite, title),
+            tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun ToolIcon(screen: Screen) {
+    val pdf = screen == Screen.PdfTools || Screen.PdfTools.options.any { it.id == screen.id }
+    Icon(
+        screen.icon ?: Icons.Outlined.ServiceToolbox,
+        contentDescription = null,
+        modifier = Modifier.size(24.dp),
+        tint = if (pdf) GlassNoir.pdfAccent else MaterialTheme.colorScheme.primary
+    )
+}
+
+@Composable
+private fun GlassIconButton(icon: ImageVector, label: String, onClick: () -> Unit, mirror: Boolean = false) {
+    GlassPanel(radius = GlassNoir.TileRadius) {
+        IconButton(onClick = onClick, modifier = Modifier.size(GlassNoir.Touch)) {
+            Icon(icon, label, modifier = if (mirror) Modifier.graphicsLayer(scaleX = -1f) else Modifier)
+        }
+    }
+}
+
+@Composable
+private fun StudioNavigation(
+    rail: Boolean,
+    page: StudioPage,
+    onHome: () -> Unit,
+    onTools: () -> Unit,
+    onFavorites: () -> Unit,
+    onSettings: () -> Unit
+) {
+    val content: @Composable () -> Unit = {
+        StudioNavItem(Icons.Outlined.Home, R.string.studio_home, page == StudioPage.Home, rail, onHome)
+        StudioNavItem(Icons.Outlined.ServiceToolbox, R.string.tools, page == StudioPage.Tools, rail, onTools)
+        StudioNavItem(Icons.Outlined.Favorite, R.string.gallery_favorites, page == StudioPage.Favorites, rail, onFavorites)
+        StudioNavItem(Icons.Outlined.Settings, R.string.settings, null, rail, onSettings)
+    }
+
+    GlassPanel(
+        modifier = if (rail) Modifier.widthIn(min = 76.dp) else Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        radius = GlassNoir.NavigationRadius,
+        surface = GlassSurface.Navigation
+    ) {
+        if (rail) {
+            Column(Modifier.padding(5.dp).selectableGroup(), content = { content() })
+        } else {
+            // Flow allows labels and targets to stay readable at large font scales.
+            FlowRow(
+                Modifier.fillMaxWidth().padding(5.dp).selectableGroup(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) { content() }
+        }
+    }
+}
+
+@Composable
+private fun StudioNavItem(icon: ImageVector, label: Int, selected: Boolean?, rail: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val active = selected == true
+    val color = if (active) Color.White else colors.onSurfaceVariant
+    Column(
+        Modifier.widthIn(min = if (rail) 68.dp else GlassNoir.Touch)
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(GlassNoir.TileRadius))
+            .then(if (active) Modifier.background(GlassNoir.Action) else Modifier)
+            .then(
+                if (selected == null) Modifier.combinedClickable(role = Role.Button, onClick = onClick)
+                else Modifier.selectable(selected = active, role = Role.Tab, onClick = onClick)
+            )
+            .padding(horizontal = 9.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(icon, null, tint = color, modifier = Modifier.size(22.dp))
+        Text(stringResource(label), color = color, fontSize = 11.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+// Native rendition of the supplied Glass Noir hero artwork.
+@Composable
+private fun PhotoArt(modifier: Modifier, stacked: Boolean) {
+    Canvas(modifier) {
+        val unit = minOf(size.width / 150f, size.height / 140f)
+        scale(unit, unit, pivot = center) {
+            val origin = center - Offset(75f, 70f)
+            if (stacked) {
+                rotate(16f, origin + Offset(89f, 61f)) {
+                    drawRoundRect(
+                        Brush.linearGradient(listOf(Color(0xFF459CFA), Color(0xFF16345D)), origin + Offset(43f, 14f), origin + Offset(134f, 108f)),
+                        origin + Offset(43f, 14f), Size(91f, 94f), CornerRadius(18f)
+                    )
+                }
+                rotate(5f, origin + Offset(77f, 71f)) {
+                    drawRoundRect(Color(0xFF2865AB), origin + Offset(31f, 24f), Size(91f, 94f), CornerRadius(18f))
+                    drawRoundRect(Color(0xFF81BCFF), origin + Offset(31f, 24f), Size(91f, 94f), CornerRadius(18f), style = Stroke(1.2f))
+                }
+            }
+            val front = if (stacked) origin else origin + Offset(10f, -10f)
+            rotate(-10f, front + Offset(68f, 79f)) {
+                drawRoundRect(
+                    Brush.linearGradient(listOf(Color(0xFFA4DEFF), Color(0xFF328BE6), Color(0xFF174276)),
+                        front + Offset(15f, 33f), front + Offset(115f, 127f)),
+                    front + Offset(15f, 33f), Size(100f, 94f), CornerRadius(20f)
+                )
+                drawRoundRect(Color(0xFFC6EDFF), front + Offset(15f, 33f), Size(100f, 94f),
+                    CornerRadius(20f), style = Stroke(1.3f))
+                drawCircle(Color(0xFFD5F1FF), 10f, front + Offset(89f, 56f))
+                val mountains = Path().apply {
+                    moveTo(front.x + 23, front.y + 108)
+                    lineTo(front.x + 49, front.y + 73)
+                    lineTo(front.x + 71, front.y + 97)
+                    lineTo(front.x + 84, front.y + 83)
+                    lineTo(front.x + 107, front.y + 108)
+                    lineTo(front.x + 107, front.y + 118)
+                    lineTo(front.x + 23, front.y + 118)
+                    close()
+                }
+                drawPath(mountains, Brush.verticalGradient(listOf(Color(0xFFE4F7FF), Color(0xFF5FB8FF)),
+                    front.y + 73, front.y + 118))
+            }
+        }
+    }
+}
