@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_picker_title">Select images</string>
+    <string name="studio_picker_review">Review order</string>
+    <string name="studio_picker_actions">Choose an action</string>
+    <string name="studio_picker_back">Back</string>
+    <string name="studio_picker_sources">Sources</string>
+    <string name="studio_picker_private">Private by design</string>
+    <string name="studio_picker_private_description">Choose only the images you want to use.</string>
+    <string name="studio_picker_browse">Browse photos</string>
+    <string name="studio_picker_folder">Browse folder</string>
+    <string name="studio_picker_preferred">Use preferred picker</string>
+    <string name="studio_picker_search">Search by file name</string>
+    <string name="studio_picker_sort_name">Sort by name</string>
+    <string name="studio_picker_empty">Choose images to build your selection.</string>
+    <string name="studio_picker_image">Image</string>
+    <string name="studio_picker_preview">Preview image</string>
+    <string name="studio_picker_preview_file">Preview %1$s</string>
+    <string name="studio_picker_position">%1$d. %2$s</string>
+    <string name="studio_picker_unreadable">File unavailable or empty. Remove it or select it again.</string>
+    <string name="studio_picker_size_unknown">File size unavailable</string>
+    <string name="studio_picker_move_up">Move up</string>
+    <string name="studio_picker_move_down">Move down</string>
+    <string name="studio_picker_continue">Continue</string>
+    <string name="studio_picker_checking">Checking images…</string>
+    <string name="studio_picker_discard">Discard selection?</string>
+    <string name="studio_picker_discard_description">Your original files will stay on your device.</string>
+    <string name="studio_picker_discard_action">Discard</string>
+    <string name="studio_picker_select">Select image</string>
+    <string name="studio_picker_deselect">Deselect image</string>
+    <string name="studio_picker_no_actions">No tools are available for this selection.</string>
+    <string name="studio_picker_incompatible">This tool cannot open the current selection.</string>
+    <plurals name="studio_picker_selected">
+        <item quantity="one">%d image selected</item>
+        <item quantity="other">%d images selected</item>
+    </plurals>
+</resources>

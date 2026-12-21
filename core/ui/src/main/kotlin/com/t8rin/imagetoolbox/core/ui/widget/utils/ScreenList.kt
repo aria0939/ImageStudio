@@ -467,7 +467,7 @@ fun Screen.withSelectedUris(uris: List<Uri>, extraDataType: ExtraDataType?): Scr
 }
 
 @Composable
-internal fun List<Uri>.screenList(
+fun List<Uri>.screenList(
     extraDataType: ExtraDataType?
 ): State<Pair<List<Screen>, List<Screen>>> {
     val uris = this

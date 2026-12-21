@@ -69,6 +69,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -110,6 +111,13 @@ internal fun GlassStudio(
     var query by rememberSaveable { mutableStateOf("") }
     var focusSearch by rememberSaveable { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
+    var pickerOpen by rememberSaveable { mutableStateOf(false) }
+    var pickerTargetId by rememberSaveable { mutableStateOf<Int?>(null) }
+
+    fun openPicker(target: Screen? = null) {
+        pickerTargetId = target?.id
+        pickerOpen = true
+    }
 
     fun openTools(search: Boolean) {
         category = R.string.all
@@ -122,7 +130,7 @@ internal fun GlassStudio(
         if (query.isNotEmpty()) query = "" else page = StudioPage.Home
     }
 
-    BackHandler(enabled = page != StudioPage.Home && !drawerOpen) { goBack() }
+    BackHandler(enabled = page != StudioPage.Home && !drawerOpen && !pickerOpen) { goBack() }
 
     GlassNoirTheme {
         val colors = MaterialTheme.colorScheme
@@ -134,6 +142,19 @@ internal fun GlassStudio(
         ) {
             val wide = maxWidth >= 700.dp
             val padding = if (maxWidth < 360.dp) GlassNoir.CompactPadding else GlassNoir.ScreenPadding
+            if (pickerOpen) {
+                StudioImagePicker(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = padding),
+                    target = Screen.entries.firstOrNull { it.id == pickerTargetId },
+                    onExit = { pickerOpen = false },
+                    onNavigate = { screen ->
+                        pickerOpen = false
+                        onNavigate(screen)
+                    },
+                    lastUsedTools = lastUsedTools
+                )
+                return@BoxWithConstraints
+            }
             val clipboard by rememberClipboardData()
             val emptyClipboard = stringResource(R.string.clipboard_paste_invalid_empty)
             val navigation: @Composable (Boolean) -> Unit = { rail ->
@@ -141,7 +162,10 @@ internal fun GlassStudio(
                     rail = rail,
                     page = page,
                     onHome = { page = StudioPage.Home },
-                    onTools = { if (page != StudioPage.Tools) openTools(search = false) },
+                    onTools = {
+                        if (page != StudioPage.Tools) openTools(search = settings.screensSearchEnabled)
+                        else if (settings.screensSearchEnabled) focusSearch = true
+                    },
                     onFavorites = {
                         if (page != StudioPage.Favorites) {
                             query = ""
@@ -161,6 +185,7 @@ internal fun GlassStudio(
                             modifier = Modifier.weight(1f),
                             lastUsedTools = lastUsedTools,
                             onSettings = onSettings,
+                            onPickPhotos = { openPicker() },
                             onNavigate = onNavigate,
                             onTools = ::openTools
                         )
@@ -193,6 +218,10 @@ internal fun GlassStudio(
                                     showMenu = true
                                 })
                                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.studio_choose_photos)) },
+                                        onClick = { showMenu = false; openPicker() }
+                                    )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.studio_organize)) },
                                         onClick = { showMenu = false; onOrganize() }
@@ -254,10 +283,11 @@ internal fun GlassStudio(
                                 preferences.edit().putBoolean("catalogue_list", it).apply()
                             },
                             onNavigate = onNavigate,
+                            onPickForTool = { openPicker(it) },
                             onToggleFavorite = onToggleFavorite
                         )
                     }
-                    if (!wide) navigation(false)
+                    if (!wide && WindowInsets.ime.getBottom(LocalDensity.current) == 0) navigation(false)
                 }
             }
         }
@@ -269,6 +299,7 @@ private fun StudioHome(
     modifier: Modifier,
     lastUsedTools: List<UiLastUsedTool>,
     onSettings: () -> Unit,
+    onPickPhotos: () -> Unit,
     onNavigate: (Screen) -> Unit,
     onTools: (Boolean) -> Unit
 ) {
@@ -288,7 +319,7 @@ private fun StudioHome(
     }
 
     Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -335,20 +366,17 @@ private fun StudioHome(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.studio_start_image), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
                     Text(stringResource(R.string.studio_choose_description), color = colors.onSurfaceVariant)
-                    MainImageIntake(onNavigate) { pick, pickWithSource ->
-                        val label = stringResource(R.string.studio_choose_photos)
-                        Row(
+                    Row(
                             Modifier.heightIn(min = GlassNoir.Touch)
                                 .clip(RoundedCornerShape(GlassNoir.ActionRadius))
                                 .background(GlassNoir.Action)
-                                .combinedClickable(role = Role.Button, onClick = pick, onLongClick = pickWithSource)
+                                .combinedClickable(role = Role.Button, onClick = onPickPhotos)
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(Icons.Outlined.PhotoPrints, null, tint = Color.White, modifier = Modifier.size(20.dp))
-                            Text(label, color = Color.White, fontWeight = FontWeight.Bold)
-                        }
+                            Text(stringResource(R.string.studio_choose_photos), color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (fontScale <= 1.3f) {
@@ -370,14 +398,17 @@ private fun StudioHome(
                         group.forEach { (screen, title) ->
                             GlassPanel(Modifier.weight(1f), radius = GlassNoir.TileRadius, onClick = { onNavigate(screen) }) {
                                 Column(
-                                    Modifier.fillMaxWidth().heightIn(min = 101.dp).padding(horizontal = 6.dp, vertical = 10.dp),
+                                    Modifier.fillMaxWidth().studioCardHeight(112).padding(horizontal = 6.dp, vertical = 8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
                                 ) {
                                     ToolIcon(screen)
-                                    Text(stringResource(title), textAlign = TextAlign.Center, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                    Text(stringResource(screen.subtitle), textAlign = TextAlign.Center, fontSize = 11.sp,
-                                        color = colors.onSurfaceVariant)
+                                    Text(stringResource(title), textAlign = TextAlign.Center, fontSize = 13.sp,
+                                        lineHeight = 16.sp, fontWeight = FontWeight.Bold,
+                                        maxLines = studioLines(2), overflow = TextOverflow.Ellipsis)
+                                    Text(stringResource(screen.studioSummary()), textAlign = TextAlign.Center, fontSize = 11.sp,
+                                        lineHeight = 14.sp, color = colors.onSurfaceVariant,
+                                        maxLines = studioLines(2), overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -420,6 +451,7 @@ private fun StudioCatalogue(
     listMode: Boolean,
     onListMode: (Boolean) -> Unit,
     onNavigate: (Screen) -> Unit,
+    onPickForTool: (Screen) -> Unit,
     onToggleFavorite: (Screen) -> Unit
 ) {
     val settings = LocalSettingsState.current
@@ -443,33 +475,32 @@ private fun StudioCatalogue(
             .sortedBy { rank[it.id] ?: Int.MAX_VALUE }
     }
 
-    if (!favoritesOnly) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            (listOf(R.string.all) + sections.map { it.first }).forEach { label ->
-                FilterChip(
-                    selected = category == label,
-                    onClick = { onCategory(label) },
-                    label = { Text(stringResource(label)) },
-                    modifier = Modifier.heightIn(min = GlassNoir.Touch)
-                )
+    val catalogueControls: @Composable () -> Unit = {
+        Column {
+            if (!favoritesOnly) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    (listOf(R.string.all) + sections.map { it.first }).forEach { label ->
+                        LayoutChip(label, category == label) { onCategory(label) }
+                    }
+                }
             }
-        }
-    }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            pluralStringResource(
-                if (query.isEmpty()) R.plurals.studio_tools_count else R.plurals.studio_matches_count,
-                results.size, results.size
-            ),
-            Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Bold
-        )
-        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            LayoutChip(R.string.studio_grid, !listMode) { onListMode(false) }
-            LayoutChip(R.string.studio_list, listMode) { onListMode(true) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    pluralStringResource(
+                        if (query.isEmpty()) R.plurals.studio_tools_count else R.plurals.studio_matches_count,
+                        results.size, results.size
+                    ),
+                    Modifier.weight(1f), fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold
+                )
+                Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    LayoutChip(R.string.studio_grid, !listMode) { onListMode(false) }
+                    LayoutChip(R.string.studio_list, listMode) { onListMode(true) }
+                }
+            }
         }
     }
 
@@ -498,6 +529,9 @@ private fun StudioCatalogue(
             horizontalArrangement = Arrangement.spacedBy(GlassNoir.Gap),
             verticalArrangement = Arrangement.spacedBy(GlassNoir.Gap)
         ) {
+            item(key = "catalogue-controls", span = { GridItemSpan(maxLineSpan) }) {
+                catalogueControls()
+            }
             if (results.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     GlassPanel(Modifier.fillMaxWidth()) {
@@ -527,6 +561,11 @@ private fun StudioCatalogue(
                         screen = screen,
                         onOpen = { onNavigate(screen) },
                         listMode = listMode,
+                        onPickImages = when (screen) {
+                            is Screen.SingleEdit, is Screen.ResizeAndConvert, is Screen.WeightResize,
+                            is Screen.FormatConversion, is Screen.PdfTools.ImagesToPdf -> { { onPickForTool(screen) } }
+                            else -> null
+                        },
                         favorite = screen.id in favoriteIds,
                         onFavorite = { onToggleFavorite(screen) }
                     )
@@ -547,47 +586,70 @@ private fun LayoutChip(label: Int, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun StudioToolCard(
+internal fun StudioToolCard(
     screen: Screen,
     onOpen: () -> Unit,
     listMode: Boolean,
     title: String = stringResource(screen.title),
     favorite: Boolean = false,
-    onFavorite: (() -> Unit)? = null
+    onFavorite: (() -> Unit)? = null,
+    onPickImages: (() -> Unit)? = null
 ) {
-    val colors = MaterialTheme.colorScheme
+    val openModifier = Modifier.combinedClickable(
+        role = Role.Button, onClick = onOpen, onLongClick = onPickImages,
+        onLongClickLabel = if (onPickImages == null) null else stringResource(R.string.studio_choose_photos)
+    )
     GlassPanel(Modifier.fillMaxWidth(), radius = GlassNoir.TileRadius) {
         if (listMode) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     Modifier.weight(1f).heightIn(min = 58.dp)
-                        .combinedClickable(role = Role.Button, onClick = onOpen).padding(12.dp),
+                        .then(openModifier).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     ToolIcon(screen)
                     Column {
-                        Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Text(stringResource(screen.subtitle), color = colors.onSurfaceVariant, fontSize = 12.sp)
+                        StudioToolCopy(screen, title)
                     }
                 }
                 if (onFavorite != null) FavoriteButton(title, favorite, onFavorite)
             }
         } else {
             Column(
-                Modifier.fillMaxWidth().heightIn(min = 110.dp)
-                    .combinedClickable(role = Role.Button, onClick = onOpen)
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                Modifier.fillMaxWidth().studioCardHeight(124)
+                    .then(openModifier)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Box(Modifier.heightIn(min = 36.dp), contentAlignment = Alignment.CenterStart) { ToolIcon(screen) }
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text(stringResource(screen.subtitle), color = colors.onSurfaceVariant, fontSize = 12.sp)
+                Box(Modifier.height(40.dp), contentAlignment = Alignment.CenterStart) { ToolIcon(screen) }
+                StudioToolCopy(screen, title)
             }
             if (onFavorite != null) {
                 Box(Modifier.align(Alignment.TopEnd)) { FavoriteButton(title, favorite, onFavorite) }
             }
         }
+    }
+}
+
+@Composable
+private fun Modifier.studioCardHeight(height: Int): Modifier = if (LocalDensity.current.fontScale <= 1.1f) {
+    height(height.dp)
+} else {
+    heightIn(min = height.dp)
+}
+
+@Composable
+private fun studioLines(defaultLines: Int): Int =
+    if (LocalDensity.current.fontScale <= 1.1f) defaultLines else Int.MAX_VALUE
+
+@Composable
+private fun StudioToolCopy(screen: Screen, title: String) {
+    Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 17.sp,
+        maxLines = studioLines(2), overflow = TextOverflow.Ellipsis)
+    if (screen.studioSummary() != 0) {
+        Text(stringResource(screen.studioSummary()), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp, lineHeight = 15.sp, maxLines = studioLines(2), overflow = TextOverflow.Ellipsis)
     }
 }
 

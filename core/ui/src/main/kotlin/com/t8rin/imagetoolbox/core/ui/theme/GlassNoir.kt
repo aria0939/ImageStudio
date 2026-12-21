@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -95,9 +96,23 @@ private val LocalGlassPalette = staticCompositionLocalOf { DarkGlass }
 private val DarkScheme = darkColorScheme(
     primary = Color(0xFF65BAFF),
     onPrimary = Color(0xFF0E1219),
+    primaryContainer = Color(0xFF14365E),
+    onPrimaryContainer = Color(0xFFD8EBFF),
+    secondary = Color(0xFF65BAFF),
+    onSecondary = Color(0xFF0E1219),
+    secondaryContainer = Color(0xFF14365E),
+    onSecondaryContainer = Color(0xFFD8EBFF),
+    tertiary = Color(0xFF65BAFF),
+    tertiaryContainer = Color(0xFF14365E),
+    onTertiaryContainer = Color(0xFFD8EBFF),
     background = Color(0xFF0E1219),
     surface = Color(0xFF161E2A),
     surfaceVariant = Color(0xFF202B3B),
+    surfaceTint = Color(0xFF65BAFF),
+    surfaceContainerLow = Color(0xFF141B26),
+    surfaceContainer = Color(0xFF161E2A),
+    surfaceContainerHigh = Color(0xFF202B3B),
+    surfaceContainerHighest = Color(0xFF263448),
     onBackground = Color(0xFFF4F7FC),
     onSurface = Color(0xFFF4F7FC),
     onSurfaceVariant = Color(0xFFA9B6C8),
@@ -107,9 +122,23 @@ private val DarkScheme = darkColorScheme(
 private val LightScheme = lightColorScheme(
     primary = Color(0xFF075DBD),
     onPrimary = Color.White,
+    primaryContainer = Color(0xFFC7E0FF),
+    onPrimaryContainer = Color(0xFF142033),
+    secondary = Color(0xFF075DBD),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFC7E0FF),
+    onSecondaryContainer = Color(0xFF142033),
+    tertiary = Color(0xFF075DBD),
+    tertiaryContainer = Color(0xFFC7E0FF),
+    onTertiaryContainer = Color(0xFF142033),
     background = Color(0xFFF4F7FC),
     surface = Color.White,
     surfaceVariant = Color(0xFFE8EFF9),
+    surfaceTint = Color(0xFF075DBD),
+    surfaceContainerLow = Color(0xFFF4F7FC),
+    surfaceContainer = Color(0xFFEDF3FB),
+    surfaceContainerHigh = Color(0xFFE8EFF9),
+    surfaceContainerHighest = Color(0xFFE5EDF8),
     onBackground = Color(0xFF142033),
     onSurface = Color(0xFF142033),
     onSurfaceVariant = Color(0xFF52647A),
@@ -129,8 +158,9 @@ fun GlassNoirTheme(content: @Composable () -> Unit) {
         MaterialTheme(
             colorScheme = scheme,
             typography = MaterialTheme.typography,
-            content = content
-        )
+        ) {
+            CompositionLocalProvider(LocalContentColor provides scheme.onSurface, content = content)
+        }
     }
 }
 
