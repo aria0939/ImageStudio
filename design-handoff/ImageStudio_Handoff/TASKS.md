@@ -3,7 +3,10 @@
 - [x] P0.2 Implement shared Glass Noir theme, panels and navigation, native Home and dynamic All Tools, using existing routes and callbacks.
 - [x] P0 build validation: `./gradlew :app:assembleFossDebug --no-daemon` passed. Checked universal debug APK launcher, resources, DEX classes and signature.
 - [ ] P0 validation on device: launch Home and All Tools; check light/dark/system, search and favorites persistence, PDF/SVG routes, native picker, clipboard, back, RTL and 2× text.
-- [ ] P1.1 Picker/processing/editor/compare: preserve all existing options and native logic; shared controls; build and tests.
+- [x] P0 device feedback corrections implemented and focused compilation passed. On-device visual retest remains pending.
+- [x] P1A. Native Image Picker workspace, selection preview/review, ordering and compatible-route handoff implemented. Focused FOSS Kotlin compilation passed.
+- [ ] P1A device smoke: verify source permissions and cancellation, order preservation, unavailable URIs, direct intake and compare cardinality, process recreation, dark/light and large text.
+- [ ] P1 remainder. Processing/editor/compare: preserve all existing options and native logic; shared controls; build and tests.
 - [ ] P1.2 PDF Studio catalogue and all native routes; settings, library and onboarding visuals; preserve original controls and state. Compile and tests.
 - [ ] P2.1 Ready to upload and ordered batch workflows using existing engines; actual verification, cancellation, failure, original preservation.
 - [ ] P2.2 Shared export and local library persistence, successful-save activity only, migrations, sharing/SAF.
