@@ -1,0 +1,7 @@
+# The original ZIP is tracked at the repository root.
+/ImageStudio_Handoff/*
+!/ImageStudio_Handoff/AGENTS.md
+!/ImageStudio_Handoff/PROJECT_CONTEXT.md
+!/ImageStudio_Handoff/PROGRESS.md
+!/ImageStudio_Handoff/TASKS.md
+!/ImageStudio_Handoff/HANDOFF.md

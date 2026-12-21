@@ -1,0 +1,8 @@
+# Project context
+Upstream: https://github.com/T8RIN/ImageToolbox at tag 4.2.0. Current local native repository is not included in this archive and has not been built by the design author. Confirm actual checkout, commit and module/task names before editing. Provisional product: Image Studio / Glass Noir. Objective: native Kotlin/Jetpack Compose redesign with genuine guided workflows, not a cloned appearance or removed features.
+
+P0 checkout: `aria0939/ImageStudio` branch `redesign/glass-noir` starts at `af56900800`; its native parent `b0bca90113` reports 4.3.0-rc09. Treat the 4.2.0 mapping as a presentation reference. See `PROGRESS.md` for current catalogue differences.
+
+References: design/SCREEN_MAPPING.json is a source-derived presentation mapping (Edit 10, Create 19, Image 12, Tools 14, PDF 31). Native source is authoritative for availability and IDs. design/DesignTokens.json and prototype.html define visual intent; some labels and metadata reflect older stages. Existing specs cover all 12 design templates; no Android patch in this bundle. Older test reports are historical, not full v12 regression evidence. Browser processing is a reference implementation; advanced PDF import operations are shells. Preserve original capabilities via native engines.
+
+Priority: P0 baseline build and shared theme + Home/catalogue; P1 existing feature screens/templates and settings/onboarding; P2 actual Ready to upload, batch orchestration and shared export/library; P3 regression, release readiness. If quota is limited, defer P2/P3 rather than break P0/P1. No forced full-screen advertisements. Store compliance and legal review are mandatory before release.

@@ -1,0 +1,11 @@
+# Native tasks
+- [x] P0.1 Verified the baseline on `redesign/glass-noir` at `af56900800` (upstream parent `b0bca90113`, version 4.3.0-rc09). FOSS debug assembled with Gradle 9.8.2, JDK 21 and Android SDK 37.2.
+- [x] P0.2 Implement shared Glass Noir theme, panels and navigation, native Home and dynamic All Tools, using existing routes and callbacks.
+- [x] P0 build validation: `./gradlew :app:assembleFossDebug --no-daemon` passed. Checked universal debug APK launcher, resources, DEX classes and signature.
+- [ ] P0 validation on device: launch Home and All Tools; check light/dark/system, search and favorites persistence, PDF/SVG routes, native picker, clipboard, back, RTL and 2× text.
+- [ ] P1.1 Picker/processing/editor/compare: preserve all existing options and native logic; shared controls; build and tests.
+- [ ] P1.2 PDF Studio catalogue and all native routes; settings, library and onboarding visuals; preserve original controls and state. Compile and tests.
+- [ ] P2.1 Ready to upload and ordered batch workflows using existing engines; actual verification, cancellation, failure, original preservation.
+- [ ] P2.2 Shared export and local library persistence, successful-save activity only, migrations, sharing/SAF.
+- [ ] P3.1 Native build + full route/flavor tests, device tests, accessibility, RTL, regression, data preservation, performance.
+- [ ] P3.2 License/dependency/asset audit, product identity and store policy review; release signing, ads/consent and publishing require separate approval.
