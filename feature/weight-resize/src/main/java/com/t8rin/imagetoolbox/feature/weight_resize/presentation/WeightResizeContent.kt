@@ -64,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -830,7 +831,7 @@ private fun PreviewTab(
             .clip(shape)
             .background(
                 if (selected) GlassNoir.Action
-                else MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
+                else SolidColor(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f))
             )
             .border(
                 width = 1.dp,
@@ -1149,7 +1150,7 @@ private fun TargetModeTab(
             .clip(shape)
             .background(
                 if (selected) GlassNoir.Action
-                else MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
+                else SolidColor(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f))
             )
             .border(
                 width = 1.dp,
@@ -1261,7 +1262,7 @@ private fun BarActionButton(
             .clip(shape)
             .background(
                 if (primary) GlassNoir.Action
-                else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
+                else SolidColor(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
             )
             .border(
                 width = 1.dp,
