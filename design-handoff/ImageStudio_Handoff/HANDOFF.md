@@ -1,3 +1,10 @@
+# DS-001 Compress screen handoff
+
+Implementation commit `cb4983ef0ee2a3100fa4c24c239535df8fcbe449` on `redesign/glass-noir`, based on `977b708436`. Only the native Compress / Resize by Weight screen was redesigned with Glass Noir; the weight engine, all options/dialogs/actions and other screens are unchanged. Changed files are `WeightResizeContent.kt`, `WeightResizeComponent.kt` and `core/resources/src/main/res/values/strings_studio_compress.xml`. See `PROGRESS.md` for details.
+
+- Validation: `git diff --check`, resource XML tag balance, and referenced resource/icon existence checks passed. Kotlin compilation and device validation are blocked in this Termux environment because `java`, `javac`, `kotlinc`, `gradle` and `adb` are not in PATH; no full Gradle build was run.
+- Next: run `./gradlew :feature:weight-resize:compileFossDebugKotlin --no-daemon --console=plain` in a toolchain-enabled workspace, then smoke-test the Compress screen on a device (single/multiple selection, measured output, skipped/impossible targets, cancellation, save/share/copy/edit, insets, RTL, large text, light/dark/system).
+
 # P0 corrections and P1A handoff
 
 Latest implementation commit `2fef23719eac6617cc8da12df2f49767dfa5a05c` on `redesign/glass-noir`, based on remote `072db547ce`. P0 corrections and the app-owned native picker workspace are implemented. The working ARM64 GitHub Actions workflow is preserved. See `PROGRESS.md` for the change list.

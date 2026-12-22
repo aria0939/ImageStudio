@@ -6,6 +6,8 @@
 - [x] P0 device feedback corrections implemented and focused compilation passed. On-device visual retest remains pending.
 - [x] P1A. Native Image Picker workspace, selection preview/review, ordering and compatible-route handoff implemented. Focused FOSS Kotlin compilation passed.
 - [ ] P1A device smoke: verify source permissions and cancellation, order preservation, unavailable URIs, direct intake and compare cardinality, process recreation, dark/light and large text.
+- [x] DS-001. Redesign native Compress / Resize by Weight (`WeightResizeContent`) with Glass Noir, preserving the weight engine, options, dialogs, saving/sharing flows, and adding measured actual output bytes/dimensions/format plus ordered 53dp thumbnails. Static resource/API/diff checks passed; implementation commit `cb4983ef0ee2a3100fa4c24c239535df8fcbe449`.
+- [ ] DS-001 compile/device validation. Blocked locally: `java`, `javac`, `kotlinc`, `gradle` and `adb` are unavailable in this Termux environment. Compile `:feature:weight-resize:compileFossDebugKotlin` and check the Compress screen with the existing FOSS workflow/device once tooling is available.
 - [ ] P1 remainder. Processing/editor/compare: preserve all existing options and native logic; shared controls; build and tests.
 - [ ] P1.2 PDF Studio catalogue and all native routes; settings, library and onboarding visuals; preserve original controls and state. Compile and tests.
 - [ ] P2.1 Ready to upload and ordered batch workflows using existing engines; actual verification, cancellation, failure, original preservation.
