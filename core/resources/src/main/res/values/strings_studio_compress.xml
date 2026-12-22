@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_compress_title">Compress image</string>
+    <plurals name="studio_compress_selected">
+        <item quantity="one">%d image</item>
+        <item quantity="other">%d images</item>
+    </plurals>
+    <string name="studio_compress_subtitle">%1$s · Local processing</string>
+    <string name="studio_compress_local_only">Local processing</string>
+    <string name="studio_compress_original_size">Original size</string>
+    <string name="studio_compress_actual_output">Actual output</string>
+    <string name="studio_compress_calculating">Calculating…</string>
+    <string name="studio_compress_set_target">Set a target size</string>
+    <string name="studio_compress_unavailable">Not available</string>
+    <string name="studio_compress_smaller">%1$d%% smaller</string>
+    <string name="studio_compress_px_format">%1$d × %2$d · %3$s</string>
+    <string name="studio_compress_px">%1$d × %2$d px</string>
+    <string name="studio_compress_dimensions_unknown">Dimensions unavailable</string>
+    <string name="studio_compress_preview_unavailable">Preview unavailable</string>
+    <string name="studio_compress_output_settings">Output settings</string>
+    <string name="studio_compress_target_bytes">File size</string>
+    <string name="studio_compress_target_percent">Percent</string>
+    <string name="studio_compress_output_tab">Output</string>
+    <string name="studio_compress_preview_original">Original image preview</string>
+    <string name="studio_compress_preview_output">Output image preview</string>
+    <string name="studio_compress_save_output">Save output</string>
+    <string name="studio_compress_change_images">Change images</string>
+    <string name="studio_compress_pick_images">Pick images</string>
+    <string name="studio_compress_save_folder">Save to a chosen folder</string>
+    <string name="studio_compress_pick_multiple">Pick multiple images</string>
+    <string name="studio_compress_kb_note">Target in KB (1 KB = 1024 bytes).</string>
+    <string name="studio_compress_no_output">No output at this target</string>
+    <string name="studio_compress_thumbnail">Select image %1$d of %2$d</string>
+    <string name="studio_compress_note">Checks actual encoded bytes; impossible targets are reported. Saved metadata can add to the final file size. JPEG replaces transparency with the background color.</string>
+</resources>
