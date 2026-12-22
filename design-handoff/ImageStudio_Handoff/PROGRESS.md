@@ -1,1 +1,54 @@
---- a/design-handoff/ImageStudio_Handoff/PROGRESS.md
+# Progress
+
+## P0 scope
+
+- Extracted and checked the Glass Noir v12 archive; used the Home light/dark screenshots, library preview, v12 prototype Home and catalogue markup, design tokens, mapping and implementation spec.
+- `core/ui/.../theme/GlassNoir.kt` provides dark/light palettes, gradients and panels. The existing Night Mode preference still resolves System, Dark and Light. The P0 theme applies within the Studio surfaces.
+- `feature/main/.../components/GlassStudio.kt` implements Home, All Tools, the saved-tool entry and adaptive navigation. The catalogue uses the native grouped registry, PDF child routes, full search registry including SVG children, existing search matching, saved favorites and tool ordering. Grid/list preference persists locally.
+- `MainContentImpl.kt` opens Studio from the existing launcher and retains the native launcher/reorder and shortcut controls through All Tools → Tool options → Organize tools. `MainTopAppBar.kt` shares the current Android picker, one-time source chooser and route sheet with Home. Clipboard intake, Settings, recent history and route callbacks remain native. Added localized-resource keys in `core/resources/src/main/res/values/strings_glass_studio.xml`.
+- Home links to the existing native PDF tools. Ready to Upload, the new Batch Processing workflow and redesigned Settings/library internals remain future phases.
+
+## Compatibility with the 4.2.0 design reference
+
+The branch baseline is `af56900800`, on upstream parent `b0bca90113` (4.3.0-rc09). Current top-level grouping is Edit 10, Create 20, Image 11 on Android 8+ (10 on Android 7), Tools 18. The 4.2.0 presentation mapping is 10/19/12/14. Current Create includes Screenshot Framing. Tools adds Emoji Kitchen, SVG Tools, TIFF Tools and Arcade Games. The reference `SvgMaker` entry corresponds to Images to SVG under the current SVG Tools parent, alongside Editor and Optimizer. PDF still supplies 31 default options. The current native registry also merges SVG children and deduplicates all routes by ID. The UI derives routes and counts from that registry and the active filter.
+
+## Checkpoint log
+
+- Baseline `./gradlew :app:assembleFossDebug --no-daemon` passed before the P0 edits.
+- `unzip -tq ImageStudio_Codex_GLM_Handoff.zip` passed.
+- P0 implementation commit `8ad54749585cd9bed658ae39676a647322c2c301` on `redesign/glass-noir`.
+- First build attempt encountered the shell sandbox's read-only Kotlin daemon directory. The authorized rerun encountered stale generated KSP snapshots in `:core:domain:kspFossDebugKotlin`. Moved the generated FOSS debug KSP caches to `/workspace/scratch/glass-noir-ksp.vRmj4t`.
+- Post-change `./gradlew :app:assembleFossDebug --no-daemon` passed in 1m 40s (154 executed, 2308 up-to-date). The universal FOSS debug APK includes the Studio resources and both new Compose classes, exposes the existing launcher activity, and passed `apksigner verify --verbose` (v2, one signer). `git diff --cached --check` passed.
+- Device smoke remains open. `adb devices` listed no devices, and the workspace Android SDK has no emulator installed.
+
+## P0 device feedback and P1A
+
+- Fast-forwarded to remote `072db547ce6bb84b931181ee0977e6091b915dd8` before editing. The ARM64 GitHub Actions workflow is identical to that revision.
+- Implementation commit `2fef23719eac6617cc8da12df2f49767dfa5a05c`. Home Quick Tools are 112 dp and catalogue grid cards are 124 dp at default font scale. Larger fonts can expand the cards. Studio now uses bounded copy, short summary string resources, blue theme roles, scrollable catalogue controls, and a direct search entry from Home and the Tools tab.
+- Added `StudioImagePicker.kt` to the Studio Compose launcher. The app-owned grid shows imported URIs, order badges, filename search, sorting, previews and a selection tray. Review provides accessible move and remove controls. The source buttons launch Android's photo/folder picker and the existing preferred picker. The source dialog retains native alternate sources, album browsing, and permission handling. Supported catalogue cards offer direct intake by long-press with the relevant single/multiple mode.
+- Selection review checks that each input opens and is nonempty. The compatible tool chooser reuses upstream `screenList`, favorites, history and search. Direct intake checks the selected tool against `screensFor` and passes the ordered URI arguments in one navigation. File metadata can be unknown. Source cancellation keeps the current selection, and exit asks before discarding the workspace.
+- `./gradlew :feature:main:compileFossDebugKotlin --no-daemon --console=plain` passed in 1m 20s (43 executed, 331 up-to-date) after moving generated FOSS KSP caches aside to resolve the snapshot mismatch. `git diff --check` passed and the CI workflow diff was empty. No connected device appeared in `adb devices`.
+
+## DS-001 Compress (WeightResize) Glass Noir
+
+- Implementation commit `cb4983ef0ee2a3100fa4c24c239535df8fcbe449` on `redesign/glass-noir`, based on `977b708436`.
+- Redesigned `feature/weight-resize/.../WeightResizeContent.kt` using Glass Noir theme/panels: compact header with back/zoom, preview card with fit/checkerboard and Original/Output tabs, ordered 53dp lazy thumbnails with selection state, measured Original/Actual output cards, settings panel with all existing controls, persistent bottom bar, safe insets, RTL mirroring, adaptive wide layout, 48dp targets and resource-backed labels.
+- Extended `WeightResizeComponent.kt` without changing the weight engine: tracks original size/format, computes actual output through `WeightImageScaler.scaleByMaxBytes` with debounce/cancellation, decodes a bounded 2048px output preview, invalidates on selection/settings changes, and loads the selected image at original size so measured output matches saving. No estimated sizes are shown; metadata/format caveats are disclosed in the UI.
+- Added `core/resources/src/main/res/values/strings_studio_compress.xml` (default English resources). Existing pickers, sheets, dialogs, undo/redo, share/copy/edit, EXIF, format/scale/preset controls and save behavior are preserved.
+- Validation: `git diff --check` passed; XML resource tag balance and referenced `R.string`/icon existence checked statically. No Kotlin compile, Gradle build or device test was possible because `java`, `javac`, `kotlinc`, `gradle` and `adb` are absent from this Termux environment. No full build was run.
+- Next: run `./gradlew :feature:weight-resize:compileFossDebugKotlin --no-daemon --console=plain` where the Android toolchain is available, then smoke-test single/multiple selection, target modes, real output stats/preview, skipped/impossible targets, save/cancel/share/copy/edit, insets, large text, RTL and light/dark/system themes.
+
+## DS-001-FIX (CI compile errors)
+
+- CI run `51026108126` (job `157553237785`) failed at commit `4576395cf`. The errors were still present at that commit; they were not fixed before this task.
+- Root cause 1: `GlassNoir.Action` is a `Brush` (vertical gradient), but three `Modifier.background(...)` calls in `WeightResizeContent.kt` mixed it with a `Color` branch. The `if` had no common type, so Compose found no `background` overload (`No applicable candidate`). Fixed by wrapping the plain-color branch in `SolidColor(...)`, so both branches are a `Brush`. Added the `androidx.compose.ui.graphics.SolidColor` import. Design unchanged: the selected/primary branch still paints the same gradient.
+- Root cause 2: `WeightResizeComponent.kt` read `_saveIfSmaller.value`. `fileController.savable(...)` returns a `ReadWriteDelegate<Boolean>`, which exposes `get()` and delegate operators, not a `value` property. Fixed by reading the existing public property `saveIfSmaller` (line 120) instead.
+- Validation: `git diff --check` passed. No Kotlin compiler, Gradle or Android SDK was available here, so the module was not compiled; CI had to confirm the fix.
+
+## DS-001 CI build (verified)
+
+- A new `Image Studio FOSS ARM64 Debug` run, `51119683184` (run 5, attempt 1), was dispatched on `redesign/glass-noir` at commit `9ace43f8c8e2baa8f00a339649d6ce2e1f990f57`. An older run was not replayed.
+- Result: success. All ten steps passed, including `Build FOSS debug APKs` and `Upload ARM64 FOSS debug APK`. The build needed no repair attempt.
+- Artifact `image-studio-foss-arm64-v8a-debug` (id `17573880775`) contains `image-toolbox-4.3.0-rc09-foss-arm64-v8a-debug.apk`, 174,786,782 bytes. The artifact ZIP is 170,126,883 bytes and expires on 2026-12-29.
+- Run URL: https://github.com/aria0939/ImageStudio/actions/runs/51119683184
+- The four DS-001-FIX corrections compile with no further change. Device smoke testing of the Compress screen is still open.
