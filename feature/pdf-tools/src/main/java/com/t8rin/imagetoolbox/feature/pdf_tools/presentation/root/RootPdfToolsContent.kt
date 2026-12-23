@@ -356,7 +356,7 @@ private fun PdfStudioToolCard(screen: Screen, onClick: () -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(screen.icon, contentDescription = null, tint = GlassNoir.pdfAccent, modifier = Modifier.size(25.dp))
+            Icon(screen.icon ?: Icons.Rounded.FileOpen, contentDescription = null, tint = GlassNoir.pdfAccent, modifier = Modifier.size(25.dp))
             Text(stringResource(screen.title), fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(stringResource(screen.subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp, lineHeight = 16.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)

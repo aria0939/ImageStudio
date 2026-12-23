@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_library_title">کتابخانه شما</string>
+    <string name="studio_library_subtitle">ابزارها و فعالیت‌های شما در یک مکان.</string>
+    <string name="studio_library_saved">ذخیره‌شده</string>
+    <string name="studio_library_recent">اخیر</string>
+    <string name="studio_library_workflows">گردش‌کارها</string>
+    <string name="studio_library_activity">فعالیت</string>
+    <string name="studio_library_saved_tools">ابزارهای ذخیره‌شده</string>
+    <string name="studio_library_exports">خروجی‌های موفق</string>
+    <string name="studio_library_volume">حجم خروجی</string>
+    <string name="studio_library_workflow_note">یک ابزار اصلی را برای استفاده از تنظیمات و پیش‌تنظیم‌های آن باز کنید.</string>
+    <string name="studio_library_recent_hidden">نمایش ابزارهای اخیر در تنظیمات غیرفعال است.</string>
+    <string name="studio_library_activity_note">آمار واقعی استفاده و ذخیره موفق را مشاهده کنید.</string>
+    <string name="studio_library_settings_sub">Image Studio را مطابق سلیقه خود تنظیم کنید.</string>
+</resources>

@@ -33,6 +33,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,6 +83,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -93,6 +96,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
 import com.t8rin.imagetoolbox.core.resources.icons.Close
 import com.t8rin.imagetoolbox.core.resources.icons.KeyboardArrowDown
@@ -144,6 +150,7 @@ fun SettingsContent(
     isActive: Boolean = true,
     category: SettingsGroup? = null
 ) {
+    GlassNoirTheme {
     val isStandaloneScreen = appBarNavigationIcon == null
     val settingsState = LocalSettingsState.current
     val isExtendedAmoled =
@@ -488,13 +495,11 @@ fun SettingsContent(
                                     )
 
                                     Column(
-                                        modifier = if (!oneColumn) {
-                                            Modifier.container(
-                                                shape = ShapeDefaults.large,
-                                                resultPadding = 0.dp,
-                                                color = MaterialTheme.colorScheme.surfaceContainerLowest
-                                            )
-                                        } else Modifier
+                                        modifier = Modifier.fillMaxWidth()
+                                            .clip(RoundedCornerShape(GlassNoir.TileRadius))
+                                            .background(GlassNoir.brush(GlassSurface.Card))
+                                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(GlassNoir.TileRadius))
+                                            .padding(4.dp)
                                     ) {
 
                                         TitleItem(
@@ -683,5 +688,6 @@ fun SettingsContent(
                 }
             }
         }
+    }
     }
 }

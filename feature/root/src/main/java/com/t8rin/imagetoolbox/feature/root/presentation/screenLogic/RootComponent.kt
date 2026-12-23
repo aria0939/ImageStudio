@@ -51,6 +51,7 @@ import com.t8rin.imagetoolbox.core.resources.icons.AutoFixHigh
 import com.t8rin.imagetoolbox.core.resources.icons.DownloadOff
 import com.t8rin.imagetoolbox.core.settings.domain.AutoCacheCleanupUseCase
 import com.t8rin.imagetoolbox.core.settings.domain.SettingsManager
+import com.t8rin.imagetoolbox.core.settings.domain.model.NightMode
 import com.t8rin.imagetoolbox.core.settings.domain.model.BackupProgress
 import com.t8rin.imagetoolbox.core.settings.domain.model.SettingsState
 import com.t8rin.imagetoolbox.core.ui.utils.BaseComponent
@@ -224,6 +225,10 @@ class RootComponent @AssistedInject internal constructor(
             .getCanSetDynamicFilterPreview().onEach { value ->
                 _canSetDynamicFilterPreview.update { value }
             }.launchIn(componentScope)
+    }
+
+    fun setOnboardingNightMode(mode: NightMode) {
+        componentScope.launch { settingsManager.setNightMode(mode) }
     }
 
     fun toggleShowUpdateDialog() {

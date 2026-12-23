@@ -78,6 +78,11 @@ class MainComponent @AssistedInject internal constructor(
             initialValue = emptyList()
         )
 
+    val studioLibraryStats: StateFlow<Pair<Int, Long>> = appHistoryRepository
+        .appUsageStatistics()
+        .map { it.successfulSavesCount to it.savedBytes }
+        .stateIn(componentScope, SharingStarted.Eagerly, 0 to 0L)
+
     val settingsComponent = settingsComponentFactory(
         componentContext = childContext("mainSettings"),
         onTryGetUpdate = onTryGetUpdate,

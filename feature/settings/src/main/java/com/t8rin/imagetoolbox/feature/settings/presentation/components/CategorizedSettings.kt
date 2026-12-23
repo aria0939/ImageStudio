@@ -24,6 +24,13 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -44,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import com.t8rin.imagetoolbox.core.settings.presentation.model.Setting
 import com.t8rin.imagetoolbox.core.settings.presentation.model.SettingsGroup
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
 import com.t8rin.imagetoolbox.core.ui.utils.provider.ProvideContainerDefaults
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.enhancedFlingBehavior
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
@@ -101,20 +110,25 @@ internal fun CategorizedSettings(
                         items = visibleGroups,
                         key = { _, item -> item.id }
                     ) { index, item ->
-                        PreferenceItem(
-                            title = stringResource(item.titleId),
-                            subtitle = item.settingsList.take(3).map {
-                                stringResource(it.title)
-                            }.joinToString(", "),
-                            startIcon = item.icon,
-                            endIcon = null,
-                            shape = ShapeDefaults.byIndex(
-                                index = if (oneColumn) index else -1,
-                                size = visibleGroups.size
-                            ),
-                            onClick = { onSelectGroup(item) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        GlassPanel(
+                            modifier = Modifier.fillMaxWidth(),
+                            radius = GlassNoir.TileRadius,
+                            onClick = { onSelectGroup(item) }
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(item.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(26.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(item.titleId), fontWeight = FontWeight.Bold)
+                                    Text(item.settingsList.take(3).map { stringResource(it.title) }.joinToString(", "),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
                     }
                 } else {
                     itemsIndexed(

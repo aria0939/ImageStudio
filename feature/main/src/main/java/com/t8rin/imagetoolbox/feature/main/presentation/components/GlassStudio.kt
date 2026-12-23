@@ -30,6 +30,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -74,6 +76,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.domain.utils.humanFileSize
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.*
@@ -89,6 +92,7 @@ import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.matchesSearchQuery
 
 private enum class StudioPage { Home, Tools, Favorites }
+private enum class StudioLibraryTab(val label: Int) { Saved(R.string.studio_library_saved), Recent(R.string.studio_library_recent), Workflows(R.string.studio_library_workflows), Activity(R.string.studio_library_activity) }
 
 @Composable
 internal fun GlassStudio(
@@ -100,13 +104,15 @@ internal fun GlassStudio(
     onUpdate: () -> Unit,
     isUpdateAvailable: Boolean,
     drawerOpen: Boolean,
-    lastUsedTools: List<UiLastUsedTool>
+    lastUsedTools: List<UiLastUsedTool>,
+    studioLibraryStats: Pair<Int, Long>
 ) {
     val context = LocalContext.current
     val settings = LocalSettingsState.current
     val preferences = remember(context) { context.getSharedPreferences("glass_studio", Context.MODE_PRIVATE) }
     var listMode by remember { mutableStateOf(preferences.getBoolean("catalogue_list", false)) }
     var page by rememberSaveable { mutableStateOf(StudioPage.Home) }
+    var libraryTab by rememberSaveable { mutableStateOf(StudioLibraryTab.Saved) }
     var category by rememberSaveable { mutableIntStateOf(R.string.all) }
     var query by rememberSaveable { mutableStateOf("") }
     var focusSearch by rememberSaveable { mutableStateOf(false) }
@@ -201,7 +207,7 @@ internal fun GlassStudio(
                             }, mirror = rtl)
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                stringResource(if (page == StudioPage.Tools) R.string.studio_all_tools else R.string.gallery_favorites),
+                                stringResource(if (page == StudioPage.Tools) R.string.studio_all_tools else R.string.studio_library_title),
                                 Modifier.weight(1f), fontSize = 24.sp, fontWeight = FontWeight.Bold
                             )
                             if (!settings.allowAutoClipboardPaste || clipboard.isNotEmpty()) {
@@ -246,7 +252,20 @@ internal fun GlassStudio(
                             }
                         }
 
-                        if (settings.screensSearchEnabled) {
+                        if (page == StudioPage.Favorites) {
+                            Text(stringResource(R.string.studio_library_subtitle), color = colors.onSurfaceVariant)
+                            Spacer(Modifier.height(8.dp))
+                            StudioLibrarySummary(settings.favoriteScreenList.size, studioLibraryStats)
+                            Spacer(Modifier.height(10.dp))
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                StudioLibraryTab.entries.forEach { tab ->
+                                    LayoutChip(tab.label, libraryTab == tab) { libraryTab = tab; query = "" }
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        if (settings.screensSearchEnabled && (page != StudioPage.Favorites || libraryTab == StudioLibraryTab.Saved || libraryTab == StudioLibraryTab.Recent)) {
                             val requester = remember { FocusRequester() }
                             val focusManager = LocalFocusManager.current
                             OutlinedTextField(
@@ -271,25 +290,106 @@ internal fun GlassStudio(
                             }
                         }
 
-                        StudioCatalogue(
-                            modifier = Modifier.weight(1f),
-                            favoritesOnly = page == StudioPage.Favorites,
-                            category = category,
-                            onCategory = { category = it },
-                            query = if (settings.screensSearchEnabled) query.trim() else "",
-                            listMode = listMode,
-                            onListMode = {
-                                listMode = it
-                                preferences.edit().putBoolean("catalogue_list", it).apply()
-                            },
-                            onNavigate = onNavigate,
-                            onPickForTool = { openPicker(it) },
-                            onToggleFavorite = onToggleFavorite
-                        )
+                        if (page == StudioPage.Favorites && libraryTab != StudioLibraryTab.Saved) {
+                            StudioLibraryDetail(
+                                modifier = Modifier.weight(1f),
+                                tab = libraryTab,
+                                lastUsedTools = if (settings.showToolsHistory) lastUsedTools else emptyList(),
+                                historyEnabled = settings.showToolsHistory,
+                                query = query,
+                                onNavigate = onNavigate
+                            )
+                        } else {
+                            StudioCatalogue(
+                                modifier = Modifier.weight(1f),
+                                favoritesOnly = page == StudioPage.Favorites,
+                                category = category,
+                                onCategory = { category = it },
+                                query = if (settings.screensSearchEnabled) query.trim() else "",
+                                listMode = listMode,
+                                onListMode = {
+                                    listMode = it
+                                    preferences.edit().putBoolean("catalogue_list", it).apply()
+                                },
+                                onNavigate = onNavigate,
+                                onPickForTool = { openPicker(it) },
+                                onToggleFavorite = onToggleFavorite
+                            )
+                        }
                     }
                     if (!wide && WindowInsets.ime.getBottom(LocalDensity.current) == 0) navigation(false)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun StudioLibrarySummary(favoritesCount: Int, stats: Pair<Int, Long>) {
+    GlassPanel(Modifier.fillMaxWidth()) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(
+                R.string.studio_library_saved_tools to favoritesCount.toString(),
+                R.string.studio_library_exports to stats.first.toString(),
+                R.string.studio_library_volume to humanFileSize(stats.second)
+            ).forEach { (label, value) ->
+                Column(Modifier.weight(1f).widthIn(min = 90.dp)) {
+                    Text(stringResource(label), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text(value, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudioLibraryDetail(
+    modifier: Modifier,
+    tab: StudioLibraryTab,
+    lastUsedTools: List<UiLastUsedTool>,
+    historyEnabled: Boolean,
+    query: String,
+    onNavigate: (Screen) -> Unit
+) {
+    LazyColumn(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GlassNoir.Gap)) {
+        when (tab) {
+            StudioLibraryTab.Recent -> {
+                val results = if (historyEnabled) lastUsedTools.filter { it.screen.matchesSearchQuery(query.trim()) } else emptyList()
+                if (results.isEmpty()) item {
+                    GlassPanel(Modifier.fillMaxWidth()) {
+                        Text(stringResource(if (historyEnabled) R.string.studio_recent_empty else R.string.studio_library_recent_hidden),
+                            Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                items(results, key = { it.screen.id }) { tool ->
+                    StudioToolCard(tool.screen, onOpen = { onNavigate(tool.screen) }, listMode = true)
+                }
+            }
+            StudioLibraryTab.Workflows -> {
+                item {
+                    GlassPanel(Modifier.fillMaxWidth(), surface = GlassSurface.Hero) {
+                        Text(stringResource(R.string.studio_library_workflow_note), Modifier.padding(14.dp))
+                    }
+                }
+                items(listOf(Screen.ResizeAndConvert(), Screen.WeightResize(), Screen.SingleEdit(), Screen.PdfTools.ImagesToPdf(), Screen.BatchRename()), key = { it.id }) { screen ->
+                    StudioToolCard(screen, onOpen = { onNavigate(screen) }, listMode = true)
+                }
+            }
+            StudioLibraryTab.Activity -> item {
+                GlassPanel(Modifier.fillMaxWidth(), surface = GlassSurface.Hero) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.studio_library_activity_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(modifier = Modifier.fillMaxWidth(), onClick = { onNavigate(Screen.UsageStatistics) }) {
+                            Text(stringResource(R.string.usage_statistics))
+                        }
+                    }
+                }
+            }
+            StudioLibraryTab.Saved -> Unit
         }
     }
 }

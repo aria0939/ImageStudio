@@ -64,6 +64,7 @@ import com.t8rin.imagetoolbox.core.settings.domain.model.FilenameBehavior
 import com.t8rin.imagetoolbox.core.settings.domain.model.OneTimeSaveLocation
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSimpleSettingsInteractor
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberFileCreator
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberFolderPicker
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedAlertDialog
@@ -114,7 +115,7 @@ fun OneTimeSaveLocationSelectionDialog(
     onSaveRequest: ((String?) -> Unit)?,
     filenameSelectionData: FilenameSelectionData? = null,
     hasOriginalUri: Boolean = true
-) {
+) = GlassNoirTheme {
     val settingsState = LocalSettingsState.current
     val settingsInteractor = LocalSimpleSettingsInteractor.current
     var tempSelectedSaveFolderUri by rememberSaveable(visible) {

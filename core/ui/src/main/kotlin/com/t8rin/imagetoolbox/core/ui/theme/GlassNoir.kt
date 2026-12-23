@@ -146,9 +146,9 @@ private val LightScheme = lightColorScheme(
 )
 
 @Composable
-fun GlassNoirTheme(content: @Composable () -> Unit) {
+fun GlassNoirTheme(darkOverride: Boolean? = null, content: @Composable () -> Unit) {
     val settings = LocalSettingsState.current
-    val dark = settings.isNightMode
+    val dark = darkOverride ?: settings.isNightMode
     val scheme = when {
         dark && settings.isAmoledMode -> DarkScheme.copy(background = Color.Black)
         dark -> DarkScheme

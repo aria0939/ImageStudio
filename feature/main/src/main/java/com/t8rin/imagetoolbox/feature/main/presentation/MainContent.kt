@@ -102,6 +102,7 @@ fun MainContent(
     val layoutDirection = LocalLayoutDirection.current
 
     val lastUsedTools by component.lastUsedTools.collectAsStateWithLifecycle()
+    val studioLibraryStats by component.studioLibraryStats.collectAsStateWithLifecycle()
 
     var sheetExpanded by rememberSaveable { mutableStateOf(false) }
     var isReorderingScreens by remember { mutableStateOf(false) }
@@ -176,7 +177,8 @@ fun MainContent(
                 onToggleFavorite = component::toggleFavoriteScreen,
                 onReorderScreens = component::reorderScreens,
                 onReorderDragStateChange = { isReorderingScreens = it },
-                lastUsedTools = lastUsedTools
+                lastUsedTools = lastUsedTools,
+                studioLibraryStats = studioLibraryStats
             )
         }
     }

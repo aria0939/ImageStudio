@@ -79,7 +79,8 @@ internal fun RootDialogs(component: RootComponent) {
     FirstLaunchSetupDialog(
         toggleShowUpdateDialog = component::toggleShowUpdateDialog,
         toggleAllowBetas = component::toggleAllowBetas,
-        adjustPerformance = component::adjustPerformance
+        adjustPerformance = component::adjustPerformance,
+        onApplyNightMode = component::setOnboardingNightMode
     )
 
     DonateDialog(

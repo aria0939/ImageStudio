@@ -35,6 +35,7 @@ import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.FileOpen
 import com.t8rin.imagetoolbox.core.resources.icons.FileRename
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberFilePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.AppToastHost
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
@@ -52,7 +53,7 @@ import com.t8rin.imagetoolbox.feature.batchrename.presentation.components.BatchR
 import com.t8rin.imagetoolbox.feature.batchrename.presentation.screenLogic.BatchRenameComponent
 
 @Composable
-fun BatchRenameContent(component: BatchRenameComponent) {
+fun BatchRenameContent(component: BatchRenameComponent) = GlassNoirTheme {
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
 
     val onBack = {

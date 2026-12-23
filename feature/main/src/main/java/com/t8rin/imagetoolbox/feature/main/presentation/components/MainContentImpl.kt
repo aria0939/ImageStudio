@@ -91,7 +91,8 @@ internal fun MainContentImpl(
     onShowFeaturesFall: () -> Unit,
     onTryGetUpdate: () -> Unit,
     isUpdateAvailable: Boolean,
-    lastUsedTools: List<UiLastUsedTool>
+    lastUsedTools: List<UiLastUsedTool>,
+    studioLibraryStats: Pair<Int, Long>
 ) {
     val settingsState = LocalSettingsState.current
     val scope = rememberCoroutineScope()
@@ -114,7 +115,8 @@ internal fun MainContentImpl(
                 onUpdate = onTryGetUpdate,
                 isUpdateAvailable = isUpdateAvailable,
                 drawerOpen = sideSheetState.isOpen,
-                lastUsedTools = lastUsedTools
+                lastUsedTools = lastUsedTools,
+                studioLibraryStats = studioLibraryStats
             )
         }
         return

@@ -17,6 +17,7 @@
 
 package com.t8rin.imagetoolbox.feature.usage_statistics.presentation.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -55,21 +56,15 @@ internal fun UsageStatisticSummaryItem(
     value: String,
     modifier: Modifier,
     showZero: Boolean = false,
-    containerColor: Color = MaterialTheme.colorScheme.tertiaryContainer,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     onClick: (() -> Unit)? = null
 ) {
-    val strength = LocalSettingsState.current.shapesType.strength
     val contentColor = contentColorFor(containerColor)
     Row(
         modifier = modifier
             .widthIn(min = 172.dp)
             .container(
-                shape = remember(strength) {
-                    AutoCornersShape(
-                        size = 20.dp,
-                        shapesType = ShapeType.Wavy(strength)
-                    )
-                },
+                shape = RoundedCornerShape(16.dp),
                 resultPadding = 0.dp,
                 color = containerColor.copy(alpha = 0.75f)
             )

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_intro_welcome">Welcome to Image Studio</string>
+    <string name="studio_intro_welcome_sub">Edit images, create PDFs and organize your work with familiar native tools.</string>
+    <string name="studio_intro_workflows">Make your work easier</string>
+    <string name="studio_intro_workflows_sub">Choose photos or documents, adjust output settings, and save through the existing tools.</string>
+    <string name="studio_intro_appearance">Make it yours</string>
+    <string name="studio_intro_appearance_sub">Choose a theme. Manage history, backup and other preferences in Settings.</string>
+    <string name="studio_intro_continue">Continue</string>
+    <string name="studio_intro_start">Get started</string>
+    <string name="studio_intro_back">Back</string>
+    <string name="studio_intro_theme">Appearance</string>
+    <string name="studio_intro_step">Step %1$d of 3</string>
+</resources>

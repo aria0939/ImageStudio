@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_library_title">Your library</string>
+    <string name="studio_library_subtitle">Your tools and activity in one place.</string>
+    <string name="studio_library_saved">Saved</string>
+    <string name="studio_library_recent">Recent</string>
+    <string name="studio_library_workflows">Workflows</string>
+    <string name="studio_library_activity">Activity</string>
+    <string name="studio_library_saved_tools">Saved tools</string>
+    <string name="studio_library_exports">Successful exports</string>
+    <string name="studio_library_volume">Output volume</string>
+    <string name="studio_library_workflow_note">Open a native tool to use its existing presets and options.</string>
+    <string name="studio_library_recent_hidden">Recent tools are disabled in settings.</string>
+    <string name="studio_library_activity_note">View actual usage and successful-save statistics.</string>
+    <string name="studio_library_settings_sub">Make Image Studio yours.</string>
+</resources>

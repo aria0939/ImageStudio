@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_intro_welcome">به Image Studio خوش آمدید</string>
+    <string name="studio_intro_welcome_sub">با ابزارهای اصلی، تصاویر را ویرایش کنید، PDF بسازید و کارها را سازمان‌دهی کنید.</string>
+    <string name="studio_intro_workflows">کارهایتان را ساده‌تر کنید</string>
+    <string name="studio_intro_workflows_sub">عکس‌ها یا اسناد را انتخاب کنید، تنظیمات خروجی را تغییر دهید و با ابزارهای موجود ذخیره کنید.</string>
+    <string name="studio_intro_appearance">مطابق سلیقه خود تنظیم کنید</string>
+    <string name="studio_intro_appearance_sub">پوسته را انتخاب کنید. تاریخچه، پشتیبان‌گیری و سایر ترجیحات در تنظیمات در دسترس است.</string>
+    <string name="studio_intro_continue">ادامه</string>
+    <string name="studio_intro_start">شروع</string>
+    <string name="studio_intro_back">بازگشت</string>
+    <string name="studio_intro_theme">ظاهر</string>
+    <string name="studio_intro_step">مرحله %1$d از ۳</string>
+</resources>

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
 import com.t8rin.imagetoolbox.core.resources.icons.DeleteSweep
 import com.t8rin.imagetoolbox.core.resources.icons.Info
@@ -54,6 +55,7 @@ import com.t8rin.imagetoolbox.feature.usage_statistics.presentation.screenLogic.
 fun UsageStatisticsContent(
     component: UsageStatisticsComponent
 ) {
+    GlassNoirTheme {
     val state by component.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var showInfoDialog by rememberSaveable {
@@ -129,4 +131,5 @@ fun UsageStatisticsContent(
         text = stringResource(R.string.reset_usage_statistics_sub),
         icon = Icons.Outlined.DeleteSweep
     )
+    }
 }
