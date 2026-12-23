@@ -2,6 +2,13 @@ name: Image Studio FOSS ARM64 Debug
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - redesign/glass-noir
+    paths:
+      - 'feature/weight-resize/**'
+      - 'core/resources/src/main/res/**'
+      - '.github/workflows/android_foss.yml'
 
 permissions:
   contents: read
