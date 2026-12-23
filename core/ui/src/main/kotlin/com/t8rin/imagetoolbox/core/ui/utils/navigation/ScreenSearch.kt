@@ -136,6 +136,7 @@ private fun Screen.searchKeywordsRes(): Int? = when (this) {
     is SingleEdit -> R.string.search_keywords_single_edit
     is ResizeAndConvert -> R.string.search_keywords_resize_and_convert
     is WeightResize -> R.string.search_keywords_weight_resize
+    is Screen.BatchStudio -> R.string.studio_batch_keywords
     is Crop -> R.string.search_keywords_crop
     is Curves -> R.string.search_keywords_tone_curves
     is Filter -> R.string.search_keywords_filter

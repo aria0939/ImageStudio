@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_batch_title">پردازش گروهی</string>
+    <string name="studio_batch_subtitle">یک گردش کار، چند تصویر.</string>
+    <string name="studio_batch_selected">تصاویر انتخاب‌شده</string>
+    <string name="studio_batch_local">محلی</string>
+    <string name="studio_batch_images">تصاویر</string>
+    <string name="studio_batch_original_size">حجم اصلی</string>
+    <string name="studio_batch_number">تصویر %1$d</string>
+    <string name="studio_batch_selection_limit">حداکثر ۲۰ تصویر انتخاب کنید. انتخاب قبلی حفظ شد.</string>
+    <string name="studio_batch_limits">حداکثر ۲۰ تصویر، هرکدام ۲۴ مگاپیکسل، مجموع خروجی آماده ۳۲ مگابایت.</string>
+    <string name="studio_batch_workflow">۱ · گردش کار</string>
+    <string name="studio_batch_queue">۲ · صف و نتایج</string>
+    <string name="studio_batch_steps">مراحل گردش کار</string>
+    <string name="studio_batch_order_note">مراحل به ترتیب اجرا و سپس با فرمت منتخب ذخیره می‌شوند.</string>
+    <string name="studio_batch_output">تنظیمات خروجی</string>
+    <string name="studio_batch_encode_note">موتور بومی ممکن است برای رعایت سقف حجم، کیفیت یا ابعاد را کاهش دهد. JPG از پس‌زمینه تنظیم‌شده استفاده می‌کند. فراداده اصلی کپی نمی‌شود.</string>
+    <string name="studio_batch_presets">پیش‌تنظیم‌های گردش کار</string>
+    <string name="studio_batch_save_preset">ذخیره پیش‌تنظیم</string>
+    <string name="studio_batch_preset_name">نام پیش‌تنظیم</string>
+    <string name="studio_batch_presets_note">فقط تنظیمات پیش‌تنظیم ذخیره می‌شوند، نه تصاویر. فایل‌های آماده تا زمان ذخیره در همین نشست باقی می‌مانند.</string>
+    <string name="studio_batch_processing_queue">صف پردازش</string>
+    <string name="studio_batch_attempted">%1$d از %2$d بررسی شد</string>
+    <string name="studio_batch_ready_count">%1$d از %2$d تصویر آماده است</string>
+    <string name="studio_batch_cancelled">لغو شد / پردازش نشده</string>
+    <string name="studio_batch_waiting">در انتظار</string>
+    <string name="studio_batch_archive_verified">فایل ZIP ذخیره و بایت‌های آن تأیید شد.</string>
+    <string name="studio_batch_cancelled_note">پردازش متوقف شد. نتایج آماده و تأییدشده همچنان قابل ذخیره هستند.</string>
+    <string name="studio_batch_edit_workflow">ویرایش گردش کار</string>
+    <string name="studio_batch_save_zip">ذخیره همه در ZIP</string>
+    <string name="studio_batch_run">اجرای گردش کار</string>
+    <string name="studio_batch_discard">تصاویر آماده ذخیره‌نشده حذف شوند؟</string>
+    <string name="studio_batch_resize">تغییر اندازه متناسب</string>
+    <string name="studio_batch_rotate90">چرخش ۹۰ درجه</string>
+    <string name="studio_batch_rotate180">چرخش ۱۸۰ درجه</string>
+    <string name="studio_batch_rotate270">چرخش ۲۷۰ درجه</string>
+    <string name="studio_batch_grayscale">سیاه و سفید</string>
+    <string name="studio_batch_decode_failure">خواندن یا پردازش ناموفق</string>
+    <string name="studio_batch_input_limit">تصویر بیش از حد بزرگ است</string>
+    <string name="studio_batch_output_limit">سقف حجم کل خروجی پر شد</string>
+    <string name="studio_batch_validation_failure">تأیید خروجی ممکن نشد</string>
+    <string name="studio_batch_keywords">پردازش گروهی گردش کار تغییر اندازه چرخش سیاه سفید فایل فشرده</string>
+</resources>

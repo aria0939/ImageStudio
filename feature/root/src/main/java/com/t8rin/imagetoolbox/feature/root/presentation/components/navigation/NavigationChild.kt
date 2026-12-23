@@ -221,6 +221,8 @@ import com.t8rin.imagetoolbox.feature.watermarking.presentation.WatermarkingCont
 import com.t8rin.imagetoolbox.feature.watermarking.presentation.screenLogic.WatermarkingComponent
 import com.t8rin.imagetoolbox.feature.webp_tools.presentation.WebpToolsContent
 import com.t8rin.imagetoolbox.feature.webp_tools.presentation.screenLogic.WebpToolsComponent
+import com.t8rin.imagetoolbox.feature.weight_resize.presentation.BatchStudioContent
+import com.t8rin.imagetoolbox.feature.weight_resize.presentation.screenLogic.BatchStudioComponent
 import com.t8rin.imagetoolbox.feature.weight_resize.presentation.WeightResizeContent
 import com.t8rin.imagetoolbox.feature.weight_resize.presentation.screenLogic.WeightResizeComponent
 import com.t8rin.imagetoolbox.image_cutting.presentation.ImageCutterContent
@@ -889,6 +891,11 @@ internal sealed interface NavigationChild {
 
         @Composable
         override fun Content() = TiffToolsContent(component)
+    }
+
+    class BatchStudio(private val component: BatchStudioComponent) : NavigationChild {
+        @Composable
+        override fun Content() = BatchStudioContent(component)
     }
 
     class WeightResize(private val component: WeightResizeComponent) : NavigationChild {

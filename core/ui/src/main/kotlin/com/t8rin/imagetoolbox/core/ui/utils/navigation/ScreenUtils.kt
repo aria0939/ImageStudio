@@ -119,6 +119,7 @@ import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen.ArchiveTools
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen.AsciiArt
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen.AudioCoverExtractor
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen.Base64Tools
+import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen.BatchStudio
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen.BatchRename
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen.ChecksumTools
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen.Cipher
@@ -260,6 +261,7 @@ internal fun Screen.simpleName(): String = when (this) {
     is MarkupLayers -> "Markup_Layers"
     is MultiFrameFusion -> "Multi_Frame_Fusion"
     is Base64Tools -> "Base64_Tools"
+    is BatchStudio -> "Batch_Studio"
     is BatchRename -> "Batch_Rename"
     is ChecksumTools -> "Checksum_Tools"
     is MeshGradients -> "Mesh_Gradients"
@@ -375,6 +377,7 @@ internal fun Screen.icon(): ImageVector? = when (this) {
     is MarkupLayers -> Icons.Outlined.Stacks
     is MultiFrameFusion -> Icons.Outlined.JoinInner
     is Base64Tools -> Icons.Outlined.Base64
+    is BatchStudio -> Icons.Outlined.Stacks
     is BatchRename -> Icons.Outlined.FileRename
     is ChecksumTools -> Icons.Rounded.HashTag
     is EditExif -> Icons.Outlined.ExifEdit
@@ -485,6 +488,7 @@ internal fun Screen.twoToneIcon(): ImageVector? = when (this) {
     is MarkupLayers -> Icons.TwoTone.Stacks
     is MultiFrameFusion -> Icons.TwoTone.JoinInner
     is Base64Tools -> Icons.TwoTone.Base64
+    is BatchStudio -> Icons.TwoTone.Stacks
     is BatchRename -> Icons.TwoTone.FileRename
     is ChecksumTools -> Icons.Rounded.HashTag
     is EditExif -> Icons.TwoTone.ExifEdit
@@ -566,6 +570,7 @@ private object ScreenConstantsImpl : ScreenConstants {
                     LimitResize(),
                     EditExif(),
                     DeleteExif(),
+                    BatchStudio(),
                     BatchRename(),
                 ),
                 title = R.string.edit,
@@ -656,5 +661,5 @@ private object ScreenConstantsImpl : ScreenConstants {
             .toList()
     }
 
-    override val FEATURES_COUNT = 116 + PdfTools.options.size
+    override val FEATURES_COUNT = 117 + PdfTools.options.size
 }

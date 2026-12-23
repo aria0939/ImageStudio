@@ -247,6 +247,10 @@ internal fun GlassStudio(
                             }
                         }
 
+                        if (page == StudioPage.Tools && query.isEmpty()) {
+                            StudioToolCard(Screen.BatchStudio(), onOpen = { onNavigate(Screen.BatchStudio()) }, listMode = true)
+                            Spacer(Modifier.height(6.dp))
+                        }
                         if (page == StudioPage.Favorites) {
                             Text(stringResource(R.string.studio_library_subtitle), color = colors.onSurfaceVariant)
                             Spacer(Modifier.height(8.dp))
@@ -370,7 +374,7 @@ private fun StudioLibraryDetail(
                         Text(stringResource(R.string.studio_library_workflow_note), Modifier.padding(14.dp))
                     }
                 }
-                items(listOf(Screen.ResizeAndConvert(), Screen.WeightResize(), Screen.SingleEdit(), Screen.PdfTools.ImagesToPdf(), Screen.BatchRename()), key = { it.id }) { screen ->
+                items(listOf(Screen.ResizeAndConvert(), Screen.WeightResize(), Screen.SingleEdit(), Screen.PdfTools.ImagesToPdf(), Screen.BatchStudio(), Screen.BatchRename()), key = { it.id }) { screen ->
                     StudioToolCard(screen, onOpen = { onNavigate(screen) }, listMode = true)
                 }
             }
@@ -495,6 +499,7 @@ private fun StudioHome(
         }
         StudioToolCard(Screen.PdfTools, onOpen = { onNavigate(Screen.PdfTools) }, listMode = true,
             title = stringResource(R.string.studio_pdf_studio))
+        StudioToolCard(Screen.BatchStudio(), onOpen = { onNavigate(Screen.BatchStudio()) }, listMode = true)
 
         StudioSection(R.string.studio_quick_tools, R.string.studio_view_all) { onTools(false) }
         BoxWithConstraints {
@@ -670,7 +675,7 @@ private fun StudioCatalogue(
                         listMode = listMode,
                         onPickImages = when (screen) {
                             is Screen.SingleEdit, is Screen.ResizeAndConvert, is Screen.WeightResize,
-                            is Screen.FormatConversion, is Screen.PdfTools.ImagesToPdf -> { { onPickForTool(screen) } }
+                            is Screen.FormatConversion, is Screen.BatchStudio, is Screen.PdfTools.ImagesToPdf -> { { onPickForTool(screen) } }
                             else -> null
                         },
                         favorite = screen.id in favoriteIds,

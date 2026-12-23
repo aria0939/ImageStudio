@@ -146,6 +146,7 @@ fun List<Uri>.screensFor(
             Screen.FormatConversion(uris),
             Screen.CompressionLab(uris.firstOrNull()),
             Screen.WeightResize(uris),
+            Screen.BatchStudio(uris),
             Screen.Crop(uris.firstOrNull()),
             Screen.Filter(
                 type = Screen.Filter.Type.Basic(uris)
@@ -245,6 +246,7 @@ fun List<Uri>.screensFor(
         mutableListOf(
             Screen.ResizeAndConvert(uris),
             Screen.WeightResize(uris),
+            Screen.BatchStudio(uris),
             Screen.FormatConversion(uris),
             Screen.Filter(
                 type = Screen.Filter.Type.Basic(uris)

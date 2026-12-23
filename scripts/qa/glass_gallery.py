@@ -266,9 +266,52 @@ def ready_to_upload():
     capture("13-ready-saved","Saved and verified")
     assert original == adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"), "Original source bytes changed"
 
+def batch_studio():
+    import zipfile
+    import struct
+    open_picker(2)
+    find_action("Batch processing")
+    capture("14-batch-workflow","Workflow steps")
+    scroll_dialog_to("+ Rotate 90°")
+    tap("+ Rotate 90°")
+    original=adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
+    tap("Run workflow")
+    capture("15-batch-queue","2 of 2 images ready")
+    tap("Save all as ZIP")
+    tap("Save",bottom=True)
+    capture("16-batch-archive","Archive saved and byte-verified.")
+    assert original == adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"), "Batch altered original source bytes"
+    paths=adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name ImageStudio-batch.zip 2>/dev/null || true").decode().splitlines()
+    paths=[p.strip() for p in paths if p.strip().endswith("ImageStudio-batch.zip")]
+    assert len(paths)==1,"Could not locate verified batch archive in isolated emulator"
+    archive=OUT/"verified-batch.zip"
+    adb("pull",paths[0],str(archive))
+    def jpeg_dimensions(data):
+        assert data[:2]==b"\xff\xd8"
+        i=2
+        while i<len(data):
+            if data[i]!=255: raise AssertionError("Invalid JPEG marker")
+            while i<len(data) and data[i]==255: i+=1
+            marker=data[i];i+=1
+            if marker in [0xD8,0xD9] or 0xD0<=marker<=0xD7: continue
+            n=struct.unpack_from(">H",data,i)[0]
+            if marker in [0xC0,0xC1,0xC2]:
+                h,w=struct.unpack_from(">HH",data,i+3)
+                return w,h
+            i+=n
+        raise AssertionError("JPEG dimensions unavailable")
+    with zipfile.ZipFile(archive) as z:
+        assert z.testzip() is None
+        assert z.namelist()==["ImageStudio-001.jpg","ImageStudio-002.jpg"]
+        for n in z.namelist():
+            data=z.read(n)
+            assert len(data)<=500*1024
+            assert jpeg_dimensions(data)==(512,768), f"Unexpected transformed geometry: {jpeg_dimensions(data)}"
+    print("PASS: verified two ordered rotated output entries, CRC, size and original source SHA",flush=True)
+
 seed_photos()
 failed=[]
-for name,fn in [("ready-to-upload",ready_to_upload),("tools",tools),("compress-export",compress_and_export),("editor",editor),("native-batch-rename",batch)]:
+for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("compress-export",compress_and_export),("editor",editor),("native-batch-rename",batch)]:
     try:
         fn()
     except Exception as e:

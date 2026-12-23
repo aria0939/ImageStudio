@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_batch_title">Batch processing</string>
+    <string name="studio_batch_subtitle">One workflow. Many images.</string>
+    <string name="studio_batch_selected">Selected images</string>
+    <string name="studio_batch_local">LOCAL</string>
+    <string name="studio_batch_images">Images</string>
+    <string name="studio_batch_original_size">Original size</string>
+    <string name="studio_batch_number">Image %1$d</string>
+    <string name="studio_batch_selection_limit">Select at most 20 images. Your previous selection was kept.</string>
+    <string name="studio_batch_limits">Up to 20 images · 24 MP each · 32 MB total prepared output.</string>
+    <string name="studio_batch_workflow">1 · Workflow</string>
+    <string name="studio_batch_queue">2 · Queue &amp; results</string>
+    <string name="studio_batch_steps">Workflow steps</string>
+    <string name="studio_batch_order_note">Run in order, then encode to the selected format.</string>
+    <string name="studio_batch_output">Output settings</string>
+    <string name="studio_batch_encode_note">The native encoder may reduce quality or dimensions further to meet the byte ceiling. JPEG uses your configured background color. Original metadata is not copied.</string>
+    <string name="studio_batch_presets">Workflow presets</string>
+    <string name="studio_batch_save_preset">Save preset</string>
+    <string name="studio_batch_preset_name">Preset name</string>
+    <string name="studio_batch_presets_note">Presets store settings only, never your photos. Prepared files are kept in this session until you save them.</string>
+    <string name="studio_batch_processing_queue">Processing queue</string>
+    <string name="studio_batch_attempted">%1$d/%2$d attempted</string>
+    <string name="studio_batch_ready_count">%1$d of %2$d images ready</string>
+    <string name="studio_batch_cancelled">Cancelled / not attempted</string>
+    <string name="studio_batch_waiting">Waiting</string>
+    <string name="studio_batch_archive_verified">Archive saved and byte-verified.</string>
+    <string name="studio_batch_cancelled_note">Processing stopped. Completed verified results can still be saved.</string>
+    <string name="studio_batch_edit_workflow">Edit workflow</string>
+    <string name="studio_batch_save_zip">Save all as ZIP</string>
+    <string name="studio_batch_run">Run workflow</string>
+    <string name="studio_batch_discard">Discard unsaved prepared images?</string>
+    <string name="studio_batch_resize">Resize to fit</string>
+    <string name="studio_batch_rotate90">Rotate 90°</string>
+    <string name="studio_batch_rotate180">Rotate 180°</string>
+    <string name="studio_batch_rotate270">Rotate 270°</string>
+    <string name="studio_batch_grayscale">Grayscale</string>
+    <string name="studio_batch_decode_failure">Could not decode or process</string>
+    <string name="studio_batch_input_limit">Image too large for batch</string>
+    <string name="studio_batch_output_limit">Total output limit reached</string>
+    <string name="studio_batch_validation_failure">Output could not be verified</string>
+    <string name="studio_batch_keywords">batch workflow resize rotate grayscale zip images presets</string>
+</resources>

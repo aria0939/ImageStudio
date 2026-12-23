@@ -198,6 +198,15 @@ sealed class Screen(
     )
 
     @Serializable
+    data class BatchStudio(
+        val uris: List<Uri>? = null
+    ) : Screen(
+        id = 93,
+        title = R.string.studio_batch_title,
+        subtitle = R.string.studio_batch_subtitle
+    )
+
+    @Serializable
     data class Crop(
         val uri: Uri? = null
     ) : Screen(

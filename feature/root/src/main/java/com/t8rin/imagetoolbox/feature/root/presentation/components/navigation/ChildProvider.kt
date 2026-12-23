@@ -219,6 +219,7 @@ import com.t8rin.imagetoolbox.feature.usage_statistics.presentation.screenLogic.
 import com.t8rin.imagetoolbox.feature.wallpapers_export.presentation.screenLogic.WallpapersExportComponent
 import com.t8rin.imagetoolbox.feature.watermarking.presentation.screenLogic.WatermarkingComponent
 import com.t8rin.imagetoolbox.feature.webp_tools.presentation.screenLogic.WebpToolsComponent
+import com.t8rin.imagetoolbox.feature.weight_resize.presentation.screenLogic.BatchStudioComponent
 import com.t8rin.imagetoolbox.feature.weight_resize.presentation.screenLogic.WeightResizeComponent
 import com.t8rin.imagetoolbox.image_cutting.presentation.screenLogic.ImageCutterComponent
 import com.t8rin.imagetoolbox.image_splitting.presentation.screenLogic.ImageSplitterComponent
@@ -279,6 +280,7 @@ internal class ChildProvider @Inject constructor(
     private val webpToolsComponentFactory: WebpToolsComponent.Factory,
     private val tiffToolsComponentFactory: TiffToolsComponent.Factory,
     private val weightResizeComponentFactory: WeightResizeComponent.Factory,
+    private val batchStudioComponentFactory: BatchStudioComponent.Factory,
     private val archiveToolsComponentFactory: ArchiveToolsComponent.Factory,
     private val arcadeGamesComponentFactory: ArcadeGamesComponent.Factory,
     private val arcadeStatisticsComponentFactory: ArcadeStatisticsComponent.Factory,
@@ -853,6 +855,14 @@ internal class ChildProvider @Inject constructor(
                 initialType = config.type,
                 onGoBack = ::navigateBack,
                 onNavigate = ::navigateTo
+            )
+        )
+
+        is Screen.BatchStudio -> NavigationChild.BatchStudio(
+            batchStudioComponentFactory(
+                componentContext = componentContext,
+                initialUris = config.uris,
+                onGoBack = ::navigateBack
             )
         )
 
