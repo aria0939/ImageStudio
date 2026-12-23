@@ -86,7 +86,15 @@ jobs:
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
           echo no | avdmanager create avd --force --name imagestudio-smoke --package 'system-images;android-35;google_apis;x86_64'
-      - name: Run processing Compose smoke tests
+      - name: Build full app for emulator launch test
+        run: |
+          set -euo pipefail
+          if ! command -v 7zz > /dev/null && ! command -v 7z > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y 7zip
+          fi
+          bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+      - name: Run processing Compose smoke tests and full app launch
         run: |
           set -euo pipefail
           "$ANDROID_HOME/emulator/emulator" -avd imagestudio-smoke -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/imagestudio-emulator.log" 2>&1 &
@@ -97,6 +105,30 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           bash ./gradlew :core:ui:connectedFossDebugAndroidTest --no-daemon --build-cache --max-workers=2 -Pandroid.testInstrumentationRunnerArguments.class=com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingTest
+          mkdir -p "$RUNNER_TEMP/imagestudio-visual-qa"
+          qa="$RUNNER_TEMP/imagestudio-visual-qa"
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          adb install -r -g "$apk"
+          pkg=ru.tech.imageresizershrinker.debug
+          adb logcat -c
+          adb shell am start -W -n "$pkg/com.t8rin.imagetoolbox.app.presentation.AppActivity" | tee "$qa/launch.txt"
+          grep -q 'Status: ok' "$qa/launch.txt"
+          sleep 12
+          adb shell pidof "$pkg" | tee "$qa/pid.txt"
+          test -s "$qa/pid.txt"
+          adb shell dumpsys activity activities > "$qa/activities.txt"
+          grep -E 'topResumedActivity|mResumedActivity' "$qa/activities.txt" | grep -F "$pkg"
+          adb exec-out screencap -p > "$qa/first-launch.png"
+          test -s "$qa/first-launch.png"
+          adb shell uiautomator dump /sdcard/imagestudio-ui.xml || true
+          adb pull /sdcard/imagestudio-ui.xml "$qa/ui.xml" || true
+          adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors.txt"
+          if grep -Fq "Process: $pkg," "$qa/runtime-errors.txt"; then
+            cat "$qa/runtime-errors.txt"
+            exit 1
+          fi
+
       - name: Upload smoke test reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -106,5 +138,6 @@ jobs:
             core/ui/build/reports/androidTests/
             core/ui/build/outputs/androidTest-results/
             ${{ runner.temp }}/imagestudio-emulator.log
+            ${{ runner.temp }}/imagestudio-visual-qa/
           if-no-files-found: warn
           retention-days: 7

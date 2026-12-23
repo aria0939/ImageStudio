@@ -98,3 +98,7 @@ The branch baseline is `af56900800`, on upstream parent `b0bca90113` (4.3.0-rc09
 ## Build 12 compile repair
 
 - B11 compile failed only on two onboarding toggle callback signatures. Restored the original lambda adapters for PreferenceRowSwitch; existing toggle behavior unchanged. VersionCode 293; cumulative compile and smoke pending.
+
+## B12 verification and full-app visual QA
+
+- B12 verified: generated ARM64 APK, two Compose smoke tests passed on Android 35 emulator; signed update has same persistent B7 signer, package and versionCode 293. Full-app device-wide launch, onboarding, screenshot and phone testing are separate checks. Added x86_64 full app launch and screenshot capture to emulator job; no app source or version change. No new release APK required for test-only commit.
