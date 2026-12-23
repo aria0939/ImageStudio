@@ -41,6 +41,24 @@ def wait_for(label, timeout=30):
     (OUT / "failure.png").write_bytes(adb("exec-out", "screencap", "-p"))
     raise AssertionError(f"Expected visible UI label: {label}")
 
+def scroll_dialog_to(label):
+    """Use actual inner scroll bounds on compact devices, not fixed coordinates."""
+    for _ in range(5):
+        raw = read_ui()
+        if find(raw, label):
+            return
+        rectangles = [tuple(map(int, re.findall(r"\d+", n.get("bounds", ""))))
+                      for n in ET.fromstring(raw).iter("node") if n.get("scrollable") == "true"]
+        rectangles = [r for r in rectangles if len(r) == 4 and r[3] - r[1] > 80]
+        assert rectangles, "No scrollable area for missing dialog control"
+        left, top, right, bottom = min(rectangles, key=lambda r: (r[2]-r[0])*(r[3]-r[1]))
+        x = (left + right) // 2
+        height = bottom - top
+        adb("shell", "input", "swipe", str(x), str(top + height*4//5),
+            str(x), str(top + height//5), "400")
+        time.sleep(1)
+    wait_for(label)
+
 def tap(label, bottom=False):
     raw = wait_for(label)
     candidates = find(raw, label)
@@ -62,6 +80,7 @@ capture("02-onboarding-workflows", "Make your work easier")
 tap("Continue")
 capture("03-onboarding-appearance", "Make it yours")
 # Test a real dark theme selection and actual persisted native setting.
+scroll_dialog_to("Dark")
 tap("Dark")
 capture("04-onboarding-dark-preview", "Make it yours")
 tap("Get started")
