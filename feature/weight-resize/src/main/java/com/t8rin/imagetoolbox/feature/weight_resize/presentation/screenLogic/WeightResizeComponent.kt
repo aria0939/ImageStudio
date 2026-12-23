@@ -100,7 +100,10 @@ class WeightResizeComponent @AssistedInject internal constructor(
         val bytes: ByteArray,
         val width: Int,
         val height: Int,
-        val preview: Bitmap?
+        val preview: Bitmap?,
+        val originalWidth: Int,
+        val originalHeight: Int,
+        val originalBytes: Long?
     )
     private val _readySource = mutableStateOf<Uri?>(null)
     val readySource by _readySource
@@ -153,7 +156,8 @@ class WeightResizeComponent @AssistedInject internal constructor(
                         while (maxOf(bounds.outWidth, bounds.outHeight) / inSampleSize > 1024) inSampleSize *= 2
                     }
                     val preview = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, sample)
-                    ReadyOutput(request, bytes, bounds.outWidth, bounds.outHeight, preview)
+                    ReadyOutput(request, bytes, bounds.outWidth, bounds.outHeight, preview, decoded.width, decoded.height,
+                        runCatching { fileController.getSize(uri.toString()) }.getOrNull())
                 }
                 _readyOutput.value = result
                 _readyStatus.value = ReadyStatus.Validated
@@ -173,7 +177,7 @@ class WeightResizeComponent @AssistedInject internal constructor(
     }
 
     fun requestReadyDestination(): Boolean {
-        if (readyStatus != ReadyStatus.Validated || readyOutput == null) return false
+        if (readyStatus !in listOf(ReadyStatus.Validated, ReadyStatus.Saved, ReadyStatus.Failed) || readyOutput == null) return false
         _readyStatus.value = ReadyStatus.NeedsNewFile
         return true
     }

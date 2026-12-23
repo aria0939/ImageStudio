@@ -262,6 +262,9 @@ def ready_to_upload():
     original=adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
     tap("Prepare image")
     capture("12-ready-verified","Meets your requirements")
+    tap("Original")
+    snapshot("12-ready-original-review")
+    tap("Output")
     scroll_dialog_to("Dimensions, file size and format were checked from the actual encoded image.")
     snapshot("12-ready-output-facts")
     tap("Save verified image")
@@ -281,9 +284,11 @@ def batch_studio():
     original=adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
     tap("Run workflow")
     capture("15-batch-queue","2 of 2 images ready")
+    tap("Review ZIP")
+    capture("16-batch-export-review","2 validated files in this ZIP.")
     tap("Save all as ZIP")
     tap("SAVE",bottom=True)
-    capture("16-batch-archive","Archive saved and byte-verified.")
+    capture("16-batch-archive","New file saved and its bytes verified.")
     assert original == adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"), "Batch altered original source bytes"
     paths=adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name ImageStudio-batch.zip 2>/dev/null || true").decode().splitlines()
     paths=[p.strip() for p in paths if p.strip().endswith("ImageStudio-batch.zip")]

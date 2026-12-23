@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_export_title">Export &amp; save</string>
+    <string name="studio_export_review_subtitle">Review your actual output before saving a copy.</string>
+    <string name="studio_export_confirmed">New file saved and its bytes verified.</string>
+    <string name="studio_export_output_size">Output size</string>
+    <string name="studio_export_dimensions">Dimensions</string>
+    <string name="studio_export_original_size">Original size</string>
+    <string name="studio_export_reduction">Smaller than original</string>
+    <string name="studio_export_growth">Larger than original</string>
+    <string name="studio_export_original_dimensions">Original dimensions</string>
+    <string name="studio_export_byte_verified">Actual encoded output verified</string>
+    <string name="studio_export_filename">File name (without extension)</string>
+    <string name="studio_export_invalid_name">Enter a valid file name (1–64 characters, no path).</string>
+    <string name="studio_export_destination">Save destination</string>
+    <string name="studio_export_safe_destination">Choose a new file in the Android system picker; originals stay unchanged.</string>
+    <string name="studio_export_review_zip">Review ZIP</string>
+    <string name="studio_export_archive_ready">ZIP ready for review</string>
+    <string name="studio_export_archive_size">Archive size</string>
+    <string name="studio_export_archive_pending">Review the actual ZIP before choosing where to save.</string>
+    <string name="studio_export_verified_files">Verified files</string>
+    <string name="studio_export_archive_result">%1$d validated files in this ZIP.</string>
+</resources>

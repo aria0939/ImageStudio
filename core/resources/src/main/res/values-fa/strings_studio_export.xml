@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_export_title">خروجی و ذخیره</string>
+    <string name="studio_export_review_subtitle">پیش از ذخیره یک کپی، خروجی واقعی خود را بررسی کنید.</string>
+    <string name="studio_export_confirmed">فایل جدید ذخیره و بایت‌های آن تأیید شد.</string>
+    <string name="studio_export_output_size">حجم خروجی</string>
+    <string name="studio_export_dimensions">ابعاد</string>
+    <string name="studio_export_original_size">حجم اصلی</string>
+    <string name="studio_export_reduction">کمتر از حجم اصلی</string>
+    <string name="studio_export_growth">بیشتر از حجم اصلی</string>
+    <string name="studio_export_original_dimensions">ابعاد اصلی</string>
+    <string name="studio_export_byte_verified">خروجی واقعی تأییدشده</string>
+    <string name="studio_export_filename">نام فایل (بدون پسوند)</string>
+    <string name="studio_export_invalid_name">نام معتبر ۱ تا ۶۴ کاراکتری، بدون مسیر، وارد کنید.</string>
+    <string name="studio_export_destination">محل ذخیره</string>
+    <string name="studio_export_safe_destination">فایل جدید را در انتخاب‌گر سیستم اندروید انتخاب کنید؛ تصاویر اصلی بدون تغییر می‌مانند.</string>
+    <string name="studio_export_review_zip">بررسی فایل ZIP</string>
+    <string name="studio_export_archive_ready">ZIP آماده بررسی است</string>
+    <string name="studio_export_archive_size">حجم آرشیو</string>
+    <string name="studio_export_archive_pending">قبل از تعیین محل ذخیره، ZIP واقعی را بررسی کنید.</string>
+    <string name="studio_export_verified_files">فایل‌های تأییدشده</string>
+    <string name="studio_export_archive_result">%1$d فایل تأییدشده در ZIP.</string>
+</resources>

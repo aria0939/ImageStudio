@@ -31,6 +31,9 @@ import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
 import com.t8rin.imagetoolbox.core.resources.icons.Stacks
 import com.t8rin.imagetoolbox.core.settings.presentation.model.PicturePickerMode
+import com.t8rin.imagetoolbox.core.ui.widget.export.StudioExportFacts
+import com.t8rin.imagetoolbox.core.ui.widget.export.StudioExportReview
+import com.t8rin.imagetoolbox.core.ui.widget.export.studioExportBaseName
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
@@ -62,6 +65,11 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
     val recipe = BatchRecipe(ReadyUploadRequirements(width.toIntOrNull() ?: 0,
         height.toIntOrNull() ?: 0, kb.toIntOrNull() ?: 0, format), steps)
     var queue by rememberSaveable { mutableStateOf(false) }
+    var exportReview by rememberSaveable { mutableStateOf(false) }
+    var archiveFilename by rememberSaveable { mutableStateOf("ImageStudio-batch") }
+    val archiveSize = component.preparedArchiveSize
+    val validArchiveFilename = studioExportBaseName(archiveFilename)
+    LaunchedEffect(archiveSize) { if (archiveSize == null) exportReview = false else exportReview = true }
     var showExit by rememberSaveable { mutableStateOf(false) }
     var presetName by rememberSaveable { mutableStateOf("") }
     var presetDialog by rememberSaveable { mutableStateOf(false) }
@@ -103,6 +111,7 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
         when {
             status == Status.Processing -> component.cancel()
             busy -> Unit
+            exportReview -> exportReview = false
             component.results.any { it.verified } && !component.archiveSaved -> showExit = true
             else -> component.onGoBack()
         }
@@ -120,8 +129,26 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                 Text(stringResource(R.string.studio_batch_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        key(exportReview) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (exportReview && archiveSize != null) {
+                StudioExportReview(
+                    facts = StudioExportFacts(bytes = archiveSize, format = "ZIP"),
+                    filename = archiveFilename, extension = "zip",
+                    onFilenameChange = { archiveFilename = it },
+                    enabled = !busy, saved = component.archiveSaved,
+                    preview = {
+                        Text(stringResource(R.string.studio_export_archive_result, verifiedCount),
+                            fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        LinearProgressIndicator(progress = { 1f }, modifier = Modifier.fillMaxWidth())
+                    }
+                )
+                TextButton(onClick = { exportReview = false }, enabled = !busy) {
+                    Text(stringResource(R.string.studio_batch_queue))
+                }
+            } else {
+
             GlassPanel(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -292,10 +319,23 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                     }
                 }
             }
+            }
             Spacer(Modifier.height(8.dp))
+        }
         }
         Surface(color = MaterialTheme.colorScheme.background) {
             when {
+                status == Status.PreparingArchive -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.studio_export_archive_pending))
+                }
+                exportReview && archiveSize != null -> Button(
+                    onClick = {
+                        if (validArchiveFilename != null && component.requestDestination())
+                            zipCreator.make("$validArchiveFilename.zip")
+                    }, enabled = !busy && validArchiveFilename != null,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)
+                ) { Text(stringResource(R.string.studio_batch_save_zip)) }
                 status == Status.Processing -> OutlinedButton(onClick = component::cancel, modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
                     Text(stringResource(R.string.cancel))
                 }
@@ -303,9 +343,9 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                     OutlinedButton(onClick = { queue = false }, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = GlassNoir.Touch)) {
                         Text(stringResource(R.string.studio_batch_edit_workflow))
                     }
-                    Button(onClick = { if (component.requestDestination()) zipCreator.make("ImageStudio-batch.zip") },
+                    Button(onClick = { if (archiveSize == null) component.prepareArchive() else exportReview = true },
                         enabled = !busy, modifier = Modifier.weight(1.2f).heightIn(min = GlassNoir.Touch)) {
-                        Text(stringResource(R.string.studio_batch_save_zip))
+                        Text(stringResource(R.string.studio_export_review_zip))
                     }
                 }
                 else -> Button(onClick = { queue = true; component.process(recipe) }, enabled = !busy && recipe.valid && component.sources.isNotEmpty(),

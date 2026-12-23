@@ -42,7 +42,7 @@ class BatchStudioComponent @AssistedInject internal constructor(
     dispatchersHolder: DispatchersHolder
 ) : BaseComponent(dispatchersHolder, componentContext) {
 
-    enum class Status { Setup, Processing, Finished, Cancelled, Destination, Saving, Saved, SaveFailed }
+    enum class Status { Setup, Processing, Finished, Cancelled, PreparingArchive, Destination, Saving, Saved, SaveFailed }
     enum class Failure { DecodeOrProcessing, InputLimit, OutputLimit, Validation }
     data class Result(
         val index: Int,
@@ -72,6 +72,9 @@ class BatchStudioComponent @AssistedInject internal constructor(
     val savedIndividuals by _savedIndividuals
     private val _archiveSaved = mutableStateOf(false)
     val archiveSaved by _archiveSaved
+    private val _preparedArchive = mutableStateOf<ByteArray?>(null)
+    val preparedArchiveSize: Long? get() = _preparedArchive.value?.size?.toLong()
+    private var archiveBuildStatus = Status.Finished
 
     suspend fun sourceBytes(snapshot: List<Uri>): Long? = withContext(defaultDispatcher) {
         val sizes = snapshot.map { fileController.getSize(it.toString()) }
@@ -79,7 +82,7 @@ class BatchStudioComponent @AssistedInject internal constructor(
     }
 
 
-    val busy: Boolean get() = status in listOf(Status.Processing, Status.Destination, Status.Saving)
+    val busy: Boolean get() = status in listOf(Status.Processing, Status.PreparingArchive, Status.Destination, Status.Saving)
 
     fun choose(uris: List<Uri>) {
         if (busy) return
@@ -108,6 +111,7 @@ class BatchStudioComponent @AssistedInject internal constructor(
         _recipe.value = null
         _savedIndividuals.value = emptySet()
         _archiveSaved.value = false
+        _preparedArchive.value = null
         _status.value = Status.Setup
     }
 
@@ -119,6 +123,7 @@ class BatchStudioComponent @AssistedInject internal constructor(
         _results.value = emptyList()
         _savedIndividuals.value = emptySet()
         _archiveSaved.value = false
+        _preparedArchive.value = null
         _status.value = Status.Processing
         work = componentScope.launch {
             var totalBytes = 0L
@@ -186,8 +191,36 @@ class BatchStudioComponent @AssistedInject internal constructor(
         if (status == Status.Processing) work?.cancel()
     }
 
+    fun prepareArchive() {
+        val format = recipe?.requirements?.format ?: return
+        if (busy) return
+        val entries = results.filter { it.verified }.map {
+            BatchArchiveEntry(it.index, format, checkNotNull(it.bytes))
+        }
+        if (entries.isEmpty()) return
+        archiveBuildStatus = status
+        _status.value = Status.PreparingArchive
+        work = componentScope.launch {
+            try {
+                _preparedArchive.value = withContext(defaultDispatcher) { makeBatchArchive(entries) }
+                _status.value = archiveBuildStatus
+            } catch (cancelled: CancellationException) {
+                _preparedArchive.value = null
+                _status.value = archiveBuildStatus
+                throw cancelled
+            } catch (_: Exception) {
+                _preparedArchive.value = null
+                _status.value = Status.SaveFailed
+            } catch (_: OutOfMemoryError) {
+                _preparedArchive.value = null
+                _status.value = Status.SaveFailed
+            }
+        }
+    }
+
     fun requestDestination(index: Int? = null): Boolean {
         if (busy || recipe == null || results.none { it.verified && (index == null || it.index == index) }) return false
+        if (index == null && _preparedArchive.value == null) return false
         previousStatus = status
         pendingIndividual = index
         _status.value = Status.Destination
@@ -202,21 +235,17 @@ class BatchStudioComponent @AssistedInject internal constructor(
     }
 
     fun saveArchive(uri: Uri) {
-        val format = recipe?.requirements?.format ?: return
+        val archive = _preparedArchive.value ?: return
         if (status != Status.Destination || pendingIndividual != null) return
         if (sources.any { it.normalizeScheme() == uri.normalizeScheme() }) {
             _status.value = Status.SaveFailed
             return
         }
-        val entries = results.filter { it.verified }.map {
-            BatchArchiveEntry(it.index, format, checkNotNull(it.bytes))
-        }
-        if (entries.isEmpty()) { _status.value = Status.SaveFailed; return }
         _status.value = Status.Saving
         work = componentScope.launch {
             try {
                 val verified = withContext(defaultDispatcher) {
-                    val archive = makeBatchArchive(entries)
+                    // Preserve the exact bytes that were reviewed, never re-encode or re-zip.
                     val saved = fileController.writeBytes(uri.toString()) { output ->
                         output.use { it.writeBytes(archive) }
                     }

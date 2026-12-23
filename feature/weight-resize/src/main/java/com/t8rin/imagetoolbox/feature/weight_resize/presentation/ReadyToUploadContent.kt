@@ -12,6 +12,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -27,6 +29,10 @@ import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
 import com.t8rin.imagetoolbox.core.resources.icons.AutoFixHigh
 import com.t8rin.imagetoolbox.core.settings.presentation.model.PicturePickerMode
+import com.t8rin.imagetoolbox.core.ui.widget.export.StudioExportFacts
+import com.t8rin.imagetoolbox.core.ui.widget.export.StudioExportReview
+import com.t8rin.imagetoolbox.core.ui.widget.export.studioExportBaseName
+import com.t8rin.imagetoolbox.core.ui.widget.image.Picture
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
@@ -51,6 +57,17 @@ internal fun ReadyToUploadContent(component: WeightResizeComponent) = GlassNoirT
     val isBusy = status == ReadyStatus.Working || status == ReadyStatus.Saving || status == ReadyStatus.NeedsNewFile
     val output = component.readyOutput?.takeIf { it.request == request }
     var showExit by rememberSaveable { mutableStateOf(false) }
+    var review by rememberSaveable { mutableStateOf(false) }
+    var originalPreview by rememberSaveable { mutableStateOf(false) }
+    var filename by rememberSaveable { mutableStateOf("ImageStudio-ready") }
+    val validFilename = studioExportBaseName(filename)
+    LaunchedEffect(output, status) {
+        if (output == null) review = false
+        else if (status == ReadyStatus.Validated || status == ReadyStatus.Saved) {
+            review = true
+            originalPreview = false
+        }
+    }
     val chooseImage = rememberImagePicker(picker = Picker.Single) { uris: List<Uri> ->
         uris.firstOrNull()?.let(component::selectReadySource)
     }
@@ -63,6 +80,7 @@ internal fun ReadyToUploadContent(component: WeightResizeComponent) = GlassNoirT
         when {
             status == ReadyStatus.Working -> component.cancelReadyProcessing()
             isBusy -> Unit
+            review -> review = false
             output != null && status != ReadyStatus.Saved -> showExit = true
             else -> component.onGoBack()
         }
@@ -79,8 +97,19 @@ internal fun ReadyToUploadContent(component: WeightResizeComponent) = GlassNoirT
             Spacer(Modifier.width(10.dp))
             Text(stringResource(R.string.studio_ready_title), fontWeight = FontWeight.Bold, fontSize = 23.sp)
         }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !review, onClick = { review = false }, enabled = !isBusy,
+                modifier = Modifier.weight(1f).heightIn(min = GlassNoir.Touch),
+                label = { Text(stringResource(R.string.studio_ready_requirements)) })
+            FilterChip(selected = review, onClick = { review = true }, enabled = output != null && !isBusy,
+                modifier = Modifier.weight(1f).heightIn(min = GlassNoir.Touch),
+                label = { Text(stringResource(R.string.studio_export_title)) })
+        }
+        // Distinct scroll states ensure the review starts at its top, not below the inputs.
+        key(review) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!review) {
             GlassPanel(Modifier.fillMaxWidth(), surface = GlassSurface.Hero) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Rounded.AutoFixHigh, null, tint = MaterialTheme.colorScheme.primary,
@@ -128,6 +157,7 @@ internal fun ReadyToUploadContent(component: WeightResizeComponent) = GlassNoirT
                     if (!request.valid) Text(stringResource(R.string.studio_ready_invalid), color = MaterialTheme.colorScheme.error)
                 }
             }
+            }
             if (status == ReadyStatus.Working || status == ReadyStatus.Saving) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(stringResource(if (status == ReadyStatus.Working) R.string.studio_ready_processing else R.string.studio_ready_saving))
@@ -135,33 +165,64 @@ internal fun ReadyToUploadContent(component: WeightResizeComponent) = GlassNoirT
             if (status == ReadyStatus.Failed) {
                 Text(stringResource(R.string.studio_ready_failed), color = MaterialTheme.colorScheme.error)
             }
-            output?.let { result ->
-                GlassPanel(Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(if (status == ReadyStatus.Saved) R.string.studio_ready_saved else R.string.studio_ready_verified),
-                            fontWeight = FontWeight.Bold, fontSize = 19.sp, color = MaterialTheme.colorScheme.primary)
-                        result.preview?.let { bitmap ->
-                            Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp),
-                                contentScale = ContentScale.Fit)
+            if (review) output?.let { result ->
+                Text(stringResource(if (status == ReadyStatus.Saved) R.string.studio_ready_saved else R.string.studio_ready_verified),
+                    fontWeight = FontWeight.Bold, fontSize = 19.sp, color = MaterialTheme.colorScheme.primary)
+                StudioExportReview(
+                    facts = StudioExportFacts(
+                        bytes = result.bytes.size.toLong(),
+                        format = result.request.format.label,
+                        width = result.width,
+                        height = result.height,
+                        originalBytes = result.originalBytes,
+                        originalWidth = result.originalWidth,
+                        originalHeight = result.originalHeight
+                    ),
+                    filename = filename,
+                    extension = result.request.format.engine.extension,
+                    onFilenameChange = { filename = it },
+                    enabled = !isBusy,
+                    saved = status == ReadyStatus.Saved,
+                    preview = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(selected = originalPreview, onClick = { originalPreview = true },
+                                    modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.original)) })
+                                FilterChip(selected = !originalPreview, onClick = { originalPreview = false },
+                                    modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.studio_compress_output_tab)) })
+                            }
+                            if (originalPreview) component.readySource?.let { uri ->
+                                Picture(uri, Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(12.dp)),
+                                    contentDescription = stringResource(R.string.original), size = 1024,
+                                    shimmerEnabled = false, crossfadeEnabled = false)
+                            } else result.preview?.let { bitmap ->
+                                Image(bitmap.asImageBitmap(), contentDescription = stringResource(R.string.studio_compress_output_tab),
+                                    modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(12.dp)),
+                                    contentScale = ContentScale.Fit)
+                            }
                         }
-                        Text(stringResource(R.string.studio_ready_actual,
-                            result.width, result.height, humanFileSize(result.bytes.size.toLong()), result.request.format.label))
-                        Text(stringResource(R.string.studio_ready_pass_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                }
+                )
+                Text(stringResource(R.string.studio_ready_pass_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(8.dp))
+        }
         }
         Surface(color = MaterialTheme.colorScheme.background) {
             if (status == ReadyStatus.Working) {
                 OutlinedButton(onClick = component::cancelReadyProcessing, modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
                     Text(stringResource(R.string.cancel))
                 }
-            } else if (output != null && status == ReadyStatus.Validated) {
+            } else if (review && output != null && status in listOf(ReadyStatus.Validated, ReadyStatus.Saved, ReadyStatus.Failed)) {
                 Button(onClick = {
-                    if (component.requestReadyDestination()) creator.make("ImageStudio-ready.${output.request.format.engine.extension}")
-                }, modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
+                    if (validFilename != null && component.requestReadyDestination())
+                        creator.make("$validFilename.${output.request.format.engine.extension}")
+                }, enabled = validFilename != null, modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
                     Text(stringResource(R.string.studio_ready_save))
+                }
+            } else if (!review && output != null && status == ReadyStatus.Validated) {
+                Button(onClick = { review = true }, modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
+                    Text(stringResource(R.string.studio_export_title))
                 }
             } else {
                 Button(onClick = { component.prepareReadyOutput(request) },
