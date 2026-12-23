@@ -74,3 +74,10 @@ The branch baseline is `af56900800`, on upstream parent `b0bca90113` (4.3.0-rc09
 - Incremented test versionCode to 289 and expanded FOSS debug push path filter to native feature/UI updates; no release signing changes in source.
 - Static diff/resource/control checks passed; all original component callbacks and native control calls retained and engine files unchanged. Compile and device tests pending.
 - Next: CI FOSS ARM64, re-sign final APK with persistent development certificate, verify package ID, code 289, signature and SHA-256. Install over signed B7 without uninstall, retain existing settings. Test Resize PNG with aspect lock and WebP output, Limits Resize, Format Conversion, undo/redo, save/share, EXIF, dark/light and prior Compress JPEG. Then native Editor/Before-After batch per design.
+
+## P1C — Image Editor and Before/After (Build 9 candidate)
+
+- Follow original 12-stage handoff design only; editor and compare references: `design/IMAGE_EDITOR_SPEC.md` and `design/BEFORE_AFTER_SPEC.md`, previews `editor-dark.jpg` and `compare-dark.jpg`.
+- Glass Noir native Single Edit shell, image tabs, framed media, grouped native tool/resize/output/scaling panels, labelled scrollable toolbar for crop/filter/curves/draw/erase, existing save and all editor flows. Compare uses native five modes, top scrollable labelled mode controls, framed viewport, explicit before/after source byte cards and existing zoom, slider, pixel comparison, swap, rotate, share/export. No new encoders, no new editor engine or unsupported text layer algorithm.
+- VersionCode 290. Added focused Compose instrumentation checks for output-tab readiness and advanced-control expand/collapse, plus CI Android emulator smoke job. Test job is an actual check, not a claim of device validation. B8 compile was still running when this batch was prepared; B9 incorporates B8 source.
+- Static checks: component callback references retained, actual compare mode enum used, no domain/component files altered. CI/app/device results pending. Inspect real logs before publication.

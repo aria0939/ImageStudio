@@ -49,6 +49,7 @@ import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.AddPhotoAlt
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.theme.blend
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
@@ -71,9 +72,12 @@ import kotlinx.coroutines.withContext
 
 
 @Composable
-fun CompareContent(
-    component: CompareComponent
-) {
+fun CompareContent(component: CompareComponent) {
+    GlassNoirTheme { CompareGlassBody(component) }
+}
+
+@Composable
+private fun CompareGlassBody(component: CompareComponent) {
     val settingsState = LocalSettingsState.current
 
     val themeState = LocalDynamicThemeState.current
@@ -137,7 +141,7 @@ fun CompareContent(
                     isShareButtonVisible = component.compareType == CompareType.Slide
                             || component.compareType == CompareType.PixelByPixel,
                     isImagesRotated = component.rotation == 90f,
-                    titleWhenBitmapsPicked = stringResource(component.compareType.title),
+                    titleWhenBitmapsPicked = stringResource(R.string.compare_animation_before) + " / " + stringResource(R.string.compare_animation_after),
                     isLabelsEnabled = isLabelsEnabled,
                     onToggleLabelsEnabled = { isLabelsEnabled = it },
                     isLabelsButtonVisible = component.compareType != CompareType.PixelByPixel

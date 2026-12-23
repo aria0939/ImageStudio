@@ -62,3 +62,49 @@ jobs:
           path: app/build/outputs/apk/foss/debug/*-arm64-v8a-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+
+  processing-ui-smoke:
+    if: github.ref == 'refs/heads/redesign/glass-noir'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: Install Android test emulator
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force --name imagestudio-smoke --package 'system-images;android-35;google_apis;x86_64'
+      - name: Run processing Compose smoke tests
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-smoke -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/imagestudio-emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          bash ./gradlew :core:ui:connectedFossDebugAndroidTest --no-daemon --build-cache --max-workers=2 -Pandroid.testInstrumentationRunnerArguments.class=com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingTest
+      - name: Upload smoke test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: glass-processing-smoke-reports
+          path: |
+            core/ui/build/reports/androidTests/
+            core/ui/build/outputs/androidTest-results/
+            ${{ runner.temp }}/imagestudio-emulator.log
+          if-no-files-found: warn
+          retention-days: 7

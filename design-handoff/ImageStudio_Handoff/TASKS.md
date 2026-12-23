@@ -17,7 +17,8 @@
 - [ ] DS-001 broader device smoke: check the Compress screen with the FOSS debug APK (selection, target modes, original preview, actual saved file size, save/share/copy/edit, insets, large text, RTL, light/dark/system).
 - [x] P1B. Processing: implemented Glass Noir shared processing presentation for Resize & Convert, Format Conversion and Limits Resize. Static callback/control checks passed.
 - [ ] P1B. Compile/run signed Build 8 and upgrade/device checks.
-- [ ] P1 remainder. Editor and Compare: preserve all existing options and native logic; shared controls; build and tests.
+- [x] P1C. Native Editor and Compare presentation implemented; static checks passed.
+- [ ] P1C. Build 9 and Compose emulator smoke, signed upgrade and visual checks.
 - [ ] P1.2 PDF Studio catalogue and all native routes; settings, library and onboarding visuals; preserve original controls and state. Compile and tests.
 - [ ] P2.1 Ready to upload and ordered batch workflows using existing engines; actual verification, cancellation, failure, original preservation.
 - [ ] P2.2 Shared export and local library persistence, successful-save activity only, migrations, sharing/SAF.

@@ -25,6 +25,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -64,6 +66,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -83,6 +86,11 @@ import com.t8rin.imagetoolbox.core.resources.icons.Percent
 import com.t8rin.imagetoolbox.core.resources.icons.Pix
 import com.t8rin.imagetoolbox.core.resources.icons.Tune
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.domain.utils.humanFileSize
+import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.rememberFileSize
 import com.t8rin.imagetoolbox.core.ui.theme.appBackgroundBehind
 import com.t8rin.imagetoolbox.core.ui.theme.blend
 import com.t8rin.imagetoolbox.core.ui.theme.onPrimaryContainerFixed
@@ -315,12 +323,24 @@ internal fun CompareScreenContent(
                 }
             }
 
+            val frameShape = RoundedCornerShape(20.dp)
             if (isPortrait) {
                 Column {
+                    CompareSelectionButtons(
+                        value = compareType,
+                        onValueChange = onCompareTypeSelected,
+                        isPortrait = true,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .padding(14.dp)
+                            .clip(frameShape)
+                            .background(GlassNoir.brush(GlassSurface.Card))
+                            .border(1.dp, MaterialTheme.colorScheme.outline, frameShape)
+                            .padding(4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
@@ -349,29 +369,26 @@ internal fun CompareScreenContent(
                     val showButtonsAtTheTop =
                         compareType != CompareType.Tap && compareType != CompareType.SideBySide
 
-                    AnimatedVisibility(
-                        visible = showButtonsAtTheTop
-                    ) {
+                    if (LocalScreenSize.current.height > 540.dp) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .drawHorizontalStroke(
-                                    top = true
-                                )
-                                .container(
-                                    color = MaterialTheme.colorScheme.surfaceContainer.toAmoled(),
-                                    shape = RectangleShape,
-                                    borderColor = Color.Transparent
-                                )
-                                .padding(top = 4.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            CompareSelectionButtons(
-                                value = compareType,
-                                onValueChange = onCompareTypeSelected,
-                                isPortrait = true
-                            )
+                            listOf(
+                                R.string.compare_animation_before to bitmapPair.first,
+                                R.string.compare_animation_after to bitmapPair.second
+                            ).forEach { (label, entry) ->
+                                GlassPanel(Modifier.weight(1f), radius = 16.dp) {
+                                    Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                                        Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
+                                        val bytes = rememberFileSize(entry?.uri)
+                                        Text(
+                                            if (bytes > 0) humanFileSize(bytes) else stringResource(R.string.studio_compress_unavailable),
+                                            style = MaterialTheme.typography.titleLarge
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                     BottomAppBar(
@@ -400,17 +417,11 @@ internal fun CompareScreenContent(
                                 targetState = !showButtonsAtTheTop
                             ) { showButtons ->
                                 if (showButtons) {
-                                    Row(
-                                        modifier = Modifier
-                                            .padding(horizontal = 16.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        CompareSelectionButtons(
-                                            value = compareType,
-                                            onValueChange = onCompareTypeSelected,
-                                            isPortrait = true
-                                        )
-                                    }
+                                    Text(
+                                        text = stringResource(compareType.title),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 16.dp)
+                                    )
                                 } else {
                                     EnhancedSlider(
                                         modifier = Modifier
@@ -434,7 +445,12 @@ internal fun CompareScreenContent(
                 Row {
                     val direction = LocalLayoutDirection.current
                     Box(
-                        modifier = Modifier.weight(0.8f),
+                        modifier = Modifier.weight(0.8f)
+                            .padding(14.dp)
+                            .clip(frameShape)
+                            .background(GlassNoir.brush(GlassSurface.Card))
+                            .border(1.dp, MaterialTheme.colorScheme.outline, frameShape)
+                            .padding(4.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(

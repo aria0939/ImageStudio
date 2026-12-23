@@ -40,6 +40,13 @@ import androidx.core.net.toUri
 import com.t8rin.imagetoolbox.core.domain.image.model.Preset
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingAdvancedSection
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingPreview
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingTabs
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSummary
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingStatus
 import com.t8rin.imagetoolbox.core.resources.icons.History
 import com.t8rin.imagetoolbox.core.resources.icons.ImageReset
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
@@ -90,9 +97,12 @@ import com.t8rin.imagetoolbox.feature.single_edit.presentation.components.ToneCu
 import com.t8rin.imagetoolbox.feature.single_edit.presentation.screenLogic.SingleEditComponent
 
 @Composable
-fun SingleEditContent(
-    component: SingleEditComponent,
-) {
+fun SingleEditContent(component: SingleEditComponent) {
+    GlassNoirTheme { SingleEditGlassBody(component) }
+}
+
+@Composable
+private fun SingleEditGlassBody(component: SingleEditComponent) {
     AutoContentBasedColors(component.bitmap)
 
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
@@ -255,81 +265,105 @@ fun SingleEditContent(
                 }
             }
         },
+        underTopAppBarContent = { GlassProcessingStatus() },
         imagePreview = {
-            ImageContainer(
-                imageInside = isPortrait,
-                showOriginal = showOriginal,
-                previewBitmap = component.previewBitmap,
-                originalBitmap = component.initialBitmap,
-                isLoading = component.isImageLoading,
-                shouldShowPreview = component.shouldShowPreview
-            )
+            GlassProcessingPreview {
+                ImageContainer(
+                    imageInside = isPortrait,
+                    showOriginal = showOriginal || !(component.previewBitmap != null && component.shouldShowPreview),
+                    previewBitmap = component.previewBitmap,
+                    originalBitmap = component.initialBitmap,
+                    isLoading = component.isImageLoading,
+                    shouldShowPreview = component.shouldShowPreview
+                )
+            }
         },
         controls = {
             var showEditExifDialog by rememberSaveable { mutableStateOf(false) }
             val preset = component.presetSelected
-            ImageTransformBar(
-                onEditExif = { showEditExifDialog = true },
-                imageFormat = component.imageInfo.imageFormat,
-                onRotateLeft = component::rotateBitmapLeft,
-                onFlip = component::flipImage,
-                onRotateRight = component::rotateBitmapRight,
-                canRotate = !(preset is Preset.AspectRatio && preset.ratio != 1f)
-            )
-            Spacer(Modifier.size(8.dp))
-            ImageExtraTransformBar(
-                onCrop = { showCropper = true },
-                onFilter = { showFiltering = true },
-                onDraw = { showDrawing = true },
-                onEraseBackground = { showEraseBackground = true },
-                onApplyCurves = { showApplyCurves = true }
-            )
-            Spacer(Modifier.size(16.dp))
-            RawDevelopSettingsCard(
-                uri = component.currentImageUriString()?.toUri(),
-                onSettingsChanged = component::calculatePreview
-            )
-            PresetSelector(
-                value = component.presetSelected,
-                includeTelegramOption = true,
-                includeAspectRatioOption = true,
-                onValueChange = component::updateProfile,
-                imageInfo = imageInfo,
-                imageExportProfilesHolder = component
-            )
-            Spacer(Modifier.size(8.dp))
-            ResizeImageField(
-                imageInfo = imageInfo,
-                originalSize = component.originalSize,
-                onHeightChange = component::updateHeight,
-                onWidthChange = component::updateWidth,
-                showWarning = component.showWarning
-            )
-            if (imageInfo.imageFormat.canChangeCompressionValue) Spacer(
-                Modifier.height(8.dp)
-            )
-            QualitySelector(
-                imageFormat = imageInfo.imageFormat,
-                quality = imageInfo.quality,
-                onQualityChange = component::setQuality
+            GlassProcessingTabs(
+                showingOriginal = showOriginal || !(component.previewBitmap != null && component.shouldShowPreview),
+                outputAvailable = component.previewBitmap != null && component.shouldShowPreview,
+                onOriginal = { showOriginal = true },
+                onOutput = { showOriginal = false }
             )
             Spacer(Modifier.height(8.dp))
-            ImageFormatSelector(
-                value = imageInfo.imageFormat,
-                onValueChange = component::setImageFormat,
-                quality = imageInfo.quality,
+            GlassProcessingSummary(
+                sourceSize = rememberFileSize(component.uri),
+                outputFormat = imageInfo.imageFormat.title
             )
-            Spacer(Modifier.height(8.dp))
-            ResizeTypeSelector(
-                enabled = component.bitmap != null,
-                value = imageInfo.resizeType,
-                onValueChange = component::setResizeType
-            )
-            Spacer(Modifier.height(8.dp))
-            ScaleModeSelector(
-                value = imageInfo.imageScaleMode,
-                onValueChange = component::setImageScaleMode
-            )
+            Spacer(Modifier.height(12.dp))
+            GlassProcessingSection(title = stringResource(R.string.edit)) {
+                ImageTransformBar(
+                    onEditExif = { showEditExifDialog = true },
+                    imageFormat = component.imageInfo.imageFormat,
+                    onRotateLeft = component::rotateBitmapLeft,
+                    onFlip = component::flipImage,
+                    onRotateRight = component::rotateBitmapRight,
+                    canRotate = !(preset is Preset.AspectRatio && preset.ratio != 1f)
+                )
+                Spacer(Modifier.size(8.dp))
+                ImageExtraTransformBar(
+                    onCrop = { showCropper = true },
+                    onFilter = { showFiltering = true },
+                    onDraw = { showDrawing = true },
+                    onEraseBackground = { showEraseBackground = true },
+                    onApplyCurves = { showApplyCurves = true }
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            GlassProcessingSection(title = stringResource(R.string.resize)) {
+                RawDevelopSettingsCard(
+                    uri = component.currentImageUriString()?.toUri(),
+                    onSettingsChanged = component::calculatePreview
+                )
+                PresetSelector(
+                    value = component.presetSelected,
+                    includeTelegramOption = true,
+                    includeAspectRatioOption = true,
+                    onValueChange = component::updateProfile,
+                    imageInfo = imageInfo,
+                    imageExportProfilesHolder = component
+                )
+                Spacer(Modifier.size(8.dp))
+                ResizeImageField(
+                    imageInfo = imageInfo,
+                    originalSize = component.originalSize,
+                    onHeightChange = component::updateHeight,
+                    onWidthChange = component::updateWidth,
+                    showWarning = component.showWarning
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            GlassProcessingSection(title = stringResource(R.string.image_format)) {
+                if (imageInfo.imageFormat.canChangeCompressionValue) Spacer(
+                    Modifier.height(8.dp)
+                )
+                QualitySelector(
+                    imageFormat = imageInfo.imageFormat,
+                    quality = imageInfo.quality,
+                    onQualityChange = component::setQuality
+                )
+                Spacer(Modifier.height(8.dp))
+                ImageFormatSelector(
+                    value = imageInfo.imageFormat,
+                    onValueChange = component::setImageFormat,
+                    quality = imageInfo.quality,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            GlassProcessingAdvancedSection(title = stringResource(R.string.scaling)) {
+                ResizeTypeSelector(
+                    enabled = component.bitmap != null,
+                    value = imageInfo.resizeType,
+                    onValueChange = component::setResizeType
+                )
+                Spacer(Modifier.height(8.dp))
+                ScaleModeSelector(
+                    value = imageInfo.imageScaleMode,
+                    onValueChange = component::setImageScaleMode
+                )
+            }
 
             EditExifSheet(
                 visible = showEditExifDialog,
@@ -351,6 +385,7 @@ fun SingleEditContent(
             }
             BottomButtonsBlock(
                 isNoData = component.bitmap == null,
+                primaryButtonText = stringResource(R.string.save),
                 onSecondaryButtonClick = pickImage,
                 onSecondaryButtonLongClick = {
                     showOneTimeImagePickingDialog = true
@@ -384,7 +419,7 @@ fun SingleEditContent(
                 ImageNotPickedWidget(onPickImage = pickImage)
             }
         },
-        forceImagePreviewToMax = showOriginal
+        forceImagePreviewToMax = false
     )
 
     ResetDialog(

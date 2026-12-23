@@ -17,25 +17,32 @@
 
 package com.t8rin.imagetoolbox.feature.compare.presentation.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.t8rin.imagetoolbox.core.resources.utils.animation.animateColorAsState
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedIconButton
+import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.enhancedHorizontalScroll
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.enhancedVerticalScroll
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.container
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.fadingEdges
 
 @Composable
@@ -47,53 +54,33 @@ fun CompareSelectionButtons(
 ) {
     val buttonsContent = @Composable {
         CompareType.entries.forEach { compareType ->
-            val selected by remember(compareType, value) {
-                derivedStateOf {
-                    compareType == value
-                }
-            }
-            val containerColor by animateColorAsState(
-                if (selected) MaterialTheme.colorScheme.secondaryContainer
-                else Color.Transparent
-            )
-            EnhancedIconButton(
-                containerColor = containerColor,
-                onClick = { onValueChange(compareType) }
+            val selected = compareType == value
+            val shape = RoundedCornerShape(GlassNoir.ActionRadius)
+            val color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant
+            val label = stringResource(compareType.title)
+            Row(
+                modifier = Modifier.heightIn(min = GlassNoir.Touch)
+                    .clip(shape)
+                    .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .border(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, shape)
+                    .selectable(selected = selected, role = Role.Tab, onClick = { onValueChange(compareType) })
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = compareType.icon,
-                    contentDescription = stringResource(compareType.title)
-                )
+                Icon(compareType.icon, contentDescription = if (isPortrait) null else label, tint = color)
+                if (isPortrait) {
+                    Text(label, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
     val scrollState = rememberScrollState()
-    val internalModifier = modifier
-        .container(
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            shape = ShapeDefaults.circle,
-            resultPadding = 0.dp
-        )
-        .fadingEdges(
-            scrollableState = scrollState,
-            isVertical = !isPortrait
-        )
-        .then(
-            if (isPortrait) Modifier.enhancedHorizontalScroll(scrollState)
-            else Modifier.enhancedVerticalScroll(scrollState)
-        )
+    val internalModifier = modifier.selectableGroup()
+        .fadingEdges(scrollableState = scrollState, isVertical = !isPortrait)
+        .then(if (isPortrait) Modifier.enhancedHorizontalScroll(scrollState) else Modifier.enhancedVerticalScroll(scrollState))
 
-    if (isPortrait) {
-        Row(
-            modifier = internalModifier
-        ) {
-            buttonsContent()
-        }
-    } else {
-        Column(
-            modifier = internalModifier
-        ) {
-            buttonsContent()
-        }
-    }
+    if (isPortrait) Row(modifier = internalModifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttonsContent() }
+    else Column(modifier = internalModifier, verticalArrangement = Arrangement.spacedBy(6.dp)) { buttonsContent() }
 }

@@ -19,6 +19,9 @@ package com.t8rin.imagetoolbox.core.ui.widget.controls
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,7 +38,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageFormat
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
@@ -160,60 +165,36 @@ fun ImageExtraTransformBar(
     onApplyCurves: () -> Unit
 ) {
     if (LocalSettingsState.current.generatePreviews) {
-        Row(Modifier.container(shape = ShapeDefaults.circle)) {
-            EnhancedIconButton(
-                containerColor = MaterialTheme.colorScheme.mixedContainer.copy(0.6f),
-                contentColor = MaterialTheme.colorScheme.onMixedContainer,
-                onClick = onCrop
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CropSmall,
-                    contentDescription = stringResource(R.string.crop)
-                )
-            }
-
-            EnhancedIconButton(
-                containerColor = MaterialTheme.colorScheme.mixedContainer.copy(0.6f),
-                contentColor = MaterialTheme.colorScheme.onMixedContainer,
-                onClick = onApplyCurves
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Curve,
-                    contentDescription = stringResource(R.string.tone_curves)
-                )
-            }
-
-            EnhancedIconButton(
-                containerColor = MaterialTheme.colorScheme.mixedContainer.copy(0.6f),
-                contentColor = MaterialTheme.colorScheme.onMixedContainer,
-                onClick = onFilter
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoFixHigh,
-                    contentDescription = stringResource(R.string.filter)
-                )
-            }
-
-            EnhancedIconButton(
-                containerColor = MaterialTheme.colorScheme.mixedContainer.copy(0.6f),
-                contentColor = MaterialTheme.colorScheme.onMixedContainer,
-                onClick = onDraw
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Draw,
-                    contentDescription = stringResource(R.string.draw)
-                )
-            }
-
-            EnhancedIconButton(
-                containerColor = MaterialTheme.colorScheme.mixedContainer.copy(0.6f),
-                contentColor = MaterialTheme.colorScheme.onMixedContainer,
-                onClick = onEraseBackground
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Eraser,
-                    contentDescription = stringResource(R.string.erase_background)
-                )
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(
+                Triple(Icons.Rounded.CropSmall, R.string.crop, onCrop),
+                Triple(Icons.Rounded.AutoFixHigh, R.string.filter, onFilter),
+                Triple(Icons.Outlined.Curve, R.string.tone_curves, onApplyCurves),
+                Triple(Icons.Rounded.Draw, R.string.draw, onDraw),
+                Triple(Icons.Rounded.Eraser, R.string.erase_background, onEraseBackground)
+            ).forEach { (icon, label, action) ->
+                Column(
+                    modifier = Modifier.widthIn(min = 70.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    EnhancedIconButton(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        onClick = action
+                    ) {
+                        Icon(icon, contentDescription = stringResource(label))
+                    }
+                    Text(
+                        text = stringResource(label),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
+                    )
+                }
             }
         }
     }

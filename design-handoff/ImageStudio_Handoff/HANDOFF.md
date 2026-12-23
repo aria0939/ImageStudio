@@ -1,3 +1,10 @@
+## P1C — Image Editor and Before/After (Build 9 candidate)
+
+- Follow original 12-stage handoff design only; editor and compare references: `design/IMAGE_EDITOR_SPEC.md` and `design/BEFORE_AFTER_SPEC.md`, previews `editor-dark.jpg` and `compare-dark.jpg`.
+- Glass Noir native Single Edit shell, image tabs, framed media, grouped native tool/resize/output/scaling panels, labelled scrollable toolbar for crop/filter/curves/draw/erase, existing save and all editor flows. Compare uses native five modes, top scrollable labelled mode controls, framed viewport, explicit before/after source byte cards and existing zoom, slider, pixel comparison, swap, rotate, share/export. No new encoders, no new editor engine or unsupported text layer algorithm.
+- VersionCode 290. Added focused Compose instrumentation checks for output-tab readiness and advanced-control expand/collapse, plus CI Android emulator smoke job. Test job is an actual check, not a claim of device validation. B8 compile was still running when this batch was prepared; B9 incorporates B8 source.
+- Static checks: component callback references retained, actual compare mode enum used, no domain/component files altered. CI/app/device results pending. Inspect real logs before publication.
+
 ## P1B — Glass Noir processing batch (Build 8 candidate)
 
 - Baseline c71a9cb2 (Build 7). User confirmed installation of persistent-signed Build 7 and successful Compress save. No changes to compression engine, original processing components, routes, or data.
