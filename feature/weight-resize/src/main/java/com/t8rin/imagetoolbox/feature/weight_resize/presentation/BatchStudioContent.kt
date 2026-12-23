@@ -48,7 +48,7 @@ import com.t8rin.imagetoolbox.feature.weight_resize.presentation.screenLogic.Bat
 import java.util.Locale
 
 @Composable
-internal fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
+fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
     var width by rememberSaveable { mutableStateOf("1200") }
     var height by rememberSaveable { mutableStateOf("1200") }
     var kb by rememberSaveable { mutableStateOf("500") }
