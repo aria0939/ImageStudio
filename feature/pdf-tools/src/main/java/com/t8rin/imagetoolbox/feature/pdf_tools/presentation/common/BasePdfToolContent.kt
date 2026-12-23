@@ -44,6 +44,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingPreview
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingStatus
 import com.t8rin.imagetoolbox.core.resources.icons.FileOpen
 import com.t8rin.imagetoolbox.core.resources.icons.Pdf
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.ResultLauncher
@@ -94,6 +97,7 @@ internal fun BasePdfToolContent(
     shareDialogTitle: String = "PDF",
     shareDialogIcon: ImageVector = Icons.Outlined.Pdf
 ) {
+    GlassNoirTheme {
     val saveLauncher = rememberFileCreator(
         mimeType = component.mimeType,
         onSuccess = component::saveTo
@@ -182,7 +186,11 @@ internal fun BasePdfToolContent(
                 topAppBarPersistentActions()
             }
         },
-        imagePreview = imagePreview,
+        underTopAppBarContent = { GlassProcessingStatus() },
+        imagePreview = {
+            if (placeImagePreview) GlassProcessingPreview { imagePreview() }
+            else imagePreview()
+        },
         controls = controls?.let {
             {
                 Column(
@@ -203,6 +211,7 @@ internal fun BasePdfToolContent(
             BottomButtonsBlock(
                 isNoData = !canShowScreenData,
                 isPrimaryButtonVisible = canSave,
+                primaryButtonText = stringResource(R.string.save),
                 secondaryButtonIcon = secondaryButtonIcon,
                 secondaryButtonText = secondaryButtonText,
                 onSecondaryButtonClick = contentPicker::launch,
@@ -253,4 +262,5 @@ internal fun BasePdfToolContent(
             onFilledPassword()
         }
     )
+    }
 }

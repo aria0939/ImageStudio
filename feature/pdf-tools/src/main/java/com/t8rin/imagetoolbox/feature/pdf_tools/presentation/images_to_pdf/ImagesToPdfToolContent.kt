@@ -28,6 +28,7 @@ import com.t8rin.imagetoolbox.core.domain.image.model.Preset
 import com.t8rin.imagetoolbox.core.domain.image.model.Quality
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
 import com.t8rin.imagetoolbox.core.resources.icons.AddPhotoAlt
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.widget.controls.ImageReorderCarousel
@@ -55,37 +56,41 @@ fun ImagesToPdfToolContent(
         canShowScreenData = !component.uris.isNullOrEmpty(),
         title = stringResource(R.string.images_to_pdf),
         controls = {
-            ImageReorderCarousel(
-                images = component.uris,
-                onReorder = component::setUris,
-                onNeedToAddImage = addImagesToPdfPicker::pickImage,
-                onNeedToRemoveImageAt = component::removeAt,
-                onNavigate = component.onNavigate
-            )
-            Spacer(Modifier.height(16.dp))
-            PresetSelector(
-                value = component.presetSelected,
-                includeTelegramOption = false,
-                onValueChange = {
-                    if (it is Preset.Percentage) {
-                        component.selectPreset(it)
+            GlassProcessingSection(title = stringResource(R.string.studio_pdf_pages)) {
+                ImageReorderCarousel(
+                    images = component.uris,
+                    onReorder = component::setUris,
+                    onNeedToAddImage = addImagesToPdfPicker::pickImage,
+                    onNeedToRemoveImageAt = component::removeAt,
+                    onNavigate = component.onNavigate
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            GlassProcessingSection(title = stringResource(R.string.studio_pdf_layout)) {
+                PresetSelector(
+                    value = component.presetSelected,
+                    includeTelegramOption = false,
+                    onValueChange = {
+                        if (it is Preset.Percentage) {
+                            component.selectPreset(it)
+                        }
                     }
-                }
-            )
-            Spacer(Modifier.height(8.dp))
-            QualitySelector(
-                imageFormat = ImageFormat.Jpg,
-                quality = Quality.Base(component.quality),
-                onQualityChange = {
-                    component.setQuality(it.qualityValue)
-                },
-                autoCoerce = false
-            )
-            Spacer(Modifier.height(8.dp))
-            ImageScaleDirectionSelector(
-                value = component.scaleDirection,
-                onValueChange = component::setScaleDirection
-            )
+                )
+                Spacer(Modifier.height(8.dp))
+                QualitySelector(
+                    imageFormat = ImageFormat.Jpg,
+                    quality = Quality.Base(component.quality),
+                    onQualityChange = {
+                        component.setQuality(it.qualityValue)
+                    },
+                    autoCoerce = false
+                )
+                Spacer(Modifier.height(8.dp))
+                ImageScaleDirectionSelector(
+                    value = component.scaleDirection,
+                    onValueChange = component::setScaleDirection
+                )
+            }
         }
     )
 }

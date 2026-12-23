@@ -18,8 +18,11 @@
 - [x] P1B. Processing: implemented Glass Noir shared processing presentation for Resize & Convert, Format Conversion and Limits Resize. Static callback/control checks passed.
 - [ ] P1B. Compile/run signed Build 8 and upgrade/device checks.
 - [x] P1C. Native Editor and Compare presentation implemented; static checks passed.
-- [ ] P1C. Build 9 and Compose emulator smoke, signed upgrade and visual checks.
-- [ ] P1.2 PDF Studio catalogue and all native routes; settings, library and onboarding visuals; preserve original controls and state. Compile and tests.
+- [x] P1C. Build 9 APK compiled. Compose tests failed at launch due missing test host activity; test-only manifest added.
+- [ ] P1C. Rerun Compose emulator smoke on Build 10; signed upgrade and visual checks.
+- [x] P1D. PDF Studio catalogue/hero/search groups, existing native routes, shared PDF theme and ImagesToPdf composer presentation implemented; static checks passed.
+- [ ] P1D. Build and device tests.
+- [ ] P1.2 remainder: Settings, library and onboarding visuals; preserve original controls and state.
 - [ ] P2.1 Ready to upload and ordered batch workflows using existing engines; actual verification, cancellation, failure, original preservation.
 - [ ] P2.2 Shared export and local library persistence, successful-save activity only, migrations, sharing/SAF.
 - [ ] P3.1 Native build + full route/flavor tests, device tests, accessibility, RTL, regression, data preservation, performance.

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_pdf_title">استودیو PDF</string>
+    <string name="studio_pdf_subtitle">محیط کار اسناد شما</string>
+    <string name="studio_pdf_hero">اسناد را ساده‌تر مدیریت کنید.</string>
+    <string name="studio_pdf_hero_sub">ساخت، سازمان‌دهی و اشتراک‌گذاری اسناد در یک مکان.</string>
+    <string name="studio_pdf_create">ساخت PDF</string>
+    <string name="studio_pdf_open">باز کردن PDF</string>
+    <string name="studio_pdf_search">جستجوی ابزارهای PDF</string>
+    <string name="studio_pdf_count">%1$d ابزار موجود</string>
+    <string name="studio_pdf_create_group">ساخت</string>
+    <string name="studio_pdf_organize_group">سازمان‌دهی</string>
+    <string name="studio_pdf_edit_group">ویرایش</string>
+    <string name="studio_pdf_optimize_group">بهینه‌سازی</string>
+    <string name="studio_pdf_secure_group">امنیت</string>
+    <string name="studio_pdf_view_group">نمایش و تبدیل</string>
+    <string name="studio_pdf_no_results">ابزاری با این نام پیدا نشد</string>
+    <string name="studio_pdf_pages">صفحات</string>
+    <string name="studio_pdf_layout">چیدمان سند</string>
+</resources>

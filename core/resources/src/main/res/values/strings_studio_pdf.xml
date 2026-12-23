@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_pdf_title">PDF Studio</string>
+    <string name="studio_pdf_subtitle">Your document workspace</string>
+    <string name="studio_pdf_hero">Make documents work for you.</string>
+    <string name="studio_pdf_hero_sub">Create, organize and share documents in one place.</string>
+    <string name="studio_pdf_create">Create PDF</string>
+    <string name="studio_pdf_open">Open PDF</string>
+    <string name="studio_pdf_search">Search PDF tools</string>
+    <string name="studio_pdf_count">%1$d available operations</string>
+    <string name="studio_pdf_create_group">Create</string>
+    <string name="studio_pdf_organize_group">Organize</string>
+    <string name="studio_pdf_edit_group">Edit</string>
+    <string name="studio_pdf_optimize_group">Optimize</string>
+    <string name="studio_pdf_secure_group">Secure</string>
+    <string name="studio_pdf_view_group">View &amp; convert</string>
+    <string name="studio_pdf_no_results">No matching PDF tools</string>
+    <string name="studio_pdf_pages">Pages</string>
+    <string name="studio_pdf_layout">Document layout</string>
+</resources>

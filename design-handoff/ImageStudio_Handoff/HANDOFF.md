@@ -1,3 +1,9 @@
+## P1D — PDF Studio + test host repair (Build 10 candidate)
+
+- Build 9 Android FOSS APK build job succeeded. Emulator actually started, but both Compose instrumentation tests failed before any assertions with ActivityScenario unable to resolve androidx.activity.ComponentActivity in the core UI test APK. Added explicit test-only activity manifest; no change to assertions or production Android manifest.
+- PDF Studio follows original v7 design: existing native 31-entry catalogue, six dynamic groups, localized search and counts, Glass Noir hero cards, explicit Create/Open routes, preserved existing selected-file options and all native Screen route objects. Theme shared BasePdfToolContent and grouped native ImagesToPdf composer pages/output settings. No new paper-size, margin, page-number or OCR processing algorithm; use existing supported controls/routes.
+- Home already exposes native Create PDF and PDF Studio shortcuts. Engines and all original component callbacks unchanged; resource XML parsed and callback/static route checks passed. Test versionCode 291. CI/build and actual instrumentation rerun pending.
+
 ## P1C — Image Editor and Before/After (Build 9 candidate)
 
 - Follow original 12-stage handoff design only; editor and compare references: `design/IMAGE_EDITOR_SPEC.md` and `design/BEFORE_AFTER_SPEC.md`, previews `editor-dark.jpg` and `compare-dark.jpg`.
