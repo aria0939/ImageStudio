@@ -79,6 +79,8 @@ def capture(name, label):
 
 
 def launch_home():
+    # Clean up the observed external SAF task after a failed test in this isolated emulator.
+    adb("shell", "am", "force-stop", "com.google.android.documentsui")
     adb("shell", "am", "force-stop", PKG)
     adb("shell", "am", "start", "-W", "-n", PKG + "/com.t8rin.imagetoolbox.app.presentation.AppActivity")
     raw=wait_for("Start with an image")
@@ -260,9 +262,11 @@ def ready_to_upload():
     original=adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
     tap("Prepare image")
     capture("12-ready-verified","Meets your requirements")
+    scroll_dialog_to("Dimensions, file size and format were checked from the actual encoded image.")
+    snapshot("12-ready-output-facts")
     tap("Save verified image")
     # Android CreateDocument confirmation (fresh test environment).
-    tap("Save",bottom=True)
+    tap("SAVE",bottom=True)
     capture("13-ready-saved","Saved and verified")
     assert original == adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"), "Original source bytes changed"
 
@@ -278,7 +282,7 @@ def batch_studio():
     tap("Run workflow")
     capture("15-batch-queue","2 of 2 images ready")
     tap("Save all as ZIP")
-    tap("Save",bottom=True)
+    tap("SAVE",bottom=True)
     capture("16-batch-archive","Archive saved and byte-verified.")
     assert original == adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"), "Batch altered original source bytes"
     paths=adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name ImageStudio-batch.zip 2>/dev/null || true").decode().splitlines()

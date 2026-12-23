@@ -120,3 +120,5 @@ The branch baseline is `af56900800`, on upstream parent `b0bca90113` (4.3.0-rc09
 
 ## B16 compile repair
 - B15 compile failed because root navigation could not access internal BatchStudioContent across Gradle module boundaries. Made composable public like existing WeightResizeContent; no behavior change. VersionCode 297, CI pending.
+
+- B14 actual emulator Ready-to-Upload verified image creation succeeded; test harness failed at Android DocumentsUI uppercase SAVE label. Use observed exact control and clean up abandoned external task before the next test. Keep save/readback and source-hash assertions. QA-only change, same app versionCode 297.
