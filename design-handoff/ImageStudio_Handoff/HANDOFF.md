@@ -1,3 +1,10 @@
+## DS-001 UI-only correction (2026-12-23)
+
+- Starting head: `863863df13a884ca93ba159c514903eaf136ace0`. Restored `WeightResizeComponent.kt` byte-for-byte from pre-redesign checkpoint `977b70843659812b8a4138f194020a376b7ef530`. No engine changes.
+- Retained Glass Noir preview, thumbnails, format and target controls, save/share/edit/copy and undo/redo; removed the added background target compression and output-preview tab. The displayed target is explicitly not a measured saved size. Advanced options remain available under an expandable section.
+- Static checks: component byte equality, resource XML parsing and referenced string names, callback review, and git diff --check passed. Android compile and on-device behavior NOT verified: JDK 21 exists but Android SDK is not installed here.
+- Next: dispatch FOSS ARM64 debug build on this revision and test JPEG at 500 KB, PNG, percent, switching images, save/share/copy, undo/redo, and dark/light. Check actual saved size and file opens. Do not start the next redesigned screen until this smoke test passes.
+
 # DS-001 Compress screen handoff
 
 Implementation commit `cb4983ef0ee2a3100fa4c24c239535df8fcbe449` on `redesign/glass-noir`, based on `977b708436`. Only the native Compress / Resize by Weight screen was redesigned with Glass Noir; the weight engine, all options/dialogs/actions and other screens are unchanged. Changed files are `WeightResizeContent.kt`, `WeightResizeComponent.kt` and `core/resources/src/main/res/values/strings_studio_compress.xml`. See `PROGRESS.md` for details.

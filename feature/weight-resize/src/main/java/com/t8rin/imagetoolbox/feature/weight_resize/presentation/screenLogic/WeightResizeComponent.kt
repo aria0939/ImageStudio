@@ -59,8 +59,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 
 class WeightResizeComponent @AssistedInject internal constructor(
@@ -137,111 +135,11 @@ class WeightResizeComponent @AssistedInject internal constructor(
     private val _imageFormat = mutableStateOf(ImageFormat.Default)
     val imageFormat by _imageFormat
 
-    private val _originalSize = mutableLongStateOf(0L)
-    val originalSize by _originalSize
-
-    private val _originalFormat = mutableStateOf<ImageFormat?>(null)
-    val originalFormat by _originalFormat
-
-    private val _actualOutput = mutableStateOf<OutputInfo?>(null)
-    val actualOutput by _actualOutput
-
-    private val _outputPreviewBitmap = mutableStateOf<Bitmap?>(null)
-    val outputPreviewBitmap by _outputPreviewBitmap
-
-    private val _isOutputCalculating = mutableStateOf(false)
-    val isOutputCalculating by _isOutputCalculating
-
-    private var outputCalculationJob: Job? = null
-    private var outputRequestId = 0L
-    private var originalSizeJob: Job? = null
-
-    private fun updateOriginalSize() {
-        originalSizeJob?.cancel()
-        val uri = _selectedUri.value ?: _uris.value?.firstOrNull()
-        if (uri == null) {
-            _originalSize.value = 0L
-            return
-        }
-        originalSizeJob = componentScope.launch {
-            val size = withContext(defaultDispatcher) {
-                runCatching { fileController.getSize(uri.toString()) }.getOrNull() ?: 0L
-            }
-            _originalSize.value = size
-            scheduleOutputCalculation()
-        }
-    }
-
-    private fun invalidateOutput() {
-        outputCalculationJob?.cancel()
-        outputCalculationJob = null
-        outputRequestId++
-        _actualOutput.value = null
-        _outputPreviewBitmap.value = null
-        _isOutputCalculating.value = false
-    }
-
-    private fun scheduleOutputCalculation() {
-        outputCalculationJob?.cancel()
-        outputCalculationJob = null
-        val requestId = ++outputRequestId
-        val bitmap = _bitmap.value
-        val targetBytes = when {
-            _handMode.value -> _maxBytes.value
-            _presetSelected.value > 0 && _originalSize.value > 0 -> {
-                (_originalSize.value * (_presetSelected.value / 100f)).toLong()
-            }
-            else -> 0L
-        }
-        if (bitmap == null || targetBytes <= 0L) {
-            _actualOutput.value = null
-            _outputPreviewBitmap.value = null
-            _isOutputCalculating.value = false
-            return
-        }
-        _actualOutput.value = null
-        _outputPreviewBitmap.value = null
-        _isOutputCalculating.value = true
-        val format = _imageFormat.value
-        val scaleMode = _imageScaleMode.value
-        val saveSmaller = saveIfSmaller
-        outputCalculationJob = componentScope.launch {
-            delay(350L)
-            val result = imageScaler.scaleByMaxBytes(
-                image = bitmap,
-                maxBytes = targetBytes,
-                imageFormat = format,
-                imageScaleMode = scaleMode,
-                saveIfSmaller = saveSmaller
-            )
-            if (requestId != outputRequestId) return@launch
-            if (result == null) {
-                _actualOutput.value = null
-                _outputPreviewBitmap.value = null
-                _isOutputCalculating.value = false
-                return@launch
-            }
-            val (bytes, info) = result
-            val decoded = runSuspendCatching { imageGetter.getImage(bytes, size = 2048) }.getOrNull()
-            val outputPreview = decoded?.let { imageScaler.scaleUntilCanShow(it) }
-            if (requestId != outputRequestId) return@launch
-            _actualOutput.value = OutputInfo(
-                bytes = bytes.size.toLong(),
-                width = info.width,
-                height = info.height,
-                format = info.imageFormat
-            )
-            _outputPreviewBitmap.value = outputPreview
-            _isOutputCalculating.value = false
-        }
-    }
-
     fun setImageFormat(imageFormat: ImageFormat) {
         if (_imageFormat.value != imageFormat) {
             updateWithHistory(isFormatChange = true) {
                 _imageFormat.value = imageFormat
                 updateImageSize()
-                scheduleOutputCalculation()
             }
         }
     }
@@ -250,14 +148,11 @@ class WeightResizeComponent @AssistedInject internal constructor(
         uris: List<Uri>?
     ) {
         cancelImageLoading()
-        invalidateOutput()
         clearHistory()
         registerChangesCleared()
         _uris.value = null
         _uris.value = uris
         _selectedUri.value = uris?.firstOrNull()
-        _originalFormat.value = null
-        updateOriginalSize()
         if (uris != null) {
             _isImageLoading.value = true
             imageGetter.getImageAsync(
@@ -296,7 +191,6 @@ class WeightResizeComponent @AssistedInject internal constructor(
             _isImageLoading.value = true
             _bitmap.value = bitmap
             _previewBitmap.value = imageScaler.scaleUntilCanShow(bitmap)
-            scheduleOutputCalculation()
             _isImageLoading.value = false
         }
     }
@@ -311,7 +205,6 @@ class WeightResizeComponent @AssistedInject internal constructor(
 
     fun setSaveIfSmaller(value: Boolean) {
         _saveIfSmaller.update { value }
-        scheduleOutputCalculation()
     }
 
     private var savingJob: Job? by smartJob {
@@ -322,7 +215,6 @@ class WeightResizeComponent @AssistedInject internal constructor(
         oneTimeSaveLocationUri: String?
     ) {
         finalizePendingHistoryTransaction()
-        invalidateOutput()
         savingJob = trackProgress {
             _isSaving.value = true
             val results = mutableListOf<SaveResult>()
@@ -386,24 +278,21 @@ class WeightResizeComponent @AssistedInject internal constructor(
             }
             parseSaveResults(results.onSuccess(::registerSave))
             _isSaving.value = false
-            scheduleOutputCalculation()
         }
     }
 
     fun updateSelectedUri(
         uri: Uri
     ) {
-        invalidateOutput()
         runCatching {
             componentScope.launch {
-                val imageData = imageGetter.getImage(
-                    uri = uri.toString(),
-                    originalSize = true
+                updateBitmap(
+                    imageGetter.getImage(
+                        uri = uri.toString(),
+                        originalSize = false
+                    )?.image
                 )
-                _originalFormat.value = imageData?.imageInfo?.imageFormat
-                updateBitmap(imageData?.image)
                 _selectedUri.value = uri
-                updateOriginalSize()
             }
         }.onFailure(AppToastHost::showFailureToast)
     }
@@ -426,7 +315,6 @@ class WeightResizeComponent @AssistedInject internal constructor(
             beginPendingHistoryTransaction()
             _maxBytes.value = maxBytes
             updateCanSave()
-            scheduleOutputCalculation()
             schedulePendingHistoryCommit()
         }
     }
@@ -438,7 +326,6 @@ class WeightResizeComponent @AssistedInject internal constructor(
                 val beforeSnapshot = currentHistorySnapshot()
                 _presetSelected.value = it
                 updateCanSave(register = false)
-                scheduleOutputCalculation()
                 commitHistoryFrom(beforeSnapshot)
             }
         }
@@ -449,7 +336,6 @@ class WeightResizeComponent @AssistedInject internal constructor(
         val beforeSnapshot = currentHistorySnapshot()
         _handMode.value = !_handMode.value
         updateCanSave(register = false)
-        scheduleOutputCalculation()
         commitHistoryFrom(beforeSnapshot)
     }
 
@@ -512,16 +398,13 @@ class WeightResizeComponent @AssistedInject internal constructor(
                 _bitmap.value = imageData.image
                 _previewBitmap.value = preview
                 _imageFormat.value = imageData.imageInfo.imageFormat
-                _originalFormat.value = imageData.imageInfo.imageFormat
             }
             resetHistory()
             registerChangesCleared()
             if (preview != null) {
                 updateImageSize(delay = 0L)
-                scheduleOutputCalculation()
             } else {
                 _isImageLoading.value = false
-                scheduleOutputCalculation()
             }
         }
     }
@@ -530,7 +413,6 @@ class WeightResizeComponent @AssistedInject internal constructor(
         savingJob?.cancel()
         savingJob = null
         _isSaving.value = false
-        scheduleOutputCalculation()
     }
 
     fun setImageScaleMode(imageScaleMode: ImageScaleMode) {
@@ -539,7 +421,6 @@ class WeightResizeComponent @AssistedInject internal constructor(
             val beforeSnapshot = currentHistorySnapshot()
             _imageScaleMode.update { imageScaleMode }
             updateCanSave(register = false)
-            scheduleOutputCalculation()
             commitHistoryFrom(beforeSnapshot)
         }
     }
@@ -696,7 +577,6 @@ class WeightResizeComponent @AssistedInject internal constructor(
         )
         updateCanSave(register = false)
         updateImageSize()
-        scheduleOutputCalculation()
     }
 
     private fun updateImageSize(delay: Long = 600L) {
@@ -709,13 +589,6 @@ class WeightResizeComponent @AssistedInject internal constructor(
             )
         }
     }
-
-    data class OutputInfo(
-        val bytes: Long,
-        val width: Int,
-        val height: Int,
-        val format: ImageFormat
-    )
 
     data class HistorySnapshot(
         val imageScaleMode: ImageScaleMode = ImageScaleMode.Default,

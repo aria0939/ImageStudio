@@ -52,3 +52,10 @@ The branch baseline is `af56900800`, on upstream parent `b0bca90113` (4.3.0-rc09
 - Artifact `image-studio-foss-arm64-v8a-debug` (id `17573880775`) contains `image-toolbox-4.3.0-rc09-foss-arm64-v8a-debug.apk`, 174,786,782 bytes. The artifact ZIP is 170,126,883 bytes and expires on 2026-12-29.
 - Run URL: https://github.com/aria0939/ImageStudio/actions/runs/51119683184
 - The four DS-001-FIX corrections compile with no further change. Device smoke testing of the Compress screen is still open.
+
+## DS-001 UI-only correction (2026-12-23)
+
+- Starting head: `863863df13a884ca93ba159c514903eaf136ace0`. Restored `WeightResizeComponent.kt` byte-for-byte from pre-redesign checkpoint `977b70843659812b8a4138f194020a376b7ef530`. No engine changes.
+- Retained Glass Noir preview, thumbnails, format and target controls, save/share/edit/copy and undo/redo; removed the added background target compression and output-preview tab. The displayed target is explicitly not a measured saved size. Advanced options remain available under an expandable section.
+- Static checks: component byte equality, resource XML parsing and referenced string names, callback review, and git diff --check passed. Android compile and on-device behavior NOT verified: JDK 21 exists but Android SDK is not installed here.
+- Next: dispatch FOSS ARM64 debug build on this revision and test JPEG at 500 KB, PNG, percent, switching images, save/share/copy, undo/redo, and dark/light. Check actual saved size and file opens. Do not start the next redesigned screen until this smoke test passes.

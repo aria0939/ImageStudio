@@ -9,7 +9,9 @@
 - [x] DS-001. Redesign native Compress / Resize by Weight (`WeightResizeContent`) with Glass Noir, preserving the weight engine, options, dialogs, saving/sharing flows, and adding measured actual output bytes/dimensions/format plus ordered 53dp thumbnails. Static resource/API/diff checks passed; implementation commit `cb4983ef0ee2a3100fa4c24c239535df8fcbe449`.
 - [x] DS-001-FIX: repaired the four CI compile errors (`No applicable candidate` on three `Modifier.background` calls, and `.value` on a `ReadWriteDelegate<Boolean>`). See PROGRESS.md.
 - [x] DS-001 compile validation: CI run `51119683184` built the ARM64 FOSS debug APK at `9ace43f8c8`, artifact `image-studio-foss-arm64-v8a-debug`.
-- [ ] DS-001 device smoke: check the Compress screen with the FOSS debug APK (selection, target modes, output stats/preview, save/share/copy/edit, insets, large text, RTL, light/dark/system).
+- [x] DS-001 UI-only correction: restored pre-redesign component, removed extra background target compression, preserved Glass Noir UI and original options. Static checks passed.
+- [ ] DS-001 UI-only correction: compile ARM64 FOSS debug on this revision.
+- [ ] DS-001 device smoke: check the Compress screen with the FOSS debug APK (selection, target modes, original preview, actual saved file size, save/share/copy/edit, insets, large text, RTL, light/dark/system).
 - [ ] P1 remainder. Processing/editor/compare: preserve all existing options and native logic; shared controls; build and tests.
 - [ ] P1.2 PDF Studio catalogue and all native routes; settings, library and onboarding visuals; preserve original controls and state. Compile and tests.
 - [ ] P2.1 Ready to upload and ordered batch workflows using existing engines; actual verification, cancellation, failure, original preservation.

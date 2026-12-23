@@ -31,5 +31,12 @@
     <string name="studio_compress_kb_note">Target in KB (1 KB = 1024 bytes).</string>
     <string name="studio_compress_no_output">No output at this target</string>
     <string name="studio_compress_thumbnail">Select image %1$d of %2$d</string>
-    <string name="studio_compress_note">Checks actual encoded bytes; impossible targets are reported. Saved metadata can add to the final file size. JPEG replaces transparency with the background color.</string>
+    <string name="studio_compress_note">The final size is determined when processing. Metadata may affect the saved file size. JPEG replaces transparency with the background color.</string>
+    <string name="studio_compress_before_target">Estimated size before target</string>
+    <string name="studio_compress_current_format">Size in %1$s format</string>
+    <string name="studio_compress_requested_target">Requested target</string>
+    <string name="studio_compress_percent_value">%1$d%%</string>
+    <string name="studio_compress_target_not_result">Target, not actual saved size</string>
+    <string name="studio_compress_show_advanced">Show advanced settings</string>
+    <string name="studio_compress_hide_advanced">Hide advanced settings</string>
 </resources>

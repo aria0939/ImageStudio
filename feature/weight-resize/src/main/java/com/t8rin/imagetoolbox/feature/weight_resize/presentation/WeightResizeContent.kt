@@ -54,6 +54,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -129,8 +130,6 @@ import com.t8rin.imagetoolbox.core.ui.widget.text.RoundedTextField
 import com.t8rin.imagetoolbox.core.ui.widget.utils.AutoContentBasedColors
 import com.t8rin.imagetoolbox.feature.weight_resize.presentation.components.ImageFormatAlert
 import com.t8rin.imagetoolbox.feature.weight_resize.presentation.screenLogic.WeightResizeComponent
-import com.t8rin.imagetoolbox.feature.weight_resize.presentation.screenLogic.WeightResizeComponent.OutputInfo
-import kotlin.math.roundToInt
 
 @Composable
 fun WeightResizeContent(
@@ -156,7 +155,6 @@ fun WeightResizeContent(
     var showZoomSheet by rememberSaveable { mutableStateOf(false) }
     var showFolderSelectionDialog by rememberSaveable { mutableStateOf(false) }
     var showOneTimeImagePickingDialog by rememberSaveable { mutableStateOf(false) }
-    var showOriginalTab by rememberSaveable { mutableStateOf(false) }
     var editSheetData by remember { mutableStateOf(listOf<Uri>()) }
 
     val onBack = {
@@ -173,13 +171,7 @@ fun WeightResizeContent(
     val isPortrait by isPortraitOrientationAsState()
 
     val hasData = component.bitmap != null
-    val outputAvailable = component.actualOutput != null
-    val showingOriginal = showOriginalTab || !outputAvailable
-    val displayedPreview = if (showingOriginal) {
-        component.previewBitmap
-    } else {
-        component.outputPreviewBitmap
-    }
+    val displayedPreview = component.previewBitmap
 
     ExitBackHandler(
         enabled = component.haveChanges,
@@ -188,7 +180,7 @@ fun WeightResizeContent(
 
     GlassNoirTheme {
         ZoomModalSheet(
-            data = displayedPreview ?: component.previewBitmap,
+            data = displayedPreview,
             visible = showZoomSheet,
             onDismiss = {
                 showZoomSheet = false
@@ -234,10 +226,7 @@ fun WeightResizeContent(
                             SingleImageContent(
                                 modifier = contentModifier,
                                 component = component,
-                                showingOriginal = showingOriginal,
                                 displayedPreview = displayedPreview,
-                                onShowOriginal = { showOriginalTab = true },
-                                onShowOutput = { showOriginalTab = false },
                                 onRepick = { showPickImageFromUrisSheet = true },
                                 onZoom = { showZoomSheet = true },
                                 onShare = component::shareBitmaps,
@@ -252,11 +241,8 @@ fun WeightResizeContent(
                             WeightResizeBody(
                                 modifier = contentModifier,
                                 component = component,
-                                showingOriginal = showingOriginal,
                                 displayedPreview = displayedPreview,
                                 imageCount = component.uris?.size ?: 0,
-                                onShowOriginal = { showOriginalTab = true },
-                                onShowOutput = { showOriginalTab = false },
                                 onRepick = { showPickImageFromUrisSheet = true },
                                 onZoom = { showZoomSheet = true },
                                 onShare = component::shareBitmaps,
@@ -442,10 +428,7 @@ private fun CompressHeader(
 private fun SingleImageContent(
     modifier: Modifier,
     component: WeightResizeComponent,
-    showingOriginal: Boolean,
     displayedPreview: Bitmap?,
-    onShowOriginal: () -> Unit,
-    onShowOutput: () -> Unit,
     onRepick: () -> Unit,
     onZoom: () -> Unit,
     onShare: () -> Unit,
@@ -456,11 +439,8 @@ private fun SingleImageContent(
     WeightResizeBody(
         modifier = modifier,
         component = component,
-        showingOriginal = showingOriginal,
         displayedPreview = displayedPreview,
         imageCount = 1,
-        onShowOriginal = onShowOriginal,
-        onShowOutput = onShowOutput,
         onRepick = onRepick,
         onZoom = onZoom,
         onShare = onShare,
@@ -474,11 +454,8 @@ private fun SingleImageContent(
 private fun WeightResizeBody(
     modifier: Modifier,
     component: WeightResizeComponent,
-    showingOriginal: Boolean,
     displayedPreview: Bitmap?,
     imageCount: Int,
-    onShowOriginal: () -> Unit,
-    onShowOutput: () -> Unit,
     onRepick: () -> Unit,
     onZoom: () -> Unit,
     onShare: () -> Unit,
@@ -496,12 +473,9 @@ private fun WeightResizeBody(
         val previewContent: @Composable () -> Unit = {
             PreviewCard(
                 component = component,
-                showingOriginal = showingOriginal,
                 displayedPreview = displayedPreview,
                 imageCount = imageCount,
                 previewModifier = previewModifier,
-                onShowOriginal = onShowOriginal,
-                onShowOutput = onShowOutput,
                 onRepick = onRepick,
                 onZoom = onZoom,
                 onShare = onShare,
@@ -561,12 +535,9 @@ private fun WeightResizeBody(
 @Composable
 private fun PreviewCard(
     component: WeightResizeComponent,
-    showingOriginal: Boolean,
     displayedPreview: Bitmap?,
     imageCount: Int,
     previewModifier: Modifier,
-    onShowOriginal: () -> Unit,
-    onShowOutput: () -> Unit,
     onRepick: () -> Unit,
     onZoom: () -> Unit,
     onShare: () -> Unit,
@@ -596,13 +567,7 @@ private fun PreviewCard(
                 if (displayedPreview != null) {
                     Image(
                         bitmap = displayedPreview.asImageBitmap(),
-                        contentDescription = stringResource(
-                            if (showingOriginal) {
-                                R.string.studio_compress_preview_original
-                            } else {
-                                R.string.studio_compress_preview_output
-                            }
-                        ),
+                        contentDescription = stringResource(R.string.studio_compress_preview_original),
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(6.dp),
@@ -611,10 +576,7 @@ private fun PreviewCard(
                     if (component.isImageLoading) {
                         EnhancedLoadingIndicator(modifier = Modifier.size(56.dp))
                     }
-                } else if (
-                    component.isImageLoading ||
-                    (!showingOriginal && component.isOutputCalculating)
-                ) {
+                } else if (component.isImageLoading) {
                     EnhancedLoadingIndicator(modifier = Modifier.size(56.dp))
                 } else {
                     Text(
@@ -641,38 +603,13 @@ private fun PreviewCard(
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = stringResource(
-                            if (showingOriginal) R.string.original
-                            else R.string.studio_compress_output_tab
-                        ),
+                        text = stringResource(R.string.original),
                         fontSize = 11.sp,
                         lineHeight = 14.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.4.sp
                     )
                 }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                PreviewTab(
-                    label = stringResource(R.string.original),
-                    selected = showingOriginal,
-                    enabled = true,
-                    onClick = onShowOriginal,
-                    modifier = Modifier.weight(1f)
-                )
-                PreviewTab(
-                    label = stringResource(R.string.studio_compress_output_tab),
-                    selected = !showingOriginal,
-                    enabled = component.actualOutput != null,
-                    onClick = onShowOutput,
-                    modifier = Modifier.weight(1f)
-                )
             }
 
             Row(
@@ -812,103 +749,20 @@ private fun SelectedThumbnail(
 }
 
 @Composable
-private fun PreviewTab(
-    label: String,
-    selected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(GlassNoir.ActionRadius)
-    val contentColor = when {
-        selected -> Color.White
-        enabled -> MaterialTheme.colorScheme.onSurface
-        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    }
-    Box(
-        modifier = modifier
-            .heightIn(min = GlassNoir.Touch)
-            .clip(shape)
-            .background(
-                if (selected) GlassNoir.Action
-                else SolidColor(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f))
-            )
-            .border(
-                width = 1.dp,
-                color = if (selected) Color.Transparent else MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
-                shape = shape
-            )
-            .selectable(
-                selected = selected,
-                enabled = enabled,
-                role = Role.Tab,
-                onClick = onClick
-            )
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            color = contentColor,
-            fontSize = 14.sp,
-            lineHeight = 18.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
 private fun OutputStats(component: WeightResizeComponent) {
-    val originalSize = component.originalSize
-    val output: OutputInfo? = component.actualOutput
-    val hasTarget = if (component.handMode) {
-        component.maxBytes > 0L
-    } else {
-        component.presetSelected > 0
-    }
-    val originalValue = if (originalSize > 0L) {
-        humanFileSize(originalSize)
+    val originalValue = if (component.uris?.size == 1 && component.imageSize > 0L && !component.isImageLoading) {
+        humanFileSize(component.imageSize)
     } else {
         stringResource(R.string.studio_compress_unavailable)
     }
-    val originalDetail = component.bitmap?.let { image ->
-        component.originalFormat?.let { format ->
-            stringResource(
-                R.string.studio_compress_px_format,
-                image.width,
-                image.height,
-                format.title
-            )
-        } ?: stringResource(R.string.studio_compress_px, image.width, image.height)
-    } ?: stringResource(R.string.studio_compress_dimensions_unknown)
-
+    val originalDetail = stringResource(R.string.studio_compress_current_format, component.imageFormat.title)
     val outputValue = when {
-        component.isOutputCalculating -> stringResource(R.string.studio_compress_calculating)
-        output != null -> humanFileSize(output.bytes)
-        !hasTarget -> stringResource(R.string.studio_compress_set_target)
-        else -> stringResource(R.string.studio_compress_no_output)
+        component.handMode && component.maxBytes > 0L -> humanFileSize(component.maxBytes)
+        !component.handMode && component.presetSelected > 0 ->
+            stringResource(R.string.studio_compress_percent_value, component.presetSelected)
+        else -> stringResource(R.string.studio_compress_set_target)
     }
-    val outputDetail = if (output != null) {
-        stringResource(
-            R.string.studio_compress_px_format,
-            output.width,
-            output.height,
-            output.format.title
-        )
-    } else {
-        component.imageFormat.title
-    }
-    val savings = if (
-        output != null && originalSize > 0L && output.bytes < originalSize
-    ) {
-        val percent = ((originalSize - output.bytes) * 100.0 / originalSize).roundToInt()
-        if (percent > 0) stringResource(R.string.studio_compress_smaller, percent) else null
-    } else {
-        null
-    }
+    val outputDetail = stringResource(R.string.studio_compress_target_not_result)
 
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -919,16 +773,15 @@ private fun OutputStats(component: WeightResizeComponent) {
             ) {
                 OutputStatCard(
                     modifier = Modifier.fillMaxWidth(),
-                    label = stringResource(R.string.studio_compress_original_size),
+                    label = stringResource(R.string.studio_compress_before_target),
                     value = originalValue,
                     detail = originalDetail
                 )
                 OutputStatCard(
                     modifier = Modifier.fillMaxWidth(),
-                    label = stringResource(R.string.studio_compress_actual_output),
+                    label = stringResource(R.string.studio_compress_requested_target),
                     value = outputValue,
-                    detail = outputDetail,
-                    highlight = savings
+                    detail = outputDetail
                 )
             }
         } else {
@@ -938,16 +791,15 @@ private fun OutputStats(component: WeightResizeComponent) {
             ) {
                 OutputStatCard(
                     modifier = Modifier.weight(1f),
-                    label = stringResource(R.string.studio_compress_original_size),
+                    label = stringResource(R.string.studio_compress_before_target),
                     value = originalValue,
                     detail = originalDetail
                 )
                 OutputStatCard(
                     modifier = Modifier.weight(1f),
-                    label = stringResource(R.string.studio_compress_actual_output),
+                    label = stringResource(R.string.studio_compress_requested_target),
                     value = outputValue,
-                    detail = outputDetail,
-                    highlight = savings
+                    detail = outputDetail
                 )
             }
         }
@@ -1009,6 +861,7 @@ private fun OutputStatCard(
 
 @Composable
 private fun OutputSettings(component: WeightResizeComponent) {
+    var advancedExpanded by rememberSaveable { mutableStateOf(false) }
     GlassPanel(
         modifier = Modifier.fillMaxWidth(),
         radius = GlassNoir.TileRadius
@@ -1106,25 +959,38 @@ private fun OutputSettings(component: WeightResizeComponent) {
                 modifier = Modifier.fillMaxWidth()
             )
 
-            PreferenceRowSwitch(
-                title = stringResource(R.string.save_if_smaller),
-                subtitle = stringResource(R.string.save_if_smaller_sub),
-                checked = component.saveIfSmaller,
-                onClick = component::setSaveIfSmaller,
-                startIcon = Icons.Outlined.PhotoSizeSelectSmall,
-                shape = ShapeDefaults.extraLarge,
-            )
+            TextButton(
+                onClick = { advancedExpanded = !advancedExpanded },
+                modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)
+            ) {
+                Text(
+                    text = stringResource(
+                        if (advancedExpanded) R.string.studio_compress_hide_advanced
+                        else R.string.studio_compress_show_advanced
+                    )
+                )
+            }
+            if (advancedExpanded) {
+                PreferenceRowSwitch(
+                    title = stringResource(R.string.save_if_smaller),
+                    subtitle = stringResource(R.string.save_if_smaller_sub),
+                    checked = component.saveIfSmaller,
+                    onClick = component::setSaveIfSmaller,
+                    startIcon = Icons.Outlined.PhotoSizeSelectSmall,
+                    shape = ShapeDefaults.extraLarge,
+                )
 
-            SaveExifWidget(
-                imageFormat = component.imageFormat,
-                checked = component.keepExif,
-                onCheckedChange = component::setKeepExif
-            )
+                SaveExifWidget(
+                    imageFormat = component.imageFormat,
+                    checked = component.keepExif,
+                    onCheckedChange = component::setKeepExif
+                )
 
-            ScaleModeSelector(
-                value = component.imageScaleMode,
-                onValueChange = component::setImageScaleMode
-            )
+                ScaleModeSelector(
+                    value = component.imageScaleMode,
+                    onValueChange = component::setImageScaleMode
+                )
+            }
 
             Text(
                 text = stringResource(R.string.studio_compress_note),
