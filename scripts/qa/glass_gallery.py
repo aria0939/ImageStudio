@@ -219,7 +219,15 @@ def editor():
     time.sleep(10)
     raw=read_ui()
     assert not find(raw,"Choose an action") and not find(raw,"Pick image to start"), "Editor not ready"
-    snapshot("05-editor")
+    capture("05-editor","Image editor")
+    tap("Resize")
+    capture("05-editor-geometry","Resize")
+    tap("Export")
+    scroll_dialog_to("Image Format")
+    capture("05-editor-output","Image Format")
+    tap("Details")
+    scroll_dialog_to("Save options")
+    capture("05-editor-details","Save options")
 
 def compare():
     open_picker(2)

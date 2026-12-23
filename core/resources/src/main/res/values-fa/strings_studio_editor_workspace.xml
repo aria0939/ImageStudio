@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_editor_title">ویرایشگر تصویر</string>
+    <string name="studio_editor_empty">برای شروع خلق تصویر، عکس انتخاب کنید</string>
+    <string name="studio_editor_create">ابزارهای خلاقانه</string>
+    <string name="studio_editor_transform">تغییر شکل</string>
+    <string name="studio_editor_curves">منحنی رنگ</string>
+    <string name="studio_editor_erase">حذف پس‌زمینه</string>
+    <string name="studio_editor_output">خروجی</string>
+    <string name="studio_editor_details">جزئیات</string>
+    <string name="studio_editor_sources">انتخاب منبع تصویر</string>
+    <string name="studio_editor_save_options">تنظیمات ذخیره</string>
+    <string name="studio_editor_native_save_notice">فرمت و کیفیت تصویر برای خروجی بعدی اعمال می‌شود. حجم نهایی فایل توسط موتور اصلی تعیین می‌شود.</string>
+    <string name="studio_editor_creative_tab">خلاقیت</string>
+</resources>

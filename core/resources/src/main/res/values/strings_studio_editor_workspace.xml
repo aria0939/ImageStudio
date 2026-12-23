@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_editor_title">Image editor</string>
+    <string name="studio_editor_empty">Choose a photo to start creating</string>
+    <string name="studio_editor_create">Creative tools</string>
+    <string name="studio_editor_transform">Transform</string>
+    <string name="studio_editor_curves">Tone curves</string>
+    <string name="studio_editor_erase">Remove background</string>
+    <string name="studio_editor_output">Export</string>
+    <string name="studio_editor_details">Details</string>
+    <string name="studio_editor_sources">Choose image source</string>
+    <string name="studio_editor_save_options">Save options</string>
+    <string name="studio_editor_native_save_notice">Image format and quality apply to the next export. The final file size is determined by the native encoder.</string>
+    <string name="studio_editor_creative_tab">Creative</string>
+</resources>

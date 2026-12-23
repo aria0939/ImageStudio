@@ -18,14 +18,19 @@
 package com.t8rin.imagetoolbox.feature.single_edit.presentation
 
 import android.net.Uri
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Icon
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,35 +38,40 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.t8rin.imagetoolbox.core.domain.image.model.Preset
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
 import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingAdvancedSection
 import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingPreview
 import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingTabs
 import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSummary
-import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingStatus
-import com.t8rin.imagetoolbox.core.resources.icons.History
-import com.t8rin.imagetoolbox.core.resources.icons.ImageReset
+import com.t8rin.imagetoolbox.core.resources.icons.*
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.AppToastHost
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.rememberFileSize
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.CompareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShowOriginalButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ZoomButton
-import com.t8rin.imagetoolbox.core.ui.widget.controls.ImageExtraTransformBar
 import com.t8rin.imagetoolbox.core.ui.widget.controls.ImageTransformBar
 import com.t8rin.imagetoolbox.core.ui.widget.controls.ResizeImageField
 import com.t8rin.imagetoolbox.core.ui.widget.controls.UndoRedoButtons
@@ -75,17 +85,11 @@ import com.t8rin.imagetoolbox.core.ui.widget.dialogs.LoadingDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.OneTimeImagePickingDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.OneTimeSaveLocationSelectionDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.ResetDialog
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedIconButton
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.enhancedHorizontalScroll
 import com.t8rin.imagetoolbox.core.ui.widget.image.AutoFilePicker
 import com.t8rin.imagetoolbox.core.ui.widget.image.ImageContainer
-import com.t8rin.imagetoolbox.core.ui.widget.image.ImageNotPickedWidget
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.fadingEdges
-import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.EditExifSheet
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ProcessImagesPreferenceSheet
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ZoomModalSheet
-import com.t8rin.imagetoolbox.core.ui.widget.text.TopAppBarTitle
 import com.t8rin.imagetoolbox.core.ui.widget.utils.AutoContentBasedColors
 import com.t8rin.imagetoolbox.feature.compare.presentation.components.CompareSheet
 import com.t8rin.imagetoolbox.feature.settings.presentation.components.RawDevelopSettingsCard
@@ -158,268 +162,245 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
     var showApplyCurves by rememberSaveable { mutableStateOf(false) }
 
 
-    AdaptiveLayoutScreen(
-        isLoading = component.isImageLoading,
-        shouldDisableBackHandler = !component.haveChanges,
-        title = {
-            val originalSize = rememberFileSize(component.uri)
-            val compressedSize = component.imageInfo.sizeInBytes.toLong()
-            TopAppBarTitle(
-                title = stringResource(R.string.single_edit),
-                input = component.bitmap,
-                isLoading = component.isImageLoading,
-                size = compressedSize,
-                originalSize = originalSize
-            )
-        },
-        onGoBack = onBack,
-        topAppBarPersistentActions = {
-            if (component.bitmap == null) {
-                TopAppBarEmoji()
-            }
-            CompareButton(
-                onClick = { showCompareSheet = true },
-                visible = component.previewBitmap != null
-                        && component.bitmap != null
-                        && component.shouldShowPreview
-            )
-            ZoomButton(
-                onClick = { showZoomSheet = true },
-                visible = component.previewBitmap != null && component.shouldShowPreview
-            )
-        },
-        actions = {
-            val state = rememberScrollState()
-            Row(
-                modifier = Modifier
-                    .fadingEdges(state)
-                    .enhancedHorizontalScroll(state),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                var editSheetData by remember {
-                    mutableStateOf(listOf<Uri>())
-                }
-                if (!isPortrait) {
-                    UndoRedoButtons(
-                        canUndo = component.canUndo,
-                        canRedo = component.canRedo,
-                        onUndo = component::undo,
-                        onRedo = component::redo,
-                        modifier = Modifier.padding(2.dp)
-                    )
-                }
-                ShareButton(
-                    enabled = component.bitmap != null,
-                    onShare = component::shareBitmap,
-                    onCopy = {
-                        component.cacheCurrentImage(Clipboard::copy)
-                    },
-                    onEdit = {
-                        component.cacheCurrentImage { uri ->
-                            editSheetData = listOf(uri)
-                        }
-                    }
-                )
-                ProcessImagesPreferenceSheet(
-                    uris = editSheetData,
-                    visible = editSheetData.isNotEmpty(),
-                    onDismiss = { editSheetData = emptyList() },
-                    onNavigate = component.onNavigate
-                )
+    var panel by rememberSaveable { mutableStateOf(StudioEditorPanel.Creative) }
+    var showEditExifDialog by rememberSaveable { mutableStateOf(false) }
+    var showFolderSelectionDialog by rememberSaveable { mutableStateOf(false) }
+    var showOneTimeImagePickingDialog by rememberSaveable { mutableStateOf(false) }
+    var editSheetData by remember { mutableStateOf(listOf<Uri>()) }
+    val preset = component.presetSelected
+    val hasImage = component.bitmap != null
+    val canSave = hasImage && !component.isSaving && !component.isImageLoading
+    val canPreview = component.previewBitmap != null && component.shouldShowPreview
+    BackHandler(onBack = onBack)
 
-                EnhancedIconButton(
-                    enabled = component.bitmap != null,
-                    onClick = { showResetDialog = true }
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ImageReset,
-                        contentDescription = stringResource(R.string.reset_image)
-                    )
-                }
-                if (component.bitmap != null) {
-                    ShowOriginalButton(
-                        canShow = component.canShow(),
-                        onStateChange = {
-                            showOriginal = it
-                        }
-                    )
-                } else {
-                    EnhancedIconButton(
-                        enabled = false,
-                        onClick = {}
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.History,
-                            contentDescription = stringResource(R.string.original)
-                        )
-                    }
-                }
-                if (isPortrait) {
-                    UndoRedoButtons(
-                        canUndo = component.canUndo,
-                        canRedo = component.canRedo,
-                        onUndo = component::undo,
-                        onRedo = component::redo,
-                        modifier = Modifier.padding(2.dp)
-                    )
-                }
-            }
-        },
-        underTopAppBarContent = { GlassProcessingStatus() },
-        imagePreview = {
-            GlassProcessingPreview {
+    val workspaceCanvas: @Composable (Modifier) -> Unit = { modifier ->
+        GlassPanel(modifier, radius = GlassNoir.HeroRadius) {
+            if (hasImage || component.isImageLoading) {
                 ImageContainer(
-                    imageInside = isPortrait,
-                    showOriginal = showOriginal || !(component.previewBitmap != null && component.shouldShowPreview),
+                    imageInside = true,
+                    modifier = Modifier.fillMaxSize().padding(10.dp),
+                    showOriginal = showOriginal || !canPreview,
                     previewBitmap = component.previewBitmap,
                     originalBitmap = component.initialBitmap,
                     isLoading = component.isImageLoading,
                     shouldShowPreview = component.shouldShowPreview
                 )
-            }
-        },
-        controls = {
-            var showEditExifDialog by rememberSaveable { mutableStateOf(false) }
-            val preset = component.presetSelected
-            GlassProcessingTabs(
-                showingOriginal = showOriginal || !(component.previewBitmap != null && component.shouldShowPreview),
-                outputAvailable = component.previewBitmap != null && component.shouldShowPreview,
-                onOriginal = { showOriginal = true },
-                onOutput = { showOriginal = false }
-            )
-            Spacer(Modifier.height(8.dp))
-            GlassProcessingSummary(
-                sourceSize = rememberFileSize(component.uri),
-                outputFormat = imageInfo.imageFormat.title
-            )
-            Spacer(Modifier.height(12.dp))
-            GlassProcessingSection(title = stringResource(R.string.edit)) {
-                ImageTransformBar(
-                    onEditExif = { showEditExifDialog = true },
-                    imageFormat = component.imageInfo.imageFormat,
-                    onRotateLeft = component::rotateBitmapLeft,
-                    onFlip = component::flipImage,
-                    onRotateRight = component::rotateBitmapRight,
-                    canRotate = !(preset is Preset.AspectRatio && preset.ratio != 1f)
-                )
-                Spacer(Modifier.size(8.dp))
-                ImageExtraTransformBar(
-                    onCrop = { showCropper = true },
-                    onFilter = { showFiltering = true },
-                    onDraw = { showDrawing = true },
-                    onEraseBackground = { showEraseBackground = true },
-                    onApplyCurves = { showApplyCurves = true }
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            GlassProcessingSection(title = stringResource(R.string.resize)) {
-                RawDevelopSettingsCard(
-                    uri = component.currentImageUriString()?.toUri(),
-                    onSettingsChanged = component::calculatePreview
-                )
-                PresetSelector(
-                    value = component.presetSelected,
-                    includeTelegramOption = true,
-                    includeAspectRatioOption = true,
-                    onValueChange = component::updateProfile,
-                    imageInfo = imageInfo,
-                    imageExportProfilesHolder = component
-                )
-                Spacer(Modifier.size(8.dp))
-                ResizeImageField(
-                    imageInfo = imageInfo,
-                    originalSize = component.originalSize,
-                    onHeightChange = component::updateHeight,
-                    onWidthChange = component::updateWidth,
-                    showWarning = component.showWarning
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            GlassProcessingSection(title = stringResource(R.string.image_format)) {
-                if (imageInfo.imageFormat.canChangeCompressionValue) Spacer(
-                    Modifier.height(8.dp)
-                )
-                QualitySelector(
-                    imageFormat = imageInfo.imageFormat,
-                    quality = imageInfo.quality,
-                    onQualityChange = component::setQuality
-                )
-                Spacer(Modifier.height(8.dp))
-                ImageFormatSelector(
-                    value = imageInfo.imageFormat,
-                    onValueChange = component::setImageFormat,
-                    quality = imageInfo.quality,
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            GlassProcessingAdvancedSection(title = stringResource(R.string.scaling)) {
-                ResizeTypeSelector(
-                    enabled = component.bitmap != null,
-                    value = imageInfo.resizeType,
-                    onValueChange = component::setResizeType
-                )
-                Spacer(Modifier.height(8.dp))
-                ScaleModeSelector(
-                    value = imageInfo.imageScaleMode,
-                    onValueChange = component::setImageScaleMode
-                )
-            }
-
-            EditExifSheet(
-                visible = showEditExifDialog,
-                onDismiss = {
-                    showEditExifDialog = false
-                },
-                exif = component.exif,
-                onClearExif = component::clearExif,
-                onUpdateTag = component::updateExifByTag,
-                onRemoveTag = component::removeExifTag
-            )
-        },
-        buttons = {
-            var showFolderSelectionDialog by rememberSaveable {
-                mutableStateOf(false)
-            }
-            var showOneTimeImagePickingDialog by rememberSaveable {
-                mutableStateOf(false)
-            }
-            BottomButtonsBlock(
-                isNoData = component.bitmap == null,
-                primaryButtonText = stringResource(R.string.save),
-                onSecondaryButtonClick = pickImage,
-                onSecondaryButtonLongClick = {
-                    showOneTimeImagePickingDialog = true
-                },
-                onPrimaryButtonClick = {
-                    saveBitmap(null)
-                },
-                onPrimaryButtonLongClick = {
-                    showFolderSelectionDialog = true
-                },
-                actions = {
-                    if (isPortrait) it()
+            } else {
+                Column(Modifier.align(Alignment.Center).padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Rounded.AddPhotoAlt, null, tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(56.dp))
+                    Text(stringResource(R.string.studio_editor_empty), textAlign = TextAlign.Center,
+                        fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Button(onClick = pickImage) { Text(stringResource(R.string.studio_choose_photos)) }
                 }
-            )
-            OneTimeSaveLocationSelectionDialog(
-                visible = showFolderSelectionDialog,
-                onDismiss = { showFolderSelectionDialog = false },
-                onSaveRequest = saveBitmap,
-                formatForFilenameSelection = component.getFormatForFilenameSelection()
-            )
-            OneTimeImagePickingDialog(
-                onDismiss = { showOneTimeImagePickingDialog = false },
-                picker = Picker.Single,
-                imagePicker = imagePicker,
-                visible = showOneTimeImagePickingDialog
-            )
-        },
-        canShowScreenData = component.bitmap != null,
-        noDataControls = {
-            if (!component.isImageLoading) {
-                ImageNotPickedWidget(onPickImage = pickImage)
             }
-        },
-        forceImagePreviewToMax = false
+        }
+    }
+
+    val workspaceTabs: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            StudioEditorPanel.entries.forEach { item ->
+                FilterChip(selected = panel == item, enabled = hasImage, onClick = { panel = item },
+                    modifier = Modifier.heightIn(min = GlassNoir.Touch),
+                    label = { Text(stringResource(item.label)) })
+            }
+        }
+    }
+
+    val workspaceControls: @Composable (Modifier) -> Unit = { modifier ->
+        key(panel) {
+            Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (hasImage) when (panel) {
+                    StudioEditorPanel.Creative -> {
+                        GlassPanel(Modifier.fillMaxWidth(), surface = GlassSurface.Hero) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(stringResource(R.string.studio_editor_create), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    StudioEditorTool(Icons.Rounded.CropSmall, R.string.crop, hasImage && !component.isImageLoading) { showCropper = true }
+                                    StudioEditorTool(Icons.Rounded.AutoFixHigh, R.string.filter, hasImage && !component.isImageLoading) { showFiltering = true }
+                                    StudioEditorTool(Icons.Outlined.Curve, R.string.studio_editor_curves, hasImage && !component.isImageLoading) { showApplyCurves = true }
+                                    StudioEditorTool(Icons.Rounded.Draw, R.string.draw, hasImage && !component.isImageLoading) { showDrawing = true }
+                                    StudioEditorTool(Icons.Rounded.Eraser, R.string.studio_editor_erase, hasImage && !component.isImageLoading) { showEraseBackground = true }
+                                }
+                            }
+                        }
+                        GlassProcessingSection(title = stringResource(R.string.studio_editor_transform)) {
+                            ImageTransformBar(
+                                onEditExif = { showEditExifDialog = true },
+                                imageFormat = component.imageInfo.imageFormat,
+                                onRotateLeft = component::rotateBitmapLeft,
+                                onFlip = component::flipImage,
+                                onRotateRight = component::rotateBitmapRight,
+                                canRotate = !(preset is Preset.AspectRatio && preset.ratio != 1f)
+                            )
+                        }
+                    }
+                    StudioEditorPanel.Geometry -> {
+                        GlassProcessingSection(title = stringResource(R.string.resize)) {
+                            RawDevelopSettingsCard(
+                                uri = component.currentImageUriString()?.toUri(),
+                                onSettingsChanged = component::calculatePreview
+                            )
+                            PresetSelector(
+                                value = component.presetSelected,
+                                includeTelegramOption = true,
+                                includeAspectRatioOption = true,
+                                onValueChange = component::updateProfile,
+                                imageInfo = imageInfo,
+                                imageExportProfilesHolder = component
+                            )
+                            Spacer(Modifier.size(8.dp))
+                            ResizeImageField(
+                                imageInfo = imageInfo,
+                                originalSize = component.originalSize,
+                                onHeightChange = component::updateHeight,
+                                onWidthChange = component::updateWidth,
+                                showWarning = component.showWarning
+                            )
+                        }
+                        GlassProcessingAdvancedSection(title = stringResource(R.string.scaling)) {
+                            ResizeTypeSelector(enabled = component.bitmap != null, value = imageInfo.resizeType,
+                                onValueChange = component::setResizeType)
+                            Spacer(Modifier.height(8.dp))
+                            ScaleModeSelector(value = imageInfo.imageScaleMode, onValueChange = component::setImageScaleMode)
+                        }
+                    }
+                    StudioEditorPanel.Output -> {
+                        GlassProcessingSummary(sourceSize = rememberFileSize(component.uri), outputFormat = imageInfo.imageFormat.title)
+                        GlassProcessingSection(title = stringResource(R.string.image_format)) {
+                            QualitySelector(imageFormat = imageInfo.imageFormat, quality = imageInfo.quality,
+                                onQualityChange = component::setQuality)
+                            Spacer(Modifier.height(8.dp))
+                            ImageFormatSelector(value = imageInfo.imageFormat, onValueChange = component::setImageFormat,
+                                quality = imageInfo.quality)
+                        }
+                        Text(stringResource(R.string.studio_editor_native_save_notice), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    StudioEditorPanel.Details -> {
+                        GlassProcessingSection(title = stringResource(R.string.studio_editor_details)) {
+                            OutlinedButton(onClick = { showEditExifDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.edit_exif))
+                            }
+                            OutlinedButton(onClick = { showResetDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.reset_image))
+                            }
+                            OutlinedButton(onClick = { showOneTimeImagePickingDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.studio_editor_sources))
+                            }
+                            OutlinedButton(onClick = { showFolderSelectionDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.studio_editor_save_options))
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                ShareButton(enabled = hasImage,
+                                    onShare = component::shareBitmap,
+                                    onCopy = { component.cacheCurrentImage(Clipboard::copy) },
+                                    onEdit = { component.cacheCurrentImage { uri -> editSheetData = listOf(uri) } })
+                                ShowOriginalButton(canShow = component.canShow(), onStateChange = { showOriginal = it })
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+
+    // New editor-first native shell: stable canvas, persistent control tabs and actions.
+    // Wide screens put the canvas and inspector side by side; compact screens scroll the inspector only.
+    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        .windowInsetsPadding(WindowInsets.safeDrawing).imePadding()
+        .padding(horizontal = GlassNoir.CompactPadding)) {
+        val wide = maxWidth >= 700.dp || (!isPortrait && maxWidth >= 550.dp)
+        val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlassPanel(radius = GlassNoir.TileRadius) {
+                    IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, stringResource(R.string.close)) }
+                }
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    Text(stringResource(R.string.studio_editor_title), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+                    if (hasImage) Text("${component.currentImageSize.width} × ${component.currentImageSize.height} px",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                }
+                CompareButton(onClick = { showCompareSheet = true }, visible = canPreview && hasImage)
+                ZoomButton(onClick = { showZoomSheet = true }, visible = canPreview)
+            }
+            if (wide) {
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        workspaceCanvas(Modifier.weight(1f).fillMaxWidth())
+                        GlassProcessingTabs(showingOriginal = showOriginal || !canPreview, outputAvailable = canPreview,
+                            onOriginal = { showOriginal = true }, onOutput = { showOriginal = false })
+                    }
+                    Column(Modifier.widthIn(max = 360.dp).weight(0.9f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        workspaceTabs()
+                        workspaceControls(Modifier.weight(1f))
+                    }
+                }
+            } else {
+                if (!imeVisible) {
+                    val canvasHeight = (maxHeight * 0.38f).coerceIn(120.dp, 350.dp)
+                    workspaceCanvas(Modifier.fillMaxWidth().height(canvasHeight))
+                    GlassProcessingTabs(showingOriginal = showOriginal || !canPreview, outputAvailable = canPreview,
+                        onOriginal = { showOriginal = true }, onOutput = { showOriginal = false })
+                }
+                workspaceTabs()
+                workspaceControls(Modifier.weight(1f))
+            }
+            GlassPanel(Modifier.fillMaxWidth().padding(bottom = 5.dp), surface = GlassSurface.Navigation) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    UndoRedoButtons(canUndo = component.canUndo, canRedo = component.canRedo,
+                        onUndo = component::undo, onRedo = component::redo)
+                    IconButton(onClick = pickImage) {
+                        Icon(Icons.Rounded.AddPhotoAlt, stringResource(R.string.studio_choose_photos))
+                    }
+                    Box(Modifier.weight(1f).heightIn(min = GlassNoir.Touch).clip(RoundedCornerShape(GlassNoir.ActionRadius))
+                        .background(if (canSave) GlassNoir.Action else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.surfaceVariant))
+                        .combinedClickable(enabled = canSave,
+                            onClick = { saveBitmap(null) }, onLongClick = { showFolderSelectionDialog = true },
+                            onLongClickLabel = stringResource(R.string.studio_editor_save_options), role = Role.Button)
+                        .padding(8.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(R.string.save), color = if (canSave) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+
+    EditExifSheet(
+        visible = showEditExifDialog,
+        onDismiss = { showEditExifDialog = false },
+        exif = component.exif,
+        onClearExif = component::clearExif,
+        onUpdateTag = component::updateExifByTag,
+        onRemoveTag = component::removeExifTag
+    )
+    ProcessImagesPreferenceSheet(
+        uris = editSheetData,
+        visible = editSheetData.isNotEmpty(),
+        onDismiss = { editSheetData = emptyList() },
+        onNavigate = component.onNavigate
+    )
+    OneTimeSaveLocationSelectionDialog(
+        visible = showFolderSelectionDialog,
+        onDismiss = { showFolderSelectionDialog = false },
+        onSaveRequest = saveBitmap,
+        formatForFilenameSelection = component.getFormatForFilenameSelection()
+    )
+    OneTimeImagePickingDialog(
+        onDismiss = { showOneTimeImagePickingDialog = false },
+        picker = Picker.Single,
+        imagePicker = imagePicker,
+        visible = showOneTimeImagePickingDialog
     )
 
     ResetDialog(
@@ -557,4 +538,27 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
             component.updateBitmapAfterEditing(it, true)
         }
     )
+}
+
+
+private enum class StudioEditorPanel(val label: Int) {
+    Creative(R.string.studio_editor_creative_tab),
+    Geometry(R.string.resize),
+    Output(R.string.studio_editor_output),
+    Details(R.string.studio_editor_details)
+}
+
+@Composable
+private fun StudioEditorTool(icon: ImageVector, label: Int, enabled: Boolean, onClick: () -> Unit) {
+    Column(Modifier.widthIn(min = 70.dp).clip(RoundedCornerShape(16.dp))
+        .combinedClickable(enabled = enabled, onClick = onClick, role = Role.Button)
+        .padding(horizontal = 7.dp, vertical = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        GlassPanel(Modifier.size(50.dp), radius = 16.dp) {
+            Icon(icon, contentDescription = null, modifier = Modifier.align(Alignment.Center).size(27.dp),
+                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(stringResource(label), fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+    }
 }
