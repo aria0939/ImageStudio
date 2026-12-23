@@ -125,6 +125,9 @@ jobs:
           adb shell uiautomator dump /sdcard/imagestudio-ui.xml || true
           adb pull /sdcard/imagestudio-ui.xml "$qa/ui.xml" || true
           python3 scripts/qa/glass_ui_smoke.py "$qa"
+          adb shell wm size 393x873
+          adb shell wm density 160
+          python3 scripts/qa/glass_gallery.py "$qa"
           adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors.txt"
           if grep -Fq "Process: $pkg," "$qa/runtime-errors.txt"; then
             cat "$qa/runtime-errors.txt"

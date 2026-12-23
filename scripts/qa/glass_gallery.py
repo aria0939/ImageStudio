@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Exercise the real installed app through Android accessibility UI, with evidence."""
+import re
+import struct
+import zlib
+import math
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+OUT = Path(sys.argv[1])
+OUT.mkdir(parents=True, exist_ok=True)
+PKG = "ru.tech.imageresizershrinker.debug"
+
+def adb(*args):
+    return subprocess.check_output(["adb", *args])
+
+def read_ui():
+    adb("shell", "uiautomator", "dump", "/sdcard/imagestudio-qa.xml")
+    return adb("shell", "cat", "/sdcard/imagestudio-qa.xml")
+
+def find(raw, label):
+    return [n for n in ET.fromstring(raw).iter("node")
+            if n.get("text") == label or n.get("content-desc") == label]
+
+def bounds(node):
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
+    return (x1 + x2) // 2, (y1 + y2) // 2
+
+def wait_for(label, timeout=30):
+    end = time.monotonic() + timeout
+    raw = b""
+    while time.monotonic() < end:
+        try:
+            raw = read_ui()
+            if find(raw, label):
+                return raw
+        except (subprocess.CalledProcessError, ET.ParseError):
+            pass
+        time.sleep(1)
+    (OUT / "last-ui.xml").write_bytes(raw)
+    (OUT / "failure.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    raise AssertionError(f"Expected visible UI label: {label}")
+
+def scroll_dialog_to(label):
+    """Use actual inner scroll bounds on compact devices, not fixed coordinates."""
+    for _ in range(5):
+        raw = read_ui()
+        if find(raw, label):
+            return
+        rectangles = [tuple(map(int, re.findall(r"\d+", n.get("bounds", ""))))
+                      for n in ET.fromstring(raw).iter("node") if n.get("scrollable") == "true"]
+        rectangles = [r for r in rectangles if len(r) == 4 and r[3] - r[1] > 80]
+        assert rectangles, "No scrollable area for missing dialog control"
+        left, top, right, bottom = min(rectangles, key=lambda r: (r[2]-r[0])*(r[3]-r[1]))
+        x = (left + right) // 2
+        height = bottom - top
+        adb("shell", "input", "swipe", str(x), str(top + height*4//5),
+            str(x), str(top + height//5), "400")
+        time.sleep(1)
+    wait_for(label)
+
+def tap(label, bottom=False):
+    raw = wait_for(label)
+    candidates = find(raw, label)
+    centers = [bounds(n) for n in candidates]
+    x, y = max(centers, key=lambda p: p[1]) if bottom else centers[0]
+    adb("shell", "input", "tap", str(x), str(y))
+    time.sleep(1)
+
+def capture(name, label):
+    raw = wait_for(label)
+    (OUT / f"{name}.xml").write_bytes(raw)
+    (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    assert adb("shell", "pidof", PKG).strip(), "App process exited"
+    print(f"PASS: {name}: {label}", flush=True)
+
+
+def launch_home():
+    adb("shell", "am", "force-stop", PKG)
+    adb("shell", "am", "start", "-W", "-n", PKG + "/com.t8rin.imagetoolbox.app.presentation.AppActivity")
+    wait_for("Start with an image")
+
+def snapshot(name):
+    (OUT / f"{name}.xml").write_bytes(read_ui())
+    (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+def fixture_png(path, variant):
+    width, height = 768, 512
+    data = bytearray()
+    for y in range(height):
+        data.append(0)
+        for x in range(width):
+            # Synthetic test-only landscape, different variants for compare.
+            sky = y < height * .60 + math.sin(x/90) * 55
+            if sky:
+                rgb = (int(44+150*y/height), int(115+90*y/height), int(180+65*y/height))
+            else:
+                rgb = (int(22+55*y/height), int(65+75*y/height), int(75+45*y/height))
+            if variant: rgb = (min(255,rgb[0]+35), min(255,rgb[1]+13), max(0,rgb[2]-22))
+            data.extend(rgb)
+    def chunk(t, x):
+        return struct.pack(">I",len(x))+t+x+struct.pack(">I",zlib.crc32(t+x)&0xffffffff)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",width,height,8,2,0,0,0))+
+                     chunk(b"IDAT",zlib.compress(data))+chunk(b"IEND",b""))
+
+def seed_photos():
+    adb("shell", "mkdir", "-p", "/sdcard/Pictures/StudioQA")
+    for i in range(2):
+        f=OUT/f"StudioQA-{i+1}.png"
+        fixture_png(f,i)
+        dest="/sdcard/Pictures/StudioQA/"+f.name
+        adb("push",str(f),dest)
+        adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+dest)
+    time.sleep(3)
+    print(adb("shell","content","query","--uri","content://media/external/images/media","--projection","_id:_display_name").decode(), flush=True)
+
+def system_pick(number):
+    # Fresh isolated emulator contains exactly the two StudioQA media fixtures.
+    tap("Browse photos")
+    time.sleep(3)
+    raw = read_ui()
+    (OUT/"system-picker.xml").write_bytes(raw)
+    (OUT/"system-picker.png").write_bytes(adb("exec-out","screencap","-p"))
+    nodes=list(ET.fromstring(raw).iter("node"))
+    candidates=[]
+    for n in nodes:
+        desc=(n.get("content-desc") or "").lower()
+        res=(n.get("resource-id") or "").lower()
+        text=(n.get("text") or "").lower()
+        if ("photo taken" in desc or "image taken" in desc or "studioqa" in (desc+text)
+            or "thumbnail" in res or "media_item" in res):
+            r=tuple(map(int,re.findall(r"\d+",n.get("bounds",""))))
+            if len(r)==4 and (r[2]-r[0])*(r[3]-r[1])>2500:
+                c=bounds(n)
+                if not any(abs(c[0]-p[0])<35 and abs(c[1]-p[1])<35 for p in candidates):
+                    candidates.append(c)
+    assert len(candidates)>=number, f"Photo picker exposed {len(candidates)} fixture tiles"
+    for x,y in candidates[:number]:
+        adb("shell","input","tap",str(x),str(y))
+        time.sleep(.5)
+    raw=read_ui()
+    labels=[(n.get("text") or n.get("content-desc") or "") for n in ET.fromstring(raw).iter("node")]
+    add=[l for l in labels if l.lower().startswith("add") or l.lower()=="done"]
+    assert add, "Photo picker has no selection confirmation"
+    tap(add[0])
+    wait_for(f"{number} image selected" if number==1 else f"{number} images selected")
+
+def open_picker(number):
+    launch_home()
+    tap("Choose photos")
+    capture("03-picker-empty","Select images")
+    system_pick(number)
+    capture(f"03-picker-selected-{number}","Select images")
+    tap("Continue")
+    # Review order is an intermediate screen, if enabled.
+    raw=read_ui()
+    if find(raw,"Review order") and not find(raw,"Choose an action"):
+        tap("Continue")
+    wait_for("Choose an action")
+
+def find_action(label):
+    raw=read_ui()
+    if not find(raw,label):
+        # Search is the native actions search box.
+        tap("Find a tool")
+        adb("shell","input","text",label.replace(" ","%s"))
+        adb("shell","input","keyevent","KEYCODE_BACK")
+    tap(label)
+
+def tools():
+    launch_home()
+    tap("Tools",bottom=True)
+    capture("02-all-tools","All tools")
+    assert not find(read_ui(),"Start with an image"), "Tools route did not open"
+
+def compress_and_export():
+    open_picker(1)
+    find_action("Resize by Weight")
+    capture("04-compress","Compress image")
+    raw=read_ui()
+    # Long press the actual save-output button to select a native destination.
+    labels=["Save output","Save"]
+    matches=[n for l in labels for n in find(raw,l)]
+    assert matches,"Save output control unavailable"
+    x,y=bounds(matches[-1])
+    adb("shell","input","swipe",str(x),str(y),str(x),str(y),"900")
+    capture("09-native-save","Output folder")
+
+def editor():
+    open_picker(1)
+    find_action("Single Edit")
+    capture("05-editor","Single Edit")
+
+def compare():
+    open_picker(2)
+    find_action("Compare")
+    capture("06-compare","Compare")
+
+def batch():
+    open_picker(2)
+    find_action("Batch Rename")
+    capture("08-native-batch-rename","Batch Rename")
+
+def pdf_create():
+    launch_home()
+    tap("PDF Studio")
+    tap("Create PDF")
+    snapshot("07-pdf-create")
+
+seed_photos()
+failed=[]
+for name,fn in [("tools",tools),("compress-export",compress_and_export),("editor",editor),
+                ("compare",compare),("native-batch-rename",batch),("pdf-create",pdf_create)]:
+    try:
+        fn()
+    except Exception as e:
+        print(f"FAILED {name}: {e}",flush=True)
+        try: snapshot("failure-"+name)
+        except Exception: pass
+        failed.append(name)
+assert not failed, "Incomplete visual routes: "+", ".join(failed)
