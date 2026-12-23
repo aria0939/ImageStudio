@@ -13,8 +13,11 @@
 - [x] DS-001 UI-only correction: run #6 compiled successfully; user confirms JPG works, non-JPG saves stick on loading.
 - [x] DS-001 save-state cleanup implemented; compile/device tests pending.
 - [ ] DS-001 non-JPG slow compression: investigate bounded optimization after scope agreement.
-- [ ] DS-001 device smoke: check the Compress screen with the FOSS debug APK (selection, target modes, original preview, actual saved file size, save/share/copy/edit, insets, large text, RTL, light/dark/system).
-- [ ] P1 remainder. Processing/editor/compare: preserve all existing options and native logic; shared controls; build and tests.
+- [x] DS-001 user reports Compress save fixed and persistent-signed Build 7 installed; upgrade is not yet demonstrated.
+- [ ] DS-001 broader device smoke: check the Compress screen with the FOSS debug APK (selection, target modes, original preview, actual saved file size, save/share/copy/edit, insets, large text, RTL, light/dark/system).
+- [x] P1B. Processing: implemented Glass Noir shared processing presentation for Resize & Convert, Format Conversion and Limits Resize. Static callback/control checks passed.
+- [ ] P1B. Compile/run signed Build 8 and upgrade/device checks.
+- [ ] P1 remainder. Editor and Compare: preserve all existing options and native logic; shared controls; build and tests.
 - [ ] P1.2 PDF Studio catalogue and all native routes; settings, library and onboarding visuals; preserve original controls and state. Compile and tests.
 - [ ] P2.1 Ready to upload and ordered batch workflows using existing engines; actual verification, cancellation, failure, original preservation.
 - [ ] P2.2 Shared export and local library persistence, successful-save activity only, migrations, sharing/SAF.

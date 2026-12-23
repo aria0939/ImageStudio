@@ -35,6 +35,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingPreview
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingStatus
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingAdvancedSection
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSummary
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingTabs
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingThumbnails
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
@@ -71,7 +79,14 @@ import com.t8rin.imagetoolbox.feature.format_conversion.presentation.screenLogic
 import com.t8rin.imagetoolbox.feature.settings.presentation.components.RawDevelopSettingsCard
 
 @Composable
-fun FormatConversionContent(
+fun FormatConversionContent(component: FormatConversionComponent) {
+    GlassNoirTheme {
+        FormatConversionContentBody(component)
+    }
+}
+
+@Composable
+private fun FormatConversionContentBody(
     component: FormatConversionComponent
 ) {
     AutoContentBasedColors(component.bitmap)
@@ -106,6 +121,7 @@ fun FormatConversionContent(
         else component.onGoBack()
     }
 
+    var showOriginal by rememberSaveable { mutableStateOf(false) }
     var showZoomSheet by rememberSaveable { mutableStateOf(false) }
 
     var showCompareSheet by rememberSaveable { mutableStateOf(false) }
@@ -190,20 +206,23 @@ fun FormatConversionContent(
                 }
             }
         },
+        underTopAppBarContent = { GlassProcessingStatus() },
         imagePreview = {
-            ImageContainer(
-                modifier = Modifier
-                    .detectSwipes(
-                        onSwipeRight = component::selectLeftUri,
-                        onSwipeLeft = component::selectRightUri
-                    ),
-                imageInside = isPortrait,
-                showOriginal = false,
-                previewBitmap = component.previewBitmap,
-                originalBitmap = component.bitmap,
-                isLoading = component.isImageLoading,
-                shouldShowPreview = component.shouldShowPreview
-            )
+            GlassProcessingPreview {
+                ImageContainer(
+                    modifier = Modifier
+                        .detectSwipes(
+                            onSwipeRight = component::selectLeftUri,
+                            onSwipeLeft = component::selectRightUri
+                        ),
+                    imageInside = isPortrait,
+                    showOriginal = showOriginal || !(component.previewBitmap != null && component.shouldShowPreview),
+                    previewBitmap = component.previewBitmap,
+                    originalBitmap = component.bitmap,
+                    isLoading = component.isImageLoading,
+                    shouldShowPreview = component.shouldShowPreview
+                )
+            }
         },
         controls = {
             val imageInfo = component.imageInfo
@@ -213,30 +232,52 @@ fun FormatConversionContent(
                     showPickImageFromUrisSheet = true
                 }
             )
-            RawDevelopSettingsCard(
-                uri = component.selectedUri,
-                onSettingsChanged = component::calculatePreview
+            GlassProcessingTabs(
+                showingOriginal = showOriginal || !(component.previewBitmap != null && component.shouldShowPreview),
+                outputAvailable = component.previewBitmap != null && component.shouldShowPreview,
+                onOriginal = { showOriginal = true },
+                onOutput = { showOriginal = false }
             )
             Spacer(Modifier.height(8.dp))
-            SaveExifWidget(
-                imageFormat = component.imageInfo.imageFormat,
-                checked = component.keepExif,
-                onCheckedChange = component::setKeepExif
+            GlassProcessingThumbnails(
+                uris = component.uris,
+                selectedUri = component.selectedUri,
+                onSelect = component::updateSelectedUri
             )
-            Spacer(Modifier.height(16.dp))
-            ImageFormatSelector(
-                value = imageInfo.imageFormat,
-                onValueChange = component::setImageFormat,
-                quality = imageInfo.quality
+            Spacer(Modifier.height(8.dp))
+            GlassProcessingSummary(
+                sourceSize = rememberFileSize(component.selectedUri),
+                outputFormat = component.imageInfo.imageFormat.title
             )
-            if (imageInfo.imageFormat.canChangeCompressionValue) {
+            Spacer(Modifier.height(12.dp))
+            GlassProcessingAdvancedSection(title = stringResource(R.string.metadata)) {
+                RawDevelopSettingsCard(
+                    uri = component.selectedUri,
+                    onSettingsChanged = component::calculatePreview
+                )
                 Spacer(Modifier.height(8.dp))
+                SaveExifWidget(
+                    imageFormat = component.imageInfo.imageFormat,
+                    checked = component.keepExif,
+                    onCheckedChange = component::setKeepExif
+                )
             }
-            QualitySelector(
-                imageFormat = imageInfo.imageFormat,
-                quality = imageInfo.quality,
-                onQualityChange = component::setQuality
-            )
+            Spacer(Modifier.height(12.dp))
+            GlassProcessingSection(title = stringResource(R.string.image_format)) {
+                ImageFormatSelector(
+                    value = imageInfo.imageFormat,
+                    onValueChange = component::setImageFormat,
+                    quality = imageInfo.quality
+                )
+                if (imageInfo.imageFormat.canChangeCompressionValue) {
+                    Spacer(Modifier.height(8.dp))
+                }
+                QualitySelector(
+                    imageFormat = imageInfo.imageFormat,
+                    quality = imageInfo.quality,
+                    onQualityChange = component::setQuality
+                )
+            }
         },
         buttons = { actions ->
             var showFolderSelectionDialog by rememberSaveable {
@@ -247,6 +288,7 @@ fun FormatConversionContent(
             }
             BottomButtonsBlock(
                 isNoData = component.uris.isNullOrEmpty(),
+                primaryButtonText = stringResource(R.string.save),
                 onSecondaryButtonClick = pickImage,
                 onPrimaryButtonClick = {
                     saveBitmaps(null)

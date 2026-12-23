@@ -1,3 +1,11 @@
+## P1B — Glass Noir processing batch (Build 8 candidate)
+
+- Baseline c71a9cb2 (Build 7). User confirmed installation of persistent-signed Build 7 and successful Compress save. No changes to compression engine, original processing components, routes, or data.
+- Reference: `ImageStudio_Codex_GLM_Handoff.zip`, `design/IMAGE_PROCESSING_SPEC.md`, `design/previews/compress-dark.jpg`, `design/DesignTokens.json`. Use existing native processing; original/output tabs, bounded 53dp thumbnails, gradient preview and section cards, actual source bytes and requested format (never fabricated saved size), advanced settings groups, native save and long-press options. Applied to Resize & Convert, Format Conversion and Limits Resize. Shared `GlassProcessing.kt` uses existing GlassNoir tokens, with responsive summary at large fonts.
+- Incremented test versionCode to 289 and expanded FOSS debug push path filter to native feature/UI updates; no release signing changes in source.
+- Static diff/resource/control checks passed; all original component callbacks and native control calls retained and engine files unchanged. Compile and device tests pending.
+- Next: CI FOSS ARM64, re-sign final APK with persistent development certificate, verify package ID, code 289, signature and SHA-256. Install over signed B7 without uninstall, retain existing settings. Test Resize PNG with aspect lock and WebP output, Limits Resize, Format Conversion, undo/redo, save/share, EXIF, dark/light and prior Compress JPEG. Then native Editor/Before-After batch per design.
+
 ## DS-001 save-state repair (2026-12-23)
 
 - User confirmed installed FOSS run #6 (`9e695c9b72ffd20528fb0999f6730bc737e31a01`): JPG saves, non-JPG formats remain in the save loading dialog. This reproduces after removal of background target encoding.

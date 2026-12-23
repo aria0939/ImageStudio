@@ -6,7 +6,9 @@ on:
     branches:
       - redesign/glass-noir
     paths:
-      - 'feature/weight-resize/**'
+      - 'feature/**'
+      - 'core/ui/**'
+      - 'gradle/libs.versions.toml'
       - 'core/resources/src/main/res/**'
       - '.github/workflows/android_foss.yml'
 

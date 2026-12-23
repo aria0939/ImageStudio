@@ -35,6 +35,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingPreview
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingStatus
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingAdvancedSection
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSummary
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingTabs
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingThumbnails
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
@@ -72,7 +80,14 @@ import com.t8rin.imagetoolbox.feature.limits_resize.presentation.components.Limi
 import com.t8rin.imagetoolbox.feature.limits_resize.presentation.screenLogic.LimitsResizeComponent
 
 @Composable
-fun LimitsResizeContent(
+fun LimitsResizeContent(component: LimitsResizeComponent) {
+    GlassNoirTheme {
+        LimitsResizeContentBody(component)
+    }
+}
+
+@Composable
+private fun LimitsResizeContentBody(
     component: LimitsResizeComponent
 ) {
     AutoContentBasedColors(component.bitmap)
@@ -105,6 +120,7 @@ fun LimitsResizeContent(
 
     val isPortrait by isPortraitOrientationAsState()
 
+    var showOriginal by rememberSaveable { mutableStateOf(false) }
     var showZoomSheet by rememberSaveable { mutableStateOf(false) }
 
     ZoomModalSheet(
@@ -180,20 +196,23 @@ fun LimitsResizeContent(
                 }
             }
         },
+        underTopAppBarContent = { GlassProcessingStatus() },
         imagePreview = {
-            ImageContainer(
-                modifier = Modifier
-                    .detectSwipes(
-                        onSwipeRight = component::selectLeftUri,
-                        onSwipeLeft = component::selectRightUri
-                    ),
-                imageInside = isPortrait,
-                showOriginal = false,
-                previewBitmap = component.previewBitmap,
-                originalBitmap = component.bitmap,
-                isLoading = component.isImageLoading,
-                shouldShowPreview = true
-            )
+            GlassProcessingPreview {
+                ImageContainer(
+                    modifier = Modifier
+                        .detectSwipes(
+                            onSwipeRight = component::selectLeftUri,
+                            onSwipeLeft = component::selectRightUri
+                        ),
+                    imageInside = isPortrait,
+                    showOriginal = showOriginal || !(component.previewBitmap != null),
+                    previewBitmap = component.previewBitmap,
+                    originalBitmap = component.bitmap,
+                    isLoading = component.isImageLoading,
+                    shouldShowPreview = true
+                )
+            }
         },
         controls = {
             ImageCounter(
@@ -202,48 +221,69 @@ fun LimitsResizeContent(
                     showPickImageFromUrisSheet = true
                 }
             )
-            ResizeImageField(
-                imageInfo = component.imageInfo,
-                originalSize = component.originalSize,
-                onWidthChange = component::updateWidth,
-                onHeightChange = component::updateHeight
-            )
-            Spacer(Modifier.size(8.dp))
-            SaveExifWidget(
-                imageFormat = component.imageInfo.imageFormat,
-                checked = component.keepExif,
-                onCheckedChange = component::setKeepExif
-            )
-            if (component.imageInfo.imageFormat.canChangeCompressionValue) Spacer(
-                Modifier.size(8.dp)
-            )
-            QualitySelector(
-                imageFormat = component.imageInfo.imageFormat,
-                quality = component.imageInfo.quality,
-                onQualityChange = component::setQuality
-            )
-            Spacer(Modifier.size(8.dp))
-            ImageFormatSelector(
-                value = component.imageInfo.imageFormat,
-                onValueChange = component::setImageFormat,
-                quality = component.imageInfo.quality
-            )
-            Spacer(Modifier.size(8.dp))
-            AutoRotateLimitBoxToggle(
-                value = component.resizeType.autoRotateLimitBox,
-                onClick = component::toggleAutoRotateLimitBox
-            )
-            Spacer(Modifier.size(8.dp))
-            LimitsResizeSelector(
-                enabled = component.bitmap != null,
-                value = component.resizeType,
-                onValueChange = component::setResizeType
+            GlassProcessingTabs(
+                showingOriginal = showOriginal || !(component.previewBitmap != null),
+                outputAvailable = component.previewBitmap != null,
+                onOriginal = { showOriginal = true },
+                onOutput = { showOriginal = false }
             )
             Spacer(Modifier.height(8.dp))
-            ScaleModeSelector(
-                value = component.imageInfo.imageScaleMode,
-                onValueChange = component::setImageScaleMode
+            GlassProcessingThumbnails(
+                uris = component.uris,
+                selectedUri = component.selectedUri,
+                onSelect = component::updateSelectedUri
             )
+            Spacer(Modifier.height(8.dp))
+            GlassProcessingSummary(
+                sourceSize = rememberFileSize(component.selectedUri),
+                outputFormat = component.imageInfo.imageFormat.title
+            )
+            Spacer(Modifier.height(12.dp))
+            GlassProcessingSection(title = stringResource(R.string.resize)) {
+                ResizeImageField(
+                    imageInfo = component.imageInfo,
+                    originalSize = component.originalSize,
+                    onWidthChange = component::updateWidth,
+                    onHeightChange = component::updateHeight
+                )
+                AutoRotateLimitBoxToggle(
+                    value = component.resizeType.autoRotateLimitBox,
+                    onClick = component::toggleAutoRotateLimitBox
+                )
+                Spacer(Modifier.size(8.dp))
+                LimitsResizeSelector(
+                    enabled = component.bitmap != null,
+                    value = component.resizeType,
+                    onValueChange = component::setResizeType
+                )
+                Spacer(Modifier.height(8.dp))
+                ScaleModeSelector(
+                    value = component.imageInfo.imageScaleMode,
+                    onValueChange = component::setImageScaleMode
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            GlassProcessingSection(title = stringResource(R.string.image_format)) {
+                SaveExifWidget(
+                    imageFormat = component.imageInfo.imageFormat,
+                    checked = component.keepExif,
+                    onCheckedChange = component::setKeepExif
+                )
+                if (component.imageInfo.imageFormat.canChangeCompressionValue) Spacer(
+                    Modifier.size(8.dp)
+                )
+                QualitySelector(
+                    imageFormat = component.imageInfo.imageFormat,
+                    quality = component.imageInfo.quality,
+                    onQualityChange = component::setQuality
+                )
+                Spacer(Modifier.size(8.dp))
+                ImageFormatSelector(
+                    value = component.imageInfo.imageFormat,
+                    onValueChange = component::setImageFormat,
+                    quality = component.imageInfo.quality
+                )
+            }
         },
         noDataControls = {
             if (!component.isImageLoading) {
@@ -259,6 +299,7 @@ fun LimitsResizeContent(
             }
             BottomButtonsBlock(
                 isNoData = component.uris.isNullOrEmpty(),
+                primaryButtonText = stringResource(R.string.save),
                 isPrimaryButtonVisible = component.canSave,
                 onSecondaryButtonClick = pickImage,
                 onPrimaryButtonClick = {

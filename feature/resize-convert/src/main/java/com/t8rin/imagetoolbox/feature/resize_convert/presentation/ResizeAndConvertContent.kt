@@ -47,6 +47,14 @@ import androidx.compose.ui.unit.dp
 import com.t8rin.imagetoolbox.core.domain.image.model.Preset
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingPreview
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingStatus
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingAdvancedSection
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSummary
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingTabs
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingThumbnails
 import com.t8rin.imagetoolbox.core.resources.icons.History
 import com.t8rin.imagetoolbox.core.resources.icons.ImageReset
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
@@ -94,7 +102,14 @@ import com.t8rin.imagetoolbox.feature.resize_convert.presentation.screenLogic.Re
 import com.t8rin.imagetoolbox.feature.settings.presentation.components.RawDevelopSettingsCard
 
 @Composable
-fun ResizeAndConvertContent(
+fun ResizeAndConvertContent(component: ResizeAndConvertComponent) {
+    GlassNoirTheme {
+        ResizeAndConvertContentBody(component)
+    }
+}
+
+@Composable
+private fun ResizeAndConvertContentBody(
     component: ResizeAndConvertComponent
 ) {
     AutoContentBasedColors(component.bitmap)
@@ -245,20 +260,23 @@ fun ResizeAndConvertContent(
                 }
             }
         },
+        underTopAppBarContent = { GlassProcessingStatus() },
         imagePreview = {
-            ImageContainer(
-                modifier = Modifier
-                    .detectSwipes(
-                        onSwipeRight = component::selectLeftUri,
-                        onSwipeLeft = component::selectRightUri
-                    ),
-                imageInside = isPortrait,
-                showOriginal = showOriginal,
-                previewBitmap = component.previewBitmap,
-                originalBitmap = component.bitmap,
-                isLoading = component.isImageLoading,
-                shouldShowPreview = component.shouldShowPreview
-            )
+            GlassProcessingPreview {
+                ImageContainer(
+                    modifier = Modifier
+                        .detectSwipes(
+                            onSwipeRight = component::selectLeftUri,
+                            onSwipeLeft = component::selectRightUri
+                        ),
+                    imageInside = isPortrait,
+                    showOriginal = showOriginal || !(component.previewBitmap != null && component.shouldShowPreview),
+                    previewBitmap = component.previewBitmap,
+                    originalBitmap = component.bitmap,
+                    isLoading = component.isImageLoading,
+                    shouldShowPreview = component.shouldShowPreview
+                )
+            }
         },
         controls = {
             val imageInfo = component.imageInfo
@@ -268,92 +286,119 @@ fun ResizeAndConvertContent(
                     showPickImageFromUrisSheet = true
                 }
             )
-            AnimatedContent(
-                targetState = component.uris?.size == 1
-            ) { oneUri ->
-                val preset = component.presetSelected
-                if (oneUri) {
-                    ImageTransformBar(
-                        onEditExif = { showEditExifDialog = true },
-                        onRotateLeft = component::rotateLeft,
-                        onFlip = component::flip,
-                        imageFormat = component.imageInfo.imageFormat,
-                        onRotateRight = component::rotateRight,
-                        canRotate = !(preset is Preset.AspectRatio && preset.ratio != 1f)
-                    )
-                } else {
-                    LaunchedEffect(Unit) {
-                        showEditExifDialog = false
-                        component.updateExif(null)
+            GlassProcessingTabs(
+                showingOriginal = showOriginal || !(component.previewBitmap != null && component.shouldShowPreview),
+                outputAvailable = component.previewBitmap != null && component.shouldShowPreview,
+                onOriginal = { showOriginal = true },
+                onOutput = { showOriginal = false }
+            )
+            Spacer(Modifier.height(8.dp))
+            GlassProcessingThumbnails(
+                uris = component.uris,
+                selectedUri = component.selectedUri,
+                onSelect = component::updateSelectedUri
+            )
+            Spacer(Modifier.height(8.dp))
+            GlassProcessingSummary(
+                sourceSize = rememberFileSize(component.selectedUri),
+                outputFormat = component.imageInfo.imageFormat.title
+            )
+            Spacer(Modifier.height(12.dp))
+            GlassProcessingSection(title = stringResource(R.string.image)) {
+                AnimatedContent(
+                    targetState = component.uris?.size == 1
+                ) { oneUri ->
+                    val preset = component.presetSelected
+                    if (oneUri) {
+                        ImageTransformBar(
+                            onEditExif = { showEditExifDialog = true },
+                            onRotateLeft = component::rotateLeft,
+                            onFlip = component::flip,
+                            imageFormat = component.imageInfo.imageFormat,
+                            onRotateRight = component::rotateRight,
+                            canRotate = !(preset is Preset.AspectRatio && preset.ratio != 1f)
+                        )
+                    } else {
+                        LaunchedEffect(Unit) {
+                            showEditExifDialog = false
+                            component.updateExif(null)
+                        }
+                        ImageTransformBar(
+                            onRotateLeft = component::rotateLeft,
+                            onFlip = component::flip,
+                            onRotateRight = component::rotateRight,
+                            canRotate = !(preset is Preset.AspectRatio && preset.ratio != 1f)
+                        )
                     }
-                    ImageTransformBar(
-                        onRotateLeft = component::rotateLeft,
-                        onFlip = component::flip,
-                        onRotateRight = component::rotateRight,
-                        canRotate = !(preset is Preset.AspectRatio && preset.ratio != 1f)
-                    )
+                }
+                Spacer(Modifier.size(8.dp))
+                RawDevelopSettingsCard(
+                    uri = component.selectedUri,
+                    onSettingsChanged = component::calculatePreview
+                )
+                AnimatedVisibility(
+                    visible = component.uris?.size != 1,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    Column {
+                        SaveExifWidget(
+                            imageFormat = component.imageInfo.imageFormat,
+                            checked = component.keepExif,
+                            onCheckedChange = component::setKeepExif
+                        )
+                        Spacer(Modifier.size(8.dp))
+                    }
                 }
             }
-            Spacer(Modifier.size(8.dp))
-            RawDevelopSettingsCard(
-                uri = component.selectedUri,
-                onSettingsChanged = component::calculatePreview
-            )
-            PresetSelector(
-                value = component.presetSelected,
-                includeTelegramOption = true,
-                includeAspectRatioOption = true,
-                onValueChange = component::updateProfile,
-                imageInfo = imageInfo,
-                imageExportProfilesHolder = component
-            )
-            Spacer(Modifier.size(8.dp))
-            AnimatedVisibility(
-                visible = component.uris?.size != 1,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                Column {
-                    SaveExifWidget(
-                        imageFormat = component.imageInfo.imageFormat,
-                        checked = component.keepExif,
-                        onCheckedChange = component::setKeepExif
-                    )
-                    Spacer(Modifier.size(8.dp))
-                }
+            Spacer(Modifier.height(12.dp))
+            GlassProcessingSection(title = stringResource(R.string.resize)) {
+                PresetSelector(
+                    value = component.presetSelected,
+                    includeTelegramOption = true,
+                    includeAspectRatioOption = true,
+                    onValueChange = component::updateProfile,
+                    imageInfo = imageInfo,
+                    imageExportProfilesHolder = component
+                )
+                ResizeImageField(
+                    imageInfo = imageInfo,
+                    originalSize = component.originalSize,
+                    onHeightChange = component::updateHeight,
+                    onWidthChange = component::updateWidth,
+                    showWarning = component.showWarning
+                )
             }
-            ResizeImageField(
-                imageInfo = imageInfo,
-                originalSize = component.originalSize,
-                onHeightChange = component::updateHeight,
-                onWidthChange = component::updateWidth,
-                showWarning = component.showWarning
-            )
-            if (imageInfo.imageFormat.canChangeCompressionValue) {
+            Spacer(Modifier.height(12.dp))
+            GlassProcessingSection(title = stringResource(R.string.image_format)) {
+                if (imageInfo.imageFormat.canChangeCompressionValue) {
+                    Spacer(Modifier.height(8.dp))
+                }
+                QualitySelector(
+                    imageFormat = imageInfo.imageFormat,
+                    quality = imageInfo.quality,
+                    onQualityChange = component::setQuality
+                )
                 Spacer(Modifier.height(8.dp))
+                ImageFormatSelector(
+                    value = imageInfo.imageFormat,
+                    onValueChange = component::setImageFormat,
+                    quality = imageInfo.quality,
+                )
             }
-            QualitySelector(
-                imageFormat = imageInfo.imageFormat,
-                quality = imageInfo.quality,
-                onQualityChange = component::setQuality
-            )
-            Spacer(Modifier.height(8.dp))
-            ImageFormatSelector(
-                value = imageInfo.imageFormat,
-                onValueChange = component::setImageFormat,
-                quality = imageInfo.quality,
-            )
-            Spacer(Modifier.height(8.dp))
-            ResizeTypeSelector(
-                enabled = component.bitmap != null,
-                value = imageInfo.resizeType,
-                onValueChange = component::setResizeType
-            )
-            Spacer(Modifier.height(8.dp))
-            ScaleModeSelector(
-                value = imageInfo.imageScaleMode,
-                onValueChange = component::setImageScaleMode
-            )
+            Spacer(Modifier.height(12.dp))
+            GlassProcessingAdvancedSection(title = stringResource(R.string.scaling)) {
+                ResizeTypeSelector(
+                    enabled = component.bitmap != null,
+                    value = imageInfo.resizeType,
+                    onValueChange = component::setResizeType
+                )
+                Spacer(Modifier.height(8.dp))
+                ScaleModeSelector(
+                    value = imageInfo.imageScaleMode,
+                    onValueChange = component::setImageScaleMode
+                )
+            }
         },
         buttons = { actions ->
             var showFolderSelectionDialog by rememberSaveable {
@@ -364,6 +409,7 @@ fun ResizeAndConvertContent(
             }
             BottomButtonsBlock(
                 isNoData = component.uris.isNullOrEmpty(),
+                primaryButtonText = stringResource(R.string.save),
                 onSecondaryButtonClick = pickImage,
                 onPrimaryButtonClick = {
                     saveBitmaps(null)
