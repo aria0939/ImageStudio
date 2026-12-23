@@ -893,7 +893,7 @@ internal sealed interface NavigationChild {
 
     class WeightResize(private val component: WeightResizeComponent) : NavigationChild {
         override fun assistantScreen(source: Screen?) = Screen.Assistant(
-            source = Screen.WeightResize(uris = component.uris),
+            source = Screen.WeightResize(uris = component.uris, readyToUpload = component.readyToUpload),
             parameters = mapOf(
                 "maxBytes" to component.maxBytes.toString(),
                 "imageFormat" to component.imageFormat.title,

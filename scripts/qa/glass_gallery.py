@@ -235,9 +235,40 @@ def pdf_create():
     tap("Create PDF")
     snapshot("07-pdf-create")
 
+def ready_to_upload():
+    launch_home()
+    tap("Ready to upload")
+    capture("11-ready-requirements","Upload requirements")
+    tap("Choose photos")
+    time.sleep(3)
+    raw=read_ui()
+    nodes=list(ET.fromstring(raw).iter("node"))
+    candidates=[]
+    for n in nodes:
+        desc=(n.get("content-desc") or "").lower()
+        res=(n.get("resource-id") or "").lower()
+        text=(n.get("text") or "").lower()
+        if ("photo taken" in desc or "image taken" in desc or "studioqa" in (desc+text)
+            or "thumbnail" in res or "media_item" in res):
+            r=tuple(map(int,re.findall(r"\d+",n.get("bounds",""))))
+            if len(r)==4 and (r[2]-r[0])*(r[3]-r[1])>2500:
+                candidates.append(bounds(n))
+    assert candidates,"Ready-to-upload photo picker did not expose a test image"
+    x,y=candidates[0]
+    adb("shell","input","tap",str(x),str(y))
+    wait_for("Image selected")
+    original=adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
+    tap("Prepare image")
+    capture("12-ready-verified","Meets your requirements")
+    tap("Save verified image")
+    # Android CreateDocument confirmation (fresh test environment).
+    tap("Save",bottom=True)
+    capture("13-ready-saved","Saved and verified")
+    assert original == adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"), "Original source bytes changed"
+
 seed_photos()
 failed=[]
-for name,fn in [("tools",tools),("compress-export",compress_and_export),("editor",editor),("native-batch-rename",batch)]:
+for name,fn in [("ready-to-upload",ready_to_upload),("tools",tools),("compress-export",compress_and_export),("editor",editor),("native-batch-rename",batch)]:
     try:
         fn()
     except Exception as e:

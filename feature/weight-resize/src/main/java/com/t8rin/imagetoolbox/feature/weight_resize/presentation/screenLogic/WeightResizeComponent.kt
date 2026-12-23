@@ -18,6 +18,7 @@
 package com.t8rin.imagetoolbox.feature.weight_resize.presentation.screenLogic
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -38,6 +39,7 @@ import com.t8rin.imagetoolbox.core.domain.image.model.Preset
 import com.t8rin.imagetoolbox.core.domain.model.ColorModel
 import com.t8rin.imagetoolbox.core.domain.saving.FileController
 import com.t8rin.imagetoolbox.core.domain.saving.FilenameCreator
+import com.t8rin.imagetoolbox.core.domain.saving.io.use
 import com.t8rin.imagetoolbox.core.domain.saving.model.ImageSaveTarget
 import com.t8rin.imagetoolbox.core.domain.saving.model.SaveResult
 import com.t8rin.imagetoolbox.core.domain.saving.model.onSuccess
@@ -53,17 +55,22 @@ import com.t8rin.imagetoolbox.core.ui.utils.helper.AppToastHost
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
 import com.t8rin.imagetoolbox.core.ui.utils.state.savable
 import com.t8rin.imagetoolbox.core.ui.utils.state.update
+import com.t8rin.imagetoolbox.feature.weight_resize.domain.ReadyUploadRequirements
 import com.t8rin.imagetoolbox.feature.weight_resize.domain.WeightImageScaler
 import com.t8rin.imagetoolbox.feature.weight_resize.presentation.screenLogic.WeightResizeComponent.HistorySnapshot
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 
 class WeightResizeComponent @AssistedInject internal constructor(
     @Assisted componentContext: ComponentContext,
     @Assisted val initialUris: List<Uri>?,
+    @Assisted val readyToUpload: Boolean,
     @Assisted val onGoBack: () -> Unit,
     @Assisted val onNavigate: (Screen) -> Unit,
     private val fileController: FileController,
@@ -81,7 +88,130 @@ class WeightResizeComponent @AssistedInject internal constructor(
 
     init {
         debounce {
-            initialUris?.let(::setUris)
+            if (readyToUpload) initialUris?.firstOrNull()?.let(::selectReadySource)
+            else initialUris?.let(::setUris)
+        }
+    }
+
+    // Independent guided workflow: preflight actual encoded bytes and save a new document.
+    enum class ReadyStatus { Idle, Working, Validated, NeedsNewFile, Saving, Saved, Failed }
+    data class ReadyOutput(
+        val request: ReadyUploadRequirements,
+        val bytes: ByteArray,
+        val width: Int,
+        val height: Int,
+        val preview: Bitmap?
+    )
+    private val _readySource = mutableStateOf<Uri?>(null)
+    val readySource by _readySource
+    private val _readyOutput = mutableStateOf<ReadyOutput?>(null)
+    val readyOutput by _readyOutput
+    private val _readyStatus = mutableStateOf(ReadyStatus.Idle)
+    val readyStatus by _readyStatus
+    private var readyJob: Job? = null
+
+    fun selectReadySource(uri: Uri) {
+        if (readyStatus in listOf(ReadyStatus.Working, ReadyStatus.NeedsNewFile, ReadyStatus.Saving)) return
+        _readySource.value = uri
+        invalidateReadyOutput()
+    }
+
+    fun invalidateReadyOutput() {
+        if (readyStatus in listOf(ReadyStatus.Working, ReadyStatus.NeedsNewFile, ReadyStatus.Saving)) return
+        _readyOutput.value = null
+        _readyStatus.value = ReadyStatus.Idle
+    }
+
+    fun prepareReadyOutput(request: ReadyUploadRequirements) {
+        val uri = readySource ?: return
+        if (!request.valid || readyStatus in listOf(ReadyStatus.Working, ReadyStatus.NeedsNewFile, ReadyStatus.Saving)) return
+        _readyOutput.value = null
+        _readyStatus.value = ReadyStatus.Working
+        readyJob = componentScope.launch {
+            try {
+                val result = withContext(defaultDispatcher) {
+                    val decoded = checkNotNull(imageGetter.getImage(uri.toString())).image
+                    val (width, height) = request.fit(decoded.width, decoded.height)
+                    val fitted = if (width == decoded.width && height == decoded.height) decoded else
+                        imageScaler.scaleImage(decoded, width, height, imageScaleMode = ImageScaleMode.Default)
+                    ensureActive()
+                    val (bytes, _) = checkNotNull(
+                        imageScaler.scaleByMaxBytes(
+                            image = fitted,
+                            imageFormat = request.format.engine,
+                            imageScaleMode = ImageScaleMode.Default,
+                            maxBytes = request.maxBytes,
+                            saveIfSmaller = true
+                        )
+                    )
+                    ensureActive()
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    check(request.accepts(bounds.outWidth, bounds.outHeight, bytes.size.toLong(), bounds.outMimeType))
+                    val sample = BitmapFactory.Options().apply {
+                        inSampleSize = 1
+                        while (maxOf(bounds.outWidth, bounds.outHeight) / inSampleSize > 1024) inSampleSize *= 2
+                    }
+                    val preview = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, sample)
+                    ReadyOutput(request, bytes, bounds.outWidth, bounds.outHeight, preview)
+                }
+                _readyOutput.value = result
+                _readyStatus.value = ReadyStatus.Validated
+            } catch (cancelled: CancellationException) {
+                _readyOutput.value = null
+                _readyStatus.value = ReadyStatus.Idle
+                throw cancelled
+            } catch (_: Exception) {
+                _readyOutput.value = null
+                _readyStatus.value = ReadyStatus.Failed
+            }
+        }
+    }
+
+    fun cancelReadyProcessing() {
+        if (readyStatus == ReadyStatus.Working) readyJob?.cancel()
+    }
+
+    fun requestReadyDestination(): Boolean {
+        if (readyStatus != ReadyStatus.Validated || readyOutput == null) return false
+        _readyStatus.value = ReadyStatus.NeedsNewFile
+        return true
+    }
+
+    fun cancelReadyDestination() {
+        if (readyStatus == ReadyStatus.NeedsNewFile) _readyStatus.value = ReadyStatus.Validated
+    }
+
+    fun saveReadyDestination(uri: Uri) {
+        val result = readyOutput ?: return
+        val source = readySource ?: return
+        if (readyStatus != ReadyStatus.NeedsNewFile) return
+        // New-document picker only, never intentionally write through the source URI.
+        if (uri == source || uri.normalizeScheme() == source.normalizeScheme()) {
+            _readyStatus.value = ReadyStatus.Failed
+            return
+        }
+        _readyStatus.value = ReadyStatus.Saving
+        readyJob = componentScope.launch {
+            try {
+                val verified = withContext(defaultDispatcher) {
+                    val save = fileController.writeBytes(uri.toString()) { output ->
+                        output.use { it.writeBytes(result.bytes) }
+                    }
+                    if (save !is SaveResult.Success || fileController.getSize(uri.toString()) != result.bytes.size.toLong()) {
+                        false
+                    } else {
+                        fileController.readBytes(uri.toString()).contentEquals(result.bytes)
+                    }
+                }
+                _readyStatus.value = if (verified) ReadyStatus.Saved else ReadyStatus.Failed
+                if (verified) registerSave()
+            } catch (cancelled: CancellationException) {
+                _readyStatus.value = ReadyStatus.Failed
+                throw cancelled
+            } catch (_: Exception) {
+                _readyStatus.value = ReadyStatus.Failed
+            }
         }
     }
 
@@ -614,6 +744,7 @@ class WeightResizeComponent @AssistedInject internal constructor(
         operator fun invoke(
             componentContext: ComponentContext,
             initialUris: List<Uri>?,
+            readyToUpload: Boolean,
             onGoBack: () -> Unit,
             onNavigate: (Screen) -> Unit,
         ): WeightResizeComponent

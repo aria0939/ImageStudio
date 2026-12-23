@@ -481,6 +481,18 @@ private fun StudioHome(
             }
         }
 
+        GlassPanel(Modifier.fillMaxWidth(), radius = GlassNoir.TileRadius,
+            onClick = { onNavigate(Screen.WeightResize(readyToUpload = true)) }) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Outlined.AutoFixHigh, null, tint = colors.primary, modifier = Modifier.size(26.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.studio_ready_title), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.studio_ready_subtitle), color = colors.onSurfaceVariant, fontSize = 12.sp)
+                }
+                Icon(Icons.Rounded.ArrowForwardIos, null, tint = colors.onSurfaceVariant)
+            }
+        }
         StudioToolCard(Screen.PdfTools, onOpen = { onNavigate(Screen.PdfTools) }, listMode = true,
             title = stringResource(R.string.studio_pdf_studio))
 

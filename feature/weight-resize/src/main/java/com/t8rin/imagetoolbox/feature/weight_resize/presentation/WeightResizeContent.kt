@@ -135,6 +135,10 @@ import com.t8rin.imagetoolbox.feature.weight_resize.presentation.screenLogic.Wei
 fun WeightResizeContent(
     component: WeightResizeComponent
 ) {
+    if (component.readyToUpload) {
+        ReadyToUploadContent(component)
+        return
+    }
     AutoContentBasedColors(component.bitmap)
 
     val imagePicker = rememberImagePicker { uris: List<Uri> ->

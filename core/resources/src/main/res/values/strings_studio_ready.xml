@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_ready_title">Ready to upload</string>
+    <string name="studio_ready_subtitle">Fit images to your upload requirements.</string>
+    <string name="studio_ready_explain">Choose one image, set the exact size and format limits, then prepare a verified output.</string>
+    <string name="studio_ready_change_image">Change image</string>
+    <string name="studio_ready_image_selected">Image selected</string>
+    <string name="studio_ready_requirements">Upload requirements</string>
+    <string name="studio_ready_max_width">Max width (px)</string>
+    <string name="studio_ready_max_height">Max height (px)</string>
+    <string name="studio_ready_max_kb">Max size (KB)</string>
+    <string name="studio_ready_safe_note">Your original stays unchanged. Output metadata is not copied. JPEG does not keep transparency.</string>
+    <string name="studio_ready_invalid">Enter dimensions from 1 to 8192 px and size from 1 to 10240 KB.</string>
+    <string name="studio_ready_processing">Preparing and checking actual output…</string>
+    <string name="studio_ready_saving">Writing and checking the new file…</string>
+    <string name="studio_ready_failed">Could not create or verify an output that meets the requirements. Change the limits or try again.</string>
+    <string name="studio_ready_saved">Saved and verified</string>
+    <string name="studio_ready_verified">Meets your requirements</string>
+    <string name="studio_ready_actual">%1$d × %2$d px · %3$s · %4$s</string>
+    <string name="studio_ready_pass_note">Dimensions, file size and format were checked from the actual encoded image.</string>
+    <string name="studio_ready_save">Save verified image</string>
+    <string name="studio_ready_prepare">Prepare image</string>
+    <string name="studio_ready_discard">Discard this prepared image?</string>
+</resources>

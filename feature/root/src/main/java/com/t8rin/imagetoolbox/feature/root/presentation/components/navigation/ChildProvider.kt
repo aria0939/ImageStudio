@@ -860,6 +860,7 @@ internal class ChildProvider @Inject constructor(
             weightResizeComponentFactory(
                 componentContext = componentContext,
                 initialUris = config.uris,
+                readyToUpload = config.readyToUpload,
                 onGoBack = ::navigateBack,
                 onNavigate = ::navigateTo
             )

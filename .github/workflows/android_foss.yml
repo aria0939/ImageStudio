@@ -54,7 +54,16 @@ jobs:
           fi
 
       - name: Build FOSS debug APKs
-        run: bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+        run: bash ./gradlew :app:assembleFossDebug :feature:weight-resize:testFossDebugUnitTest --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+
+      - name: Upload Ready to Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ready-upload-unit-tests
+          path: feature/weight-resize/build/test-results/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Upload ARM64 FOSS debug APK
         uses: actions/upload-artifact@v7

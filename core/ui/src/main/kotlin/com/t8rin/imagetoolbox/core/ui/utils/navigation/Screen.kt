@@ -189,7 +189,8 @@ sealed class Screen(
 
     @Serializable
     data class WeightResize(
-        val uris: List<Uri>? = null
+        val uris: List<Uri>? = null,
+        val readyToUpload: Boolean = false
     ) : Screen(
         id = 2,
         title = R.string.by_bytes_resize,

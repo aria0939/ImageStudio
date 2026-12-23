@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_ready_title">آماده برای آپلود</string>
+    <string name="studio_ready_subtitle">تصویر را با شرایط آپلود هماهنگ کنید.</string>
+    <string name="studio_ready_explain">یک تصویر انتخاب کنید، محدودیت اندازه و فرمت را مشخص کنید، سپس خروجی واقعی و بررسی‌شده بسازید.</string>
+    <string name="studio_ready_change_image">تغییر تصویر</string>
+    <string name="studio_ready_image_selected">تصویر انتخاب شد</string>
+    <string name="studio_ready_requirements">شرایط آپلود</string>
+    <string name="studio_ready_max_width">حداکثر عرض (پیکسل)</string>
+    <string name="studio_ready_max_height">حداکثر ارتفاع (پیکسل)</string>
+    <string name="studio_ready_max_kb">حداکثر حجم (کیلوبایت)</string>
+    <string name="studio_ready_safe_note">تصویر اصلی بدون تغییر می‌ماند. فراداده کپی نمی‌شود. JPG شفافیت را نگه نمی‌دارد.</string>
+    <string name="studio_ready_invalid">ابعاد ۱ تا ۸۱۹۲ پیکسل و حجم ۱ تا ۱۰۲۴۰ کیلوبایت را وارد کنید.</string>
+    <string name="studio_ready_processing">آماده‌سازی و بررسی خروجی واقعی…</string>
+    <string name="studio_ready_saving">نوشتن و بررسی فایل جدید…</string>
+    <string name="studio_ready_failed">ساخت یا بررسی خروجی مطابق شرایط ممکن نشد. محدودیت‌ها را تغییر دهید و دوباره تلاش کنید.</string>
+    <string name="studio_ready_saved">ذخیره و تأیید شد</string>
+    <string name="studio_ready_verified">مطابق شرایط آپلود</string>
+    <string name="studio_ready_actual">%1$d × %2$d پیکسل · %3$s · %4$s</string>
+    <string name="studio_ready_pass_note">ابعاد، حجم و فرمت از خود تصویر خروجی بررسی شدند.</string>
+    <string name="studio_ready_save">ذخیره تصویر تأییدشده</string>
+    <string name="studio_ready_prepare">آماده‌سازی تصویر</string>
+    <string name="studio_ready_discard">تصویر آماده‌شده حذف شود؟</string>
+</resources>
