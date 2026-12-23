@@ -94,3 +94,7 @@ The branch baseline is `af56900800`, on upstream parent `b0bca90113` (4.3.0-rc09
 - Library uses actual favorite tools, native recent tools (respects history preference), native workflow-entry shortcuts and real save statistics. Settings keeps every category, search, toggle and callback. First launch offers three skippable steps and real System/Dark/Light theme selection applied via the existing settings manager, retaining native FOSS update options. Usage statistics, save destination and Batch Rename adopt Glass Noir; native operations and confirmations unchanged.
 - True global ordered batch workflow/preset persistence, new Ready-to-Upload validation and a new export review engine are not present in the existing native routes; they are not simulated or claimed complete. This batch stays within the approved UI redesign scope.
 - VersionCode 292, compile/emulator smoke and signed update verification pending. No new signing key, package ID or engine changes.
+
+## Build 12 compile repair
+
+- B11 compile failed only on two onboarding toggle callback signatures. Restored the original lambda adapters for PreferenceRowSwitch; existing toggle behavior unchanged. VersionCode 293; cumulative compile and smoke pending.

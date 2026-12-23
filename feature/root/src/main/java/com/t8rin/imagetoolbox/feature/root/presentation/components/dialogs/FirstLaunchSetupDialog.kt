@@ -172,7 +172,7 @@ internal fun FirstLaunchSetupDialog(
                             title = stringResource(R.string.check_updates),
                             subtitle = stringResource(R.string.check_updates_sub),
                             checked = settingsState.showUpdateDialogOnStartup,
-                            onClick = toggleShowUpdateDialog,
+                            onClick = { toggleShowUpdateDialog() },
                             startIcon = Icons.Rounded.ReleaseAlert
                         )
                         if (!appContext.isInstalledFromPlayStore()) {
@@ -182,7 +182,7 @@ internal fun FirstLaunchSetupDialog(
                                 title = stringResource(R.string.allow_betas),
                                 subtitle = stringResource(R.string.allow_betas_sub),
                                 checked = settingsState.allowBetas,
-                                onClick = toggleAllowBetas,
+                                onClick = { toggleAllowBetas() },
                                 startIcon = Icons.Rounded.Beta
                             )
                         }
