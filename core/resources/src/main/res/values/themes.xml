@@ -22,8 +22,8 @@
     </style>
 
     <style name="Theme.ImageToolbox.Launcher" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_logo_animated</item>
+        <item name="windowSplashScreenBackground">@color/studio_launcher_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/studio_brand_mark</item>
         <item name="postSplashScreenTheme">@style/Theme.ImageToolbox</item>
     </style>
 

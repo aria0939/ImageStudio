@@ -21,8 +21,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -47,21 +48,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -169,7 +164,7 @@ internal fun GlassStudio(
                     page = page,
                     onHome = { page = StudioPage.Home },
                     onTools = {
-                        if (page != StudioPage.Tools) openTools(search = settings.screensSearchEnabled)
+                        if (page != StudioPage.Tools) openTools(search = false)
                         else if (settings.screensSearchEnabled) focusSearch = true
                     },
                     onFavorites = {
@@ -423,7 +418,7 @@ private fun StudioHome(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PhotoArt(Modifier.size(44.dp), stacked = false)
+            PhotoArt(Modifier.size(48.dp), stacked = false)
             Column(Modifier.weight(1f)) {
                 val brand = stringResource(R.string.studio_brand)
                 val title = if (configuredTitle == stringResource(R.string.app_name) || configuredTitle.isBlank()) {
@@ -436,14 +431,14 @@ private fun StudioHome(
                     }
                 } else AnnotatedString(configuredTitle)
                 Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                Text(stringResource(R.string.studio_tagline), color = colors.onSurfaceVariant)
+                Text(stringResource(R.string.studio_tagline), fontSize = 13.sp, color = colors.onSurfaceVariant)
             }
             GlassIconButton(Icons.Outlined.Settings, stringResource(R.string.settings), onSettings)
         }
 
         GlassPanel(Modifier.fillMaxWidth(), onClick = { onTools(settings.screensSearchEnabled) }) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 15.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -453,19 +448,19 @@ private fun StudioHome(
                     Modifier.weight(1f), color = colors.onSurfaceVariant
                 )
                 if (settings.screensSearchEnabled && fontScale < 1.4f) {
-                    Text(stringResource(R.string.studio_all_tools), color = colors.onSurfaceVariant, fontSize = 12.sp)
+                    Text(stringResource(R.string.studio_all_tools), modifier = Modifier.border(1.dp, colors.outline, RoundedCornerShape(8.dp)).padding(horizontal = 7.dp, vertical = 4.dp), color = colors.onSurfaceVariant, fontSize = 11.sp)
                 }
             }
         }
 
         GlassPanel(Modifier.fillMaxWidth(), radius = GlassNoir.HeroRadius, surface = GlassSurface.Hero) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 166.dp).padding(15.dp),
+                Modifier.fillMaxWidth().heightIn(min = 176.dp).padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.studio_start_image), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(stringResource(R.string.studio_choose_description), color = colors.onSurfaceVariant)
+                    Text(stringResource(R.string.studio_start_image), fontSize = 22.sp, lineHeight = 25.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(R.string.studio_choose_description), color = colors.onSurfaceVariant, fontSize = 13.sp, lineHeight = 19.sp)
                     Row(
                             Modifier.heightIn(min = GlassNoir.Touch)
                                 .clip(RoundedCornerShape(GlassNoir.ActionRadius))
@@ -476,11 +471,11 @@ private fun StudioHome(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(Icons.Outlined.PhotoPrints, null, tint = Color.White, modifier = Modifier.size(20.dp))
-                            Text(stringResource(R.string.studio_choose_photos), color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.studio_choose_photos), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                 }
                 if (fontScale <= 1.3f) {
-                    PhotoArt(Modifier.weight(0.55f, fill = false).widthIn(max = 124.dp)
+                    PhotoArt(Modifier.weight(0.62f, fill = false).widthIn(max = 132.dp)
                         .fillMaxWidth().aspectRatio(150f / 140), stacked = true)
                 }
             }
@@ -491,23 +486,23 @@ private fun StudioHome(
 
         StudioSection(R.string.studio_quick_tools, R.string.studio_view_all) { onTools(false) }
         BoxWithConstraints {
-            val columns = if (maxWidth < 310.dp || fontScale >= 1.4f) 2 else 3
+            val columns = if (maxWidth < 270.dp || fontScale >= 1.4f) 2 else 3
             Column(verticalArrangement = Arrangement.spacedBy(GlassNoir.Gap)) {
                 quickTools.chunked(columns).forEach { group ->
                     Row(horizontalArrangement = Arrangement.spacedBy(GlassNoir.Gap)) {
                         group.forEach { (screen, title) ->
                             GlassPanel(Modifier.weight(1f), radius = GlassNoir.TileRadius, onClick = { onNavigate(screen) }) {
                                 Column(
-                                    Modifier.fillMaxWidth().studioCardHeight(112).padding(horizontal = 6.dp, vertical = 8.dp),
+                                    Modifier.fillMaxWidth().studioCardHeight(102).padding(horizontal = 4.dp, vertical = 8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
                                 ) {
-                                    ToolIcon(screen)
+                                    ToolIcon(screen, size = 29.dp)
                                     Text(stringResource(title), textAlign = TextAlign.Center, fontSize = 13.sp,
                                         lineHeight = 16.sp, fontWeight = FontWeight.Bold,
                                         maxLines = studioLines(2), overflow = TextOverflow.Ellipsis)
-                                    Text(stringResource(screen.studioSummary()), textAlign = TextAlign.Center, fontSize = 11.sp,
-                                        lineHeight = 14.sp, color = colors.onSurfaceVariant,
+                                    Text(stringResource(screen.studioSummary()), textAlign = TextAlign.Center, fontSize = 10.sp,
+                                        lineHeight = 13.sp, color = colors.onSurfaceVariant,
                                         maxLines = studioLines(2), overflow = TextOverflow.Ellipsis)
                                 }
                             }
@@ -765,12 +760,12 @@ private fun FavoriteButton(title: String, favorite: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun ToolIcon(screen: Screen) {
+private fun ToolIcon(screen: Screen, size: androidx.compose.ui.unit.Dp = 24.dp) {
     val pdf = screen == Screen.PdfTools || Screen.PdfTools.options.any { it.id == screen.id }
     Icon(
         screen.icon ?: Icons.Outlined.ServiceToolbox,
         contentDescription = null,
-        modifier = Modifier.size(24.dp),
+        modifier = Modifier.size(size),
         tint = if (pdf) GlassNoir.pdfAccent else MaterialTheme.colorScheme.primary
     )
 }
@@ -793,11 +788,11 @@ private fun StudioNavigation(
     onFavorites: () -> Unit,
     onSettings: () -> Unit
 ) {
-    val content: @Composable () -> Unit = {
-        StudioNavItem(Icons.Outlined.Home, R.string.studio_home, page == StudioPage.Home, rail, onHome)
-        StudioNavItem(Icons.Outlined.ServiceToolbox, R.string.tools, page == StudioPage.Tools, rail, onTools)
-        StudioNavItem(Icons.Outlined.Favorite, R.string.gallery_favorites, page == StudioPage.Favorites, rail, onFavorites)
-        StudioNavItem(Icons.Outlined.Settings, R.string.settings, null, rail, onSettings)
+    val content: @Composable (Modifier) -> Unit = { itemModifier ->
+        StudioNavItem(Icons.Outlined.Home, R.string.studio_home, page == StudioPage.Home, rail, onHome, itemModifier)
+        StudioNavItem(Icons.Outlined.ServiceToolbox, R.string.tools, page == StudioPage.Tools, rail, onTools, itemModifier)
+        StudioNavItem(Icons.Outlined.Favorite, R.string.gallery_favorites, page == StudioPage.Favorites, rail, onFavorites, itemModifier)
+        StudioNavItem(Icons.Outlined.Settings, R.string.settings, null, rail, onSettings, itemModifier)
     }
 
     GlassPanel(
@@ -806,24 +801,28 @@ private fun StudioNavigation(
         surface = GlassSurface.Navigation
     ) {
         if (rail) {
-            Column(Modifier.padding(5.dp).selectableGroup(), content = { content() })
+            Column(Modifier.padding(5.dp).selectableGroup(), content = { content(Modifier) })
+        } else if (LocalDensity.current.fontScale <= 1.25f) {
+            Row(Modifier.fillMaxWidth().padding(5.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                content(Modifier.weight(1f))
+            }
         } else {
             // Flow allows labels and targets to stay readable at large font scales.
             FlowRow(
                 Modifier.fillMaxWidth().padding(5.dp).selectableGroup(),
                 horizontalArrangement = Arrangement.SpaceEvenly
-            ) { content() }
+            ) { content(Modifier) }
         }
     }
 }
 
 @Composable
-private fun StudioNavItem(icon: ImageVector, label: Int, selected: Boolean?, rail: Boolean, onClick: () -> Unit) {
+private fun StudioNavItem(icon: ImageVector, label: Int, selected: Boolean?, rail: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val active = selected == true
     val color = if (active) Color.White else colors.onSurfaceVariant
     Column(
-        Modifier.widthIn(min = if (rail) 68.dp else GlassNoir.Touch)
+        modifier.widthIn(min = if (rail) 68.dp else GlassNoir.Touch)
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(GlassNoir.TileRadius))
             .then(if (active) Modifier.background(GlassNoir.Action) else Modifier)
@@ -840,48 +839,13 @@ private fun StudioNavItem(icon: ImageVector, label: Int, selected: Boolean?, rai
     }
 }
 
-// Native rendition of the supplied Glass Noir hero artwork.
+// Exact artwork from the approved Glass Noir reference, rasterized at 4x.
 @Composable
 private fun PhotoArt(modifier: Modifier, stacked: Boolean) {
-    Canvas(modifier) {
-        val unit = minOf(size.width / 150f, size.height / 140f)
-        scale(unit, unit, pivot = center) {
-            val origin = center - Offset(75f, 70f)
-            if (stacked) {
-                rotate(16f, origin + Offset(89f, 61f)) {
-                    drawRoundRect(
-                        Brush.linearGradient(listOf(Color(0xFF459CFA), Color(0xFF16345D)), origin + Offset(43f, 14f), origin + Offset(134f, 108f)),
-                        origin + Offset(43f, 14f), Size(91f, 94f), CornerRadius(18f)
-                    )
-                }
-                rotate(5f, origin + Offset(77f, 71f)) {
-                    drawRoundRect(Color(0xFF2865AB), origin + Offset(31f, 24f), Size(91f, 94f), CornerRadius(18f))
-                    drawRoundRect(Color(0xFF81BCFF), origin + Offset(31f, 24f), Size(91f, 94f), CornerRadius(18f), style = Stroke(1.2f))
-                }
-            }
-            val front = if (stacked) origin else origin + Offset(10f, -10f)
-            rotate(-10f, front + Offset(68f, 79f)) {
-                drawRoundRect(
-                    Brush.linearGradient(listOf(Color(0xFFA4DEFF), Color(0xFF328BE6), Color(0xFF174276)),
-                        front + Offset(15f, 33f), front + Offset(115f, 127f)),
-                    front + Offset(15f, 33f), Size(100f, 94f), CornerRadius(20f)
-                )
-                drawRoundRect(Color(0xFFC6EDFF), front + Offset(15f, 33f), Size(100f, 94f),
-                    CornerRadius(20f), style = Stroke(1.3f))
-                drawCircle(Color(0xFFD5F1FF), 10f, front + Offset(89f, 56f))
-                val mountains = Path().apply {
-                    moveTo(front.x + 23, front.y + 108)
-                    lineTo(front.x + 49, front.y + 73)
-                    lineTo(front.x + 71, front.y + 97)
-                    lineTo(front.x + 84, front.y + 83)
-                    lineTo(front.x + 107, front.y + 108)
-                    lineTo(front.x + 107, front.y + 118)
-                    lineTo(front.x + 23, front.y + 118)
-                    close()
-                }
-                drawPath(mountains, Brush.verticalGradient(listOf(Color(0xFFE4F7FF), Color(0xFF5FB8FF)),
-                    front.y + 73, front.y + 118))
-            }
-        }
-    }
+    Image(
+        painter = painterResource(if (stacked) R.drawable.studio_hero_art else R.drawable.studio_brand_mark),
+        contentDescription = null,
+        modifier = modifier,
+        contentScale = ContentScale.Fit
+    )
 }

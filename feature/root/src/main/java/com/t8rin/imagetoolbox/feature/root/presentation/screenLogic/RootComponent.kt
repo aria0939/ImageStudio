@@ -200,9 +200,8 @@ class RootComponent @AssistedInject internal constructor(
         settingsManager
             .settingsState
             .onEach { state ->
-                _showTelegramGroupDialog.update {
-                    state.appOpenCount % 6 == 0 && state.appOpenCount != 0 && !state.isTelegramGroupOpened
-                }
+                // Upstream community remains accessible in credits; no unsolicited promotion.
+                _showTelegramGroupDialog.update { false }
                 _settingsState.value = state
             }
             .launchIn(componentScope)

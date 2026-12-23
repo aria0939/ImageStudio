@@ -184,6 +184,7 @@ def find_action(label):
 
 def tools():
     launch_home()
+    capture("01-home-reference-size","Start with an image")
     tap("Tools",bottom=True)
     capture("02-all-tools","All tools")
     assert not find(read_ui(),"Start with an image"), "Tools route did not open"
@@ -236,7 +237,7 @@ def pdf_create():
 
 seed_photos()
 failed=[]
-for name,fn in [("compress-export",compress_and_export),("editor",editor),("native-batch-rename",batch)]:
+for name,fn in [("tools",tools),("compress-export",compress_and_export),("editor",editor),("native-batch-rename",batch)]:
     try:
         fn()
     except Exception as e:

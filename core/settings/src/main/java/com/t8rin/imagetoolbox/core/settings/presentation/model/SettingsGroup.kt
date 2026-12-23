@@ -64,13 +64,13 @@ sealed class SettingsGroup(
     data object ContactMe : SettingsGroup(
         id = 0,
         icon = Icons.Rounded.MobileCast,
-        titleId = R.string.contact_me,
+        titleId = R.string.studio_upstream_credits,
         settingsList = listOf(
             Setting.Author,
             Setting.SendLogs,
             Setting.Donate
         ),
-        initialState = true
+        initialState = false
     )
 
     data object PrimaryCustomization : SettingsGroup(
@@ -499,7 +499,6 @@ sealed class SettingsGroup(
         }
 
         private fun createCompactEntries(showShadows: Boolean) = listOfNotNull(
-            ContactMe,
             Merged(
                 28,
                 R.string.appearance,
@@ -562,12 +561,12 @@ sealed class SettingsGroup(
                 Firebase.takeIf { !Flavor.isFoss() },
                 Updates
             ),
-            AboutApp
+            AboutApp,
+            ContactMe
         )
 
         val entries: List<SettingsGroup> by lazy {
             listOfNotNull(
-                ContactMe,
                 PrimaryCustomization,
                 SecondaryCustomization,
                 NightMode,
@@ -594,7 +593,8 @@ sealed class SettingsGroup(
                 BackupRestore,
                 Firebase.takeIf { !Flavor.isFoss() },
                 Updates,
-                AboutApp
+                AboutApp,
+                ContactMe
             )
         }
     }
