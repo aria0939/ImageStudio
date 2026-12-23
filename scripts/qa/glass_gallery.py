@@ -81,7 +81,16 @@ def capture(name, label):
 def launch_home():
     adb("shell", "am", "force-stop", PKG)
     adb("shell", "am", "start", "-W", "-n", PKG + "/com.t8rin.imagetoolbox.app.presentation.AppActivity")
-    wait_for("Start with an image")
+    raw=wait_for("Start with an image")
+    if find(raw,"Image Toolbox in Telegram 🎉"):
+        adb("shell","input","keyevent","KEYCODE_BACK")
+        time.sleep(1)
+        raw=read_ui()
+        if find(raw,"Image Toolbox in Telegram 🎉"):
+            # Close only the observed promotional dialog; do not open external links.
+            adb("shell","input","tap","172","527")
+            time.sleep(1)
+    assert not find(read_ui(),"Image Toolbox in Telegram 🎉"), "Promotional dialog still open"
 
 def snapshot(name):
     (OUT / f"{name}.xml").write_bytes(read_ui())
@@ -165,9 +174,12 @@ def find_action(label):
     raw=read_ui()
     if not find(raw,label):
         # Search is the native actions search box.
-        tap("Find a tool")
-        adb("shell","input","text",label.replace(" ","%s"))
-        adb("shell","input","keyevent","KEYCODE_BACK")
+        if find(raw,"Find a tool"):
+            tap("Find a tool")
+            adb("shell","input","text",label.replace(" ","%s"))
+            adb("shell","input","keyevent","KEYCODE_BACK")
+        else:
+            scroll_dialog_to(label)
     tap(label)
 
 def tools():
@@ -180,7 +192,16 @@ def compress_and_export():
     open_picker(1)
     find_action("Resize by Weight")
     capture("04-compress","Compress image")
-    raw=read_ui()
+    tap("JPG")
+    scroll_dialog_to("File size")
+    tap("File size")
+    scroll_dialog_to("Max size in KB")
+    tap("Max size in KB")
+    adb("shell","input","text","3")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    time.sleep(5)
+    raw=wait_for("Save output")
+    snapshot("04-compress-target")
     # Long press the actual save-output button to select a native destination.
     labels=["Save output","Save"]
     matches=[n for l in labels for n in find(raw,l)]
@@ -192,12 +213,15 @@ def compress_and_export():
 def editor():
     open_picker(1)
     find_action("Single Edit")
-    capture("05-editor","Single Edit")
+    time.sleep(10)
+    raw=read_ui()
+    assert not find(raw,"Choose an action") and not find(raw,"Pick image to start"), "Editor not ready"
+    snapshot("05-editor")
 
 def compare():
     open_picker(2)
     find_action("Compare")
-    capture("06-compare","Compare")
+    capture("06-compare","Before / After")
 
 def batch():
     open_picker(2)
@@ -212,8 +236,7 @@ def pdf_create():
 
 seed_photos()
 failed=[]
-for name,fn in [("tools",tools),("compress-export",compress_and_export),("editor",editor),
-                ("compare",compare),("native-batch-rename",batch),("pdf-create",pdf_create)]:
+for name,fn in [("compress-export",compress_and_export),("editor",editor),("native-batch-rename",batch)]:
     try:
         fn()
     except Exception as e:

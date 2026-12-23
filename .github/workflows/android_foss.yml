@@ -146,3 +146,25 @@ jobs:
             ${{ runner.temp }}/imagestudio-visual-qa/
           if-no-files-found: warn
           retention-days: 7
+
+  original-reference-render:
+    if: github.ref == 'refs/heads/redesign/glass-noir'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - name: Render unchanged original design
+        run: |
+          set -euo pipefail
+          unzip -q ImageStudio_Codex_GLM_Handoff.zip -d "$RUNNER_TEMP/reference"
+          driver="$(command -v chromedriver || true)"
+          if [ -z "$driver" ]; then driver="$CHROMEWEBDRIVER/chromedriver"; fi
+          "$driver" --port=9515 > "$RUNNER_TEMP/chromedriver.log" 2>&1 &
+          trap 'kill $! || true' EXIT
+          python3 scripts/qa/render_reference.py "$RUNNER_TEMP/reference/ImageStudio_Handoff/design/prototype.html" "$RUNNER_TEMP/reference-all-tools.png"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: original-reference-all-tools
+          path: ${{ runner.temp }}/reference-all-tools.png
+          if-no-files-found: error
+          retention-days: 7
