@@ -1,3 +1,10 @@
+## DS-001 save-state repair (2026-12-23)
+
+- User confirmed installed FOSS run #6 (`9e695c9b72ffd20528fb0999f6730bc737e31a01`): JPG saves, non-JPG formats remain in the save loading dialog. This reproduces after removal of background target encoding.
+- Protected the existing save flow with request-aware finally cleanup and per-file save exception reporting; cancel invalidates the old request. No encoder, weight sizing algorithm, format selector, or save target behavior is replaced.
+- Source investigation: the original WeightImageScaler uses up to 85 quality attempts and repeated 7% dimension reductions; some formats coerce requested quality to the same value or expose effort instead of quality. Heavy encoding remains a candidate cause, not a confirmed on-device diagnosis. A narrow algorithm optimization requires explicit agreement; do not claim this state cleanup resolves slow encodes.
+- Static diff checks passed; compile and on-device testing outstanding. Verify save completion, errors/cancel, JPEG/PNG/WebP, same source and target, and actual saved files.
+
 ## DS-001 UI-only correction (2026-12-23)
 
 - Starting head: `863863df13a884ca93ba159c514903eaf136ace0`. Restored `WeightResizeComponent.kt` byte-for-byte from pre-redesign checkpoint `977b70843659812b8a4138f194020a376b7ef530`. No engine changes.

@@ -59,3 +59,10 @@ The branch baseline is `af56900800`, on upstream parent `b0bca90113` (4.3.0-rc09
 - Retained Glass Noir preview, thumbnails, format and target controls, save/share/edit/copy and undo/redo; removed the added background target compression and output-preview tab. The displayed target is explicitly not a measured saved size. Advanced options remain available under an expandable section.
 - Static checks: component byte equality, resource XML parsing and referenced string names, callback review, and git diff --check passed. Android compile and on-device behavior NOT verified: JDK 21 exists but Android SDK is not installed here.
 - Next: dispatch FOSS ARM64 debug build on this revision and test JPEG at 500 KB, PNG, percent, switching images, save/share/copy, undo/redo, and dark/light. Check actual saved size and file opens. Do not start the next redesigned screen until this smoke test passes.
+
+## DS-001 save-state repair (2026-12-23)
+
+- User confirmed installed FOSS run #6 (`9e695c9b72ffd20528fb0999f6730bc737e31a01`): JPG saves, non-JPG formats remain in the save loading dialog. This reproduces after removal of background target encoding.
+- Protected the existing save flow with request-aware finally cleanup and per-file save exception reporting; cancel invalidates the old request. No encoder, weight sizing algorithm, format selector, or save target behavior is replaced.
+- Source investigation: the original WeightImageScaler uses up to 85 quality attempts and repeated 7% dimension reductions; some formats coerce requested quality to the same value or expose effort instead of quality. Heavy encoding remains a candidate cause, not a confirmed on-device diagnosis. A narrow algorithm optimization requires explicit agreement; do not claim this state cleanup resolves slow encodes.
+- Static diff checks passed; compile and on-device testing outstanding. Verify save completion, errors/cancel, JPEG/PNG/WebP, same source and target, and actual saved files.

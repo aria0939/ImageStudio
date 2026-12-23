@@ -211,73 +211,81 @@ class WeightResizeComponent @AssistedInject internal constructor(
         _isSaving.update { false }
     }
 
+    private var saveRequestId = 0L
+
     fun saveBitmaps(
         oneTimeSaveLocationUri: String?
     ) {
         finalizePendingHistoryTransaction()
+        val requestId = ++saveRequestId
         savingJob = trackProgress {
             _isSaving.value = true
-            val results = mutableListOf<SaveResult>()
-            _done.value = 0
-            uris?.forEach { uri ->
-                runSuspendCatching {
-                    checkNotNull(imageGetter.getImage(uri.toString()))
-                }.onFailure {
-                    results.add(
-                        SaveResult.Error.Exception(it)
-                    )
-                }.onSuccess { [bitmap] ->
+            try {
+                val results = mutableListOf<SaveResult>()
+                _done.value = 0
+                uris?.forEach { uri ->
                     runSuspendCatching {
-                        if (handMode) {
-                            imageScaler.scaleByMaxBytes(
-                                image = bitmap,
-                                maxBytes = maxBytes,
-                                imageFormat = imageFormat,
-                                imageScaleMode = imageScaleMode,
-                                saveIfSmaller = saveIfSmaller
-                            )
-                        } else {
-                            imageScaler.scaleByMaxBytes(
-                                image = bitmap,
-                                maxBytes = (fileController.getSize(uri.toString()) ?: 0)
-                                    .times(presetSelected / 100f)
-                                    .toLong(),
-                                imageFormat = imageFormat,
-                                imageScaleMode = imageScaleMode,
-                                saveIfSmaller = saveIfSmaller
-                            )
-                        }
+                        checkNotNull(imageGetter.getImage(uri.toString()))
                     }.onFailure {
-                        results.add(SaveResult.Error.Exception(it))
-                    }.onSuccess {
-                        if (it == null && !saveIfSmaller) {
-                            results.add(SaveResult.Skipped(uri.toString()))
-                        }
-                    }.getOrNull()?.let { [data, imageInfo] ->
-
                         results.add(
-                            fileController.save(
-                                ImageSaveTarget(
-                                    imageInfo = imageInfo,
-                                    originalUri = uri.toString(),
-                                    sequenceNumber = _done.value + 1,
-                                    data = data
-                                ),
-                                keepOriginalMetadata = keepExif,
-                                oneTimeSaveLocationUri = oneTimeSaveLocationUri
-                            )
+                            SaveResult.Error.Exception(it)
                         )
-                    }
-                }
+                    }.onSuccess { [bitmap] ->
+                        runSuspendCatching {
+                            if (handMode) {
+                                imageScaler.scaleByMaxBytes(
+                                    image = bitmap,
+                                    maxBytes = maxBytes,
+                                    imageFormat = imageFormat,
+                                    imageScaleMode = imageScaleMode,
+                                    saveIfSmaller = saveIfSmaller
+                                )
+                            } else {
+                                imageScaler.scaleByMaxBytes(
+                                    image = bitmap,
+                                    maxBytes = (fileController.getSize(uri.toString()) ?: 0)
+                                        .times(presetSelected / 100f)
+                                        .toLong(),
+                                    imageFormat = imageFormat,
+                                    imageScaleMode = imageScaleMode,
+                                    saveIfSmaller = saveIfSmaller
+                                )
+                            }
+                        }.onFailure {
+                            results.add(SaveResult.Error.Exception(it))
+                        }.onSuccess {
+                            if (it == null && !saveIfSmaller) {
+                                results.add(SaveResult.Skipped(uri.toString()))
+                            }
+                        }.getOrNull()?.let { [data, imageInfo] ->
 
-                _done.value += 1
-                updateProgress(
-                    done = done,
-                    total = uris.orEmpty().size
-                )
+                            results.add(
+                                runSuspendCatching {
+                                    fileController.save(
+                                        ImageSaveTarget(
+                                            imageInfo = imageInfo,
+                                            originalUri = uri.toString(),
+                                            sequenceNumber = _done.value + 1,
+                                            data = data
+                                        ),
+                                        keepOriginalMetadata = keepExif,
+                                        oneTimeSaveLocationUri = oneTimeSaveLocationUri
+                                    )
+                                }.getOrElse { SaveResult.Error.Exception(it) }
+                            )
+                        }
+                    }
+
+                    _done.value += 1
+                    updateProgress(
+                        done = done,
+                        total = uris.orEmpty().size
+                    )
+                }
+                parseSaveResults(results.onSuccess(::registerSave))
+            } finally {
+                if (requestId == saveRequestId) _isSaving.value = false
             }
-            parseSaveResults(results.onSuccess(::registerSave))
-            _isSaving.value = false
         }
     }
 
@@ -410,6 +418,7 @@ class WeightResizeComponent @AssistedInject internal constructor(
     }
 
     fun cancelSaving() {
+        saveRequestId++
         savingJob?.cancel()
         savingJob = null
         _isSaving.value = false

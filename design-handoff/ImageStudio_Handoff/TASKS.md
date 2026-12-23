@@ -10,7 +10,9 @@
 - [x] DS-001-FIX: repaired the four CI compile errors (`No applicable candidate` on three `Modifier.background` calls, and `.value` on a `ReadWriteDelegate<Boolean>`). See PROGRESS.md.
 - [x] DS-001 compile validation: CI run `51119683184` built the ARM64 FOSS debug APK at `9ace43f8c8`, artifact `image-studio-foss-arm64-v8a-debug`.
 - [x] DS-001 UI-only correction: restored pre-redesign component, removed extra background target compression, preserved Glass Noir UI and original options. Static checks passed.
-- [ ] DS-001 UI-only correction: compile ARM64 FOSS debug on this revision.
+- [x] DS-001 UI-only correction: run #6 compiled successfully; user confirms JPG works, non-JPG saves stick on loading.
+- [x] DS-001 save-state cleanup implemented; compile/device tests pending.
+- [ ] DS-001 non-JPG slow compression: investigate bounded optimization after scope agreement.
 - [ ] DS-001 device smoke: check the Compress screen with the FOSS debug APK (selection, target modes, original preview, actual saved file size, save/share/copy/edit, insets, large text, RTL, light/dark/system).
 - [ ] P1 remainder. Processing/editor/compare: preserve all existing options and native logic; shared controls; build and tests.
 - [ ] P1.2 PDF Studio catalogue and all native routes; settings, library and onboarding visuals; preserve original controls and state. Compile and tests.
