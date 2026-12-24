@@ -1,0 +1,96 @@
+name: Image Studio route entry audit
+on:
+  push:
+    branches:
+      - redesign/glass-noir-audit
+    paths:
+      - 'scripts/qa/audit_catalogue.py'
+      - 'scripts/qa/build_route_manifest.py'
+      - '.github/workflows/route_entry_audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit-build:
+    if: github.ref == 'refs/heads/redesign/glass-noir-audit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build once for all audit devices
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0'
+          if ! command -v 7zz >/dev/null && ! command -v 7z >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y 7zip
+          fi
+          bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+          mkdir -p "$RUNNER_TEMP/route-audit-build"
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          cp "$apk" "$RUNNER_TEMP/route-audit-build/audit.apk"
+          python3 scripts/qa/build_route_manifest.py . "$RUNNER_TEMP/route-audit-build/manifest.json"
+          git rev-parse HEAD > "$RUNNER_TEMP/route-audit-build/commit.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: route-audit-build
+          path: ${{ runner.temp }}/route-audit-build
+          if-no-files-found: error
+          retention-days: 7
+
+  route-shard:
+    if: github.ref == 'refs/heads/redesign/glass-noir-audit'
+    needs: audit-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: android-actions/setup-android@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: route-audit-build
+          path: ${{ runner.temp }}/route-audit-build
+      - name: Launch independent isolated audit device
+        run: |
+          set -euo pipefail
+          sdkmanager 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force --name studio-audit --package 'system-images;android-35;google_apis;x86_64'
+          qa="$RUNNER_TEMP/route-audit"
+          mkdir -p "$qa/onboarding" "$qa/routes"
+          "$ANDROID_HOME/emulator/emulator" -avd studio-audit -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$qa/emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install -r -g "$RUNNER_TEMP/route-audit-build/audit.apk"
+          pkg=ru.tech.imageresizershrinker.debug
+          adb shell am start -W -n "$pkg/com.t8rin.imagetoolbox.app.presentation.AppActivity"
+          sleep 12
+          python3 scripts/qa/glass_ui_smoke.py "$qa/onboarding"
+          adb shell wm size 393x873
+          adb shell wm density 160
+          python3 scripts/qa/audit_catalogue.py "$RUNNER_TEMP/route-audit-build/manifest.json" "$qa/routes" --shard ${{ matrix.shard }} --shards 6
+          adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors.txt" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: route-audit-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/route-audit
+          if-no-files-found: warn
+          retention-days: 7
