@@ -141,3 +141,6 @@ The branch baseline is `af56900800`, on upstream parent `b0bca90113` (4.3.0-rc09
 
 ## B21 — document-first PDF workspace
 - Remove the inherited adaptive root chrome. Independent Workspace and PDF tools tabs: direct create/open/pick native actions, task-focused category overview with live counts, then separate searchable categorized tool catalog. All existing PDF route options and file-first selection sheet are retained, no fake document functions. Back from catalog returns to workspace. Home unchanged. Add real PDF workspace/catalog/create-route screenshot QA. VersionCode 301; CI pending.
+
+## B22 — resize and conversion workbench
+- Three native processing routes (Resize & Convert, Resize by Limits, Format Conversion) now use an independent shared fixed canvas/scrolling inspector workspace, compact focus preview mode, wide two-pane layout, fixed save/repick controls and explicit alternate source/output options. Preserve all real component operations, original/output tabs, metadata, RAW, undo/redo, batch selection, native save and other dialogs. Home unchanged. VersionCode 302.

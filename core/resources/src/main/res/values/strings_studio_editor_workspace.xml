@@ -12,4 +12,6 @@
     <string name="studio_editor_save_options">Save options</string>
     <string name="studio_editor_native_save_notice">Image format and quality apply to the next export. The final file size is determined by the native encoder.</string>
     <string name="studio_editor_creative_tab">Creative</string>
+    <string name="studio_processing_adjust">Adjust &amp; export</string>
+    <string name="studio_processing_canvas">Focus preview</string>
 </resources>

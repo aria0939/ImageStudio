@@ -1,0 +1,157 @@
+package com.t8rin.imagetoolbox.core.ui.theme
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.resources.Icons
+import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
+import com.t8rin.imagetoolbox.core.ui.widget.modifier.clearFocusOnTap
+
+/**
+ * Native two-pane processing workbench: the image canvas is independent from the
+ * scrollable controls, and the output actions remain accessible in either mode.
+ */
+@Composable
+fun StudioProcessingWorkspace(
+    workspaceTitle: String,
+    title: @Composable () -> Unit,
+    onGoBack: () -> Unit,
+    shouldDisableBackHandler: Boolean,
+    actions: @Composable RowScope.() -> Unit,
+    topAppBarPersistentActions: @Composable RowScope.() -> Unit,
+    imagePreview: @Composable () -> Unit,
+    controls: @Composable ColumnScope.() -> Unit,
+    buttons: @Composable (actions: @Composable RowScope.() -> Unit) -> Unit,
+    noDataControls: @Composable () -> Unit,
+    canShowScreenData: Boolean,
+    underTopAppBarContent: @Composable ColumnScope.() -> Unit,
+    isLoading: Boolean
+) {
+    var focusPreview by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = !shouldDisableBackHandler || focusPreview) {
+        if (focusPreview) focusPreview = false else onGoBack()
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        .windowInsetsPadding(WindowInsets.safeDrawing).imePadding().clearFocusOnTap(true)
+        .padding(horizontal = GlassNoir.CompactPadding)) {
+        val wide = maxWidth >= 600.dp
+        val compactHeight = maxHeight
+        val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        val canvasHeight = (compactHeight * 0.30f).coerceIn(100.dp, 280.dp)
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlassPanel(radius = GlassNoir.TileRadius) {
+                    IconButton(onClick = onGoBack) { Icon(Icons.Rounded.ArrowBack, stringResource(R.string.exit)) }
+                }
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    Text(workspaceTitle, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    if (canShowScreenData) CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.bodySmall) { title() }
+                }
+                topAppBarPersistentActions()
+            }
+            if (canShowScreenData) {
+                if (wide) {
+                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.weight(1f).fillMaxWidth()) { imagePreview() }
+                            if (compactHeight > 350.dp) underTopAppBarContent()
+                        }
+                        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) { controls() }
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !focusPreview, onClick = { focusPreview = false },
+                            label = { Text(stringResource(R.string.studio_processing_adjust)) }, modifier = Modifier.weight(1f))
+                        FilterChip(selected = focusPreview, onClick = { focusPreview = true },
+                            label = { Text(stringResource(R.string.studio_processing_canvas)) }, modifier = Modifier.weight(1f))
+                    }
+                    if (focusPreview && !keyboard) {
+                        Box(Modifier.weight(1f).fillMaxWidth()) { imagePreview() }
+                        underTopAppBarContent()
+                    } else {
+                        if (!keyboard && compactHeight > 480.dp) Box(Modifier.fillMaxWidth().height(canvasHeight)) { imagePreview() }
+                        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            controls()
+                            underTopAppBarContent()
+                        }
+                    }
+                }
+            } else {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    if (isLoading) CircularProgressIndicator() else noDataControls()
+                }
+            }
+            if (canShowScreenData || !isLoading) buttons(actions)
+        }
+    }
+}
+
+/** Persistent native actions with explicit alternate source and destination controls. */
+@Composable
+fun StudioProcessingActions(
+    isNoData: Boolean,
+    primaryButtonText: String,
+    onSecondaryButtonClick: () -> Unit,
+    onPrimaryButtonClick: () -> Unit,
+    onPrimaryButtonLongClick: () -> Unit,
+    onSecondaryButtonLongClick: () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+    isPrimaryButtonVisible: Boolean = true
+) {
+    GlassPanel(Modifier.fillMaxWidth().padding(bottom = 4.dp), surface = GlassSurface.Navigation) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp)) {
+            if (!isNoData) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    actions()
+                    TextButton(onClick = onSecondaryButtonLongClick) { Text(stringResource(R.string.studio_editor_sources)) }
+                    if (isPrimaryButtonVisible) TextButton(onClick = onPrimaryButtonLongClick) {
+                        Text(stringResource(R.string.studio_editor_save_options))
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).heightIn(min = GlassNoir.Touch)
+                    .clip(RoundedCornerShape(GlassNoir.ActionRadius))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .combinedClickable(onClick = onSecondaryButtonClick, onLongClick = onSecondaryButtonLongClick,
+                        onLongClickLabel = stringResource(R.string.studio_editor_sources), role = Role.Button)
+                    .padding(8.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.studio_choose_photos), fontWeight = FontWeight.SemiBold)
+                }
+                if (!isNoData && isPrimaryButtonVisible) {
+                    Box(Modifier.weight(1f).heightIn(min = GlassNoir.Touch)
+                        .clip(RoundedCornerShape(GlassNoir.ActionRadius))
+                        .background(GlassNoir.Action)
+                        .combinedClickable(onClick = onPrimaryButtonClick, onLongClick = onPrimaryButtonLongClick,
+                            onLongClickLabel = stringResource(R.string.studio_editor_save_options), role = Role.Button)
+                        .padding(8.dp), contentAlignment = Alignment.Center) {
+                        Text(primaryButtonText, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                }
+            }
+        }
+    }
+}

@@ -48,8 +48,8 @@ import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.rememberFileSize
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ZoomButton
 import com.t8rin.imagetoolbox.core.ui.widget.controls.ResizeImageField
@@ -131,7 +131,8 @@ private fun LimitsResizeContentBody(
         }
     )
 
-    AdaptiveLayoutScreen(
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.limits_resize),
         isLoading = component.isImageLoading,
         shouldDisableBackHandler = !component.haveChanges,
         title = {
@@ -297,7 +298,7 @@ private fun LimitsResizeContentBody(
             var showOneTimeImagePickingDialog by rememberSaveable {
                 mutableStateOf(false)
             }
-            BottomButtonsBlock(
+            StudioProcessingActions(
                 isNoData = component.uris.isNullOrEmpty(),
                 primaryButtonText = stringResource(R.string.save),
                 isPrimaryButtonVisible = component.canSave,
@@ -309,7 +310,7 @@ private fun LimitsResizeContentBody(
                     showFolderSelectionDialog = true
                 },
                 actions = {
-                    if (isPortrait) actions()
+                    actions()
                 },
                 onSecondaryButtonLongClick = {
                     showOneTimeImagePickingDialog = true

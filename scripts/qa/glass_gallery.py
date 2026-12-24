@@ -182,7 +182,7 @@ def find_action(label):
             adb("shell","input","keyevent","KEYCODE_BACK")
         else:
             scroll_dialog_to(label)
-    tap(label)
+    tap(label,bottom=True)
 
 def tools():
     launch_home()
@@ -238,6 +238,16 @@ def batch():
     open_picker(2)
     find_action("Batch Rename")
     capture("08-native-batch-rename","Batch Rename")
+
+def conversion_workspaces():
+    for route,tag in [("Resize and Convert","resize-convert"),("Resize by Limits","limits"),("Format Conversion","format")]:
+        open_picker(1)
+        find_action(route)
+        capture("17-"+tag,"Adjust & export")
+        tap("Focus preview")
+        capture("17-"+tag+"-canvas",route)
+        tap("Adjust & export")
+        capture("17-"+tag+"-adjust","Adjust & export")
 
 def pdf_create():
     launch_home()
@@ -336,7 +346,7 @@ def batch_studio():
 
 seed_photos()
 failed=[]
-for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("compress-export",compress_and_export),("editor",editor),("pdf-workspace",pdf_create),("native-batch-rename",batch)]:
+for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("compress-export",compress_and_export),("editor",editor),("pdf-workspace",pdf_create),("conversion-workspaces",conversion_workspaces),("native-batch-rename",batch)]:
     try:
         fn()
     except Exception as e:

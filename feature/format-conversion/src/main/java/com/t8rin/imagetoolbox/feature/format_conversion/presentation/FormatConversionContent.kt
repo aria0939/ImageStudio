@@ -48,8 +48,8 @@ import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.rememberFileSize
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.CompareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ZoomButton
@@ -142,7 +142,8 @@ private fun FormatConversionContentBody(
         }
     )
 
-    AdaptiveLayoutScreen(
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.format_conversion),
         isLoading = component.isImageLoading,
         shouldDisableBackHandler = !component.haveChanges,
         title = {
@@ -286,7 +287,7 @@ private fun FormatConversionContentBody(
             var showOneTimeImagePickingDialog by rememberSaveable {
                 mutableStateOf(false)
             }
-            BottomButtonsBlock(
+            StudioProcessingActions(
                 isNoData = component.uris.isNullOrEmpty(),
                 primaryButtonText = stringResource(R.string.save),
                 onSecondaryButtonClick = pickImage,
@@ -297,7 +298,7 @@ private fun FormatConversionContentBody(
                     showFolderSelectionDialog = true
                 },
                 actions = {
-                    if (isPortrait) actions()
+                    actions()
                 },
                 onSecondaryButtonLongClick = {
                     showOneTimeImagePickingDialog = true
@@ -330,7 +331,6 @@ private fun FormatConversionContentBody(
             )
         },
         canShowScreenData = component.bitmap != null,
-        forceImagePreviewToMax = false,
         noDataControls = {
             if (!component.isImageLoading) {
                 ImageNotPickedWidget(onPickImage = pickImage)
