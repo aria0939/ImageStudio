@@ -134,13 +134,15 @@ fun ScreenshotFramingContent(
             )
             ScreenshotFramingControls(component)
         },
+        centerEmptyIntake = true,
         noDataControls = {
-            ImageNotPickedWidget(onPickImage = pickImage)
+            ImageNotPickedWidget(workspaceEntry = true, onPickImage = pickImage)
         },
         buttons = { actions ->
             var showFolderSelectionDialog by rememberSaveable { mutableStateOf(false) }
             var showOneTimeImagePickingDialog by rememberSaveable { mutableStateOf(false) }
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.uris.isEmpty(),
                 onSecondaryButtonClick = pickImage,
                 onPrimaryButtonClick = { component.saveBitmaps(null) },

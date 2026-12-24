@@ -291,6 +291,7 @@ fun WatermarkingContent(
                 mutableStateOf(false)
             }
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.uris.isEmpty(),
                 onSecondaryButtonClick = pickImage,
                 onPrimaryButtonClick = {
@@ -319,8 +320,9 @@ fun WatermarkingContent(
                 visible = showOneTimeImagePickingDialog
             )
         },
+        centerEmptyIntake = true,
         noDataControls = {
-            ImageNotPickedWidget(onPickImage = pickImage)
+            ImageNotPickedWidget(workspaceEntry = true, onPickImage = pickImage)
         },
         canShowScreenData = component.uris.isNotEmpty()
     )

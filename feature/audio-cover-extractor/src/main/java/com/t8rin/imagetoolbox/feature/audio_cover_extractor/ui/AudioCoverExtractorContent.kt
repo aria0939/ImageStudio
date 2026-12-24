@@ -217,6 +217,7 @@ fun AudioCoverExtractorContent(
             )
         },
         showImagePreviewAsStickyHeader = false,
+        centerEmptyIntake = true,
         noDataControls = {
             FileNotPickedWidget(
                 onPickFile = audioPicker::pickFile,
@@ -255,6 +256,7 @@ fun AudioCoverExtractorContent(
             }
 
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = covers.isEmpty(),
                 isPrimaryButtonEnabled = canSave,
                 onSecondaryButtonClick = audioPicker::pickFile,

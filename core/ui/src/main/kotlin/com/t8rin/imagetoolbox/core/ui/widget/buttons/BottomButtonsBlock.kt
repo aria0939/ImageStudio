@@ -54,6 +54,7 @@ import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
@@ -112,7 +113,8 @@ fun BottomButtonsBlock(
     primaryButtonContentColor: Color = contentColorFor(primaryButtonContainerColor),
     enableHorizontalStroke: Boolean = true,
     drawBothStrokes: Boolean = false,
-    centerPortraitButtons: Boolean = false
+    centerPortraitButtons: Boolean = false,
+    emptyIntakeInContent: Boolean = false
 ) {
     val isPortrait by isPortraitOrientationAsState()
     val useFloatingButtons = shouldUseFloatingButtons()
@@ -126,6 +128,29 @@ fun BottomButtonsBlock(
     ) { [isEmptyState, layout, isHaveNoDataContent] ->
         val [portrait, floating] = layout
         if (isEmptyState) {
+            // The workspace has a dedicated primary intake. Keep alternate
+            // sources and distinct middle actions available, not a second Pick button.
+            if (emptyIntakeInContent) {
+                if (onSecondaryButtonLongClick != null || (showMiddleFabInRow && middleFab != null)) {
+                    Row(
+                        Modifier.navigationBarsPadding().padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (onSecondaryButtonLongClick != null) {
+                            OutlinedButton(onClick = onSecondaryButtonLongClick) {
+                                Text(stringResource(R.string.studio_editor_sources))
+                            }
+                        }
+                        if (showMiddleFabInRow && middleFab != null) {
+                            ProvideFABType(EnhancedFloatingActionButtonType.SecondaryHorizontal) {
+                                Column(content = middleFab)
+                            }
+                        }
+                    }
+                }
+                return@AnimatedContent
+            }
             val cutout = WindowInsets.displayCutout.only(
                 WindowInsetsSides.Horizontal
             )

@@ -164,6 +164,7 @@ fun DocumentScannerContent(
         },
         showImagePreviewAsStickyHeader = false,
         addHorizontalCutoutPaddingIfNoPreview = false,
+        centerEmptyIntake = true,
         noDataControls = {
             FileNotPickedWidget(
                 onPickFile = startScan,
@@ -261,6 +262,7 @@ fun DocumentScannerContent(
                 mutableStateOf(false)
             }
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.uris.isEmpty(),
                 onSecondaryButtonClick = startScan,
                 secondaryButtonIcon = Icons.Rounded.DocumentScanner,

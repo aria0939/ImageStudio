@@ -206,6 +206,7 @@ fun MultiFrameFusionContent(component: MultiFrameFusionComponent) {
         buttons = { actions ->
             var showOneTimeImagePickingDialog by rememberSaveable { mutableStateOf(false) }
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.uris.isEmpty(),
                 onSecondaryButtonClick = pickImages,
                 onSecondaryButtonLongClick = { showOneTimeImagePickingDialog = true },
@@ -229,8 +230,10 @@ fun MultiFrameFusionContent(component: MultiFrameFusionComponent) {
                 imagePicker = imagePicker
             )
         },
+        centerEmptyIntake = true,
         noDataControls = {
             ImageNotPickedWidget(
+                workspaceEntry = true,
                 onPickImage = pickImages,
                 text = stringResource(R.string.pick_at_least_two_images)
             )

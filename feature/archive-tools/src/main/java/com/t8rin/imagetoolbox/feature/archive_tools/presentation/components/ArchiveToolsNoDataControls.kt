@@ -37,42 +37,15 @@ import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.withModifier
 import com.t8rin.imagetoolbox.core.ui.widget.preferences.PreferenceItem
 
-@Composable
-internal fun ArchiveToolsNoDataControls(
-    onArchive: () -> Unit,
-    onExtract: () -> Unit
-) {
-    val isPortrait by isPortraitOrientationAsState()
-    val archivePreference = @Composable {
-        PreferenceItem(
-            title = stringResource(R.string.archive),
-            subtitle = stringResource(R.string.archive_sub),
-            startIcon = Icons.Outlined.FolderZip,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onArchive
-        )
-    }
-    val extractPreference = @Composable {
-        PreferenceItem(
-            title = stringResource(R.string.extract),
-            subtitle = stringResource(R.string.extract_sub),
-            startIcon = Icons.Outlined.Unarchive,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onExtract
-        )
-    }
+import com.t8rin.imagetoolbox.core.ui.widget.StudioOperation
+import com.t8rin.imagetoolbox.core.ui.widget.StudioOperationGrid
 
-    if (isPortrait) {
-        Column(Modifier.padding(12.dp)) {
-            archivePreference()
-            Spacer(Modifier.height(12.dp))
-            extractPreference()
-        }
-    } else {
-        Row(Modifier.padding(12.dp)) {
-            archivePreference.withModifier(Modifier.weight(1f))
-            Spacer(Modifier.width(12.dp))
-            extractPreference.withModifier(Modifier.weight(1f))
-        }
-    }
+@Composable
+internal fun ArchiveToolsNoDataControls(onArchive: () -> Unit, onExtract: () -> Unit) {
+    StudioOperationGrid(listOf(
+        StudioOperation(stringResource(R.string.archive), stringResource(R.string.archive_sub),
+            Icons.Outlined.FolderZip, onClick = onArchive),
+        StudioOperation(stringResource(R.string.extract), stringResource(R.string.extract_sub),
+            Icons.Outlined.Unarchive, onClick = onExtract)
+    ))
 }

@@ -73,6 +73,8 @@ import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberFilePicker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
+import com.t8rin.imagetoolbox.core.ui.widget.StudioOperation
+import com.t8rin.imagetoolbox.core.ui.widget.StudioOperationGrid
 import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
@@ -308,6 +310,7 @@ fun TiffToolsContent(
                 mutableStateOf(false)
             }
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.type == null,
                 onSecondaryButtonClick = {
                     when (component.type) {
@@ -349,55 +352,15 @@ fun TiffToolsContent(
         },
         insetsForNoData = WindowInsets(0),
         noDataControls = {
-            val types = remember {
-                Screen.TiffTools.Type.entries
-            }
-            val preference1 = @Composable {
-                PreferenceItem(
-                    title = stringResource(types[0].title),
-                    subtitle = stringResource(types[0].subtitle),
-                    startIcon = types[0].icon,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = imagePicker::pickImage
-                )
-            }
-            val preference2 = @Composable {
-                PreferenceItem(
-                    title = stringResource(types[1].title),
-                    subtitle = stringResource(types[1].subtitle),
-                    startIcon = types[1].icon,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = pickSingleTiffLauncher::pickFile
-                )
-            }
-
-            if (isPortrait) {
-                Column {
-                    preference1()
-                    Spacer(modifier = Modifier.height(8.dp))
-                    preference2()
-                }
-            } else {
-                val direction = LocalLayoutDirection.current
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Row(
-                        modifier = Modifier.padding(
-                            WindowInsets.displayCutout.asPaddingValues().let {
-                                PaddingValues(
-                                    start = it.calculateStartPadding(direction),
-                                    end = it.calculateEndPadding(direction)
-                                )
-                            }
-                        )
-                    ) {
-                        preference1.withModifier(modifier = Modifier.weight(1f))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        preference2.withModifier(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
+            val types = Screen.TiffTools.Type.entries
+            val handlers: List<() -> Unit> = listOf(
+                imagePicker::pickImage,
+                pickSingleTiffLauncher::pickFile
+            )
+            StudioOperationGrid(operations = types.mapIndexed { index, type ->
+                StudioOperation(stringResource(type.title), stringResource(type.subtitle), type.icon,
+                    onClick = handlers[index])
+            })
         },
         canShowScreenData = component.type != null
     )

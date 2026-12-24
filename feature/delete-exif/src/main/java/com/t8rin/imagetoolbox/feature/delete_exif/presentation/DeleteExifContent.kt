@@ -296,6 +296,7 @@ fun DeleteExifContent(
                 mutableStateOf(false)
             }
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.uris.isNullOrEmpty(),
                 isPrimaryButtonEnabled = component.canSave,
                 onSecondaryButtonClick = pickImage,
@@ -324,8 +325,9 @@ fun DeleteExifContent(
                 visible = showOneTimeImagePickingDialog
             )
         },
+        centerEmptyIntake = true,
         noDataControls = {
-            ImageNotPickedWidget(onPickImage = pickImage)
+            ImageNotPickedWidget(workspaceEntry = true, onPickImage = pickImage)
         },
         canShowScreenData = !component.uris.isNullOrEmpty()
     )

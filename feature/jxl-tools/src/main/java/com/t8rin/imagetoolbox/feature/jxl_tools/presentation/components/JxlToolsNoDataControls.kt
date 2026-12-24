@@ -40,55 +40,16 @@ import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
 import com.t8rin.imagetoolbox.core.ui.widget.preferences.PreferenceItem
 
 
+import com.t8rin.imagetoolbox.core.ui.widget.StudioOperation
+import com.t8rin.imagetoolbox.core.ui.widget.StudioOperationGrid
+
 @Composable
-internal fun JxlToolsNoDataControls(
-    onPickImage: (Screen.JxlTools.Type) -> Unit
-) {
-    val isPortrait by isPortraitOrientationAsState()
+internal fun JxlToolsNoDataControls(onPickImage: (Screen.JxlTools.Type) -> Unit) {
     val settingsState = LocalSettingsState.current
-    val types = remember {
-        Screen.JxlTools.Type.entries
-    }
-    val preference: @Composable (Screen.JxlTools.Type, Modifier) -> Unit = { type, modifier ->
-        PreferenceItem(
-            title = stringResource(type.title),
-            subtitle = stringResource(type.subtitle),
-            startIcon = type.icon,
-            modifier = modifier.fillMaxWidth(),
+    StudioOperationGrid(Screen.JxlTools.Type.entries.map { type ->
+        StudioOperation(stringResource(type.title), stringResource(type.subtitle), type.icon,
             enabled = type.isAvailableWith(settingsState.filenameBehavior),
             onDisabledClick = ::showOverwriteFormatWarning,
-            onClick = {
-                onPickImage(type)
-            }
-        )
-    }
-    if (isPortrait) {
-        Column {
-            types.forEachIndexed { index, type ->
-                preference(type, Modifier)
-                if (index != types.lastIndex) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
-        }
-    } else {
-        Column(
-            modifier = Modifier.windowInsetsPadding(
-                WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
-            )
-        ) {
-            types.chunked(2).forEachIndexed { rowIndex, rowTypes ->
-                Row {
-                    rowTypes.forEachIndexed { index, type ->
-                        preference(type, Modifier.weight(1f))
-                        if (index == 0) Spacer(modifier = Modifier.width(8.dp))
-                    }
-                    if (rowTypes.size == 1) Spacer(modifier = Modifier.weight(1f))
-                }
-                if (rowIndex != types.chunked(2).lastIndex) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
-        }
-    }
+            onClick = { onPickImage(type) })
+    })
 }

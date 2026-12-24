@@ -131,6 +131,7 @@ fun CipherContent(
         actions = {},
         buttons = {
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.uri == null,
                 onSecondaryButtonClick = filePicker::pickFile,
                 secondaryButtonIcon = Icons.Rounded.FileOpen,
@@ -157,6 +158,7 @@ fun CipherContent(
             )
         },
         canShowScreenData = component.uri != null,
+        centerEmptyIntake = true,
         noDataControls = {
             FileNotPickedWidget(onPickFile = filePicker::pickFile)
         },

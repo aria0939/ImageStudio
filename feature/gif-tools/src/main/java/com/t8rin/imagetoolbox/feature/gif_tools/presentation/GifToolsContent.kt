@@ -316,6 +316,7 @@ fun GifToolsContent(
             }
 
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.type == null,
                 onSecondaryButtonClick = {
                     when (component.type) {

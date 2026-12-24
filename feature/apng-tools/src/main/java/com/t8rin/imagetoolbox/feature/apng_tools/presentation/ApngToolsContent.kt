@@ -73,6 +73,8 @@ import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.AppToastHost
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
+import com.t8rin.imagetoolbox.core.ui.widget.StudioOperation
+import com.t8rin.imagetoolbox.core.ui.widget.StudioOperationGrid
 import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
@@ -556,6 +558,7 @@ fun ApngToolsContent(
                 mutableStateOf(false)
             }
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.type == null,
                 onSecondaryButtonClick = {
                     when (component.type) {
@@ -601,104 +604,19 @@ fun ApngToolsContent(
         },
         insetsForNoData = WindowInsets(0),
         noDataControls = {
-            val types = remember {
-                Screen.ApngTools.Type.entries
-            }
-            val preference1 = @Composable {
-                PreferenceItem(
-                    title = stringResource(types[0].title),
-                    subtitle = stringResource(types[0].subtitle),
-                    startIcon = types[0].icon,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = imagePicker::pickImage
-                )
-            }
-            val preference2 = @Composable {
-                PreferenceItem(
-                    title = stringResource(types[1].title),
-                    subtitle = stringResource(types[1].subtitle),
-                    startIcon = types[1].icon,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = pickSingleApngLauncher::pickFile
-                )
-            }
-            val preference3 = @Composable {
-                PreferenceItem(
-                    title = stringResource(types[2].title),
-                    subtitle = stringResource(types[2].subtitle),
-                    startIcon = types[2].icon,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = pickMultipleApngToGifLauncher::pickFile
-                )
-            }
-            val preference4 = @Composable {
-                PreferenceItem(
-                    title = stringResource(types[3].title),
-                    subtitle = stringResource(types[3].subtitle),
-                    startIcon = types[3].icon,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = pickMultipleApngToWebpLauncher::pickFile
-                )
-            }
-            val preference5 = @Composable {
-                PreferenceItem(
-                    title = stringResource(types[4].title),
-                    subtitle = stringResource(types[4].subtitle),
-                    startIcon = types[4].icon,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = pickMultipleApngLauncher::pickFile
-                )
-            }
-            val preference6 = @Composable {
-                PreferenceItem(
-                    title = stringResource(types[5].title),
-                    subtitle = stringResource(types[5].subtitle),
-                    startIcon = types[5].icon,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = pickMultipleApngToMergeLauncher::pickFile
-                )
-            }
-
-            if (isPortrait) {
-                Column {
-                    preference1()
-                    Spacer(modifier = Modifier.height(8.dp))
-                    preference2()
-                    Spacer(modifier = Modifier.height(8.dp))
-                    preference3()
-                    Spacer(modifier = Modifier.height(8.dp))
-                    preference4()
-                    Spacer(modifier = Modifier.height(8.dp))
-                    preference5()
-                    Spacer(modifier = Modifier.height(8.dp))
-                    preference6()
-                }
-            } else {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.windowInsetsPadding(
-                        WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
-                    )
-                ) {
-                    Row {
-                        preference1.withModifier(modifier = Modifier.weight(1f))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        preference2.withModifier(modifier = Modifier.weight(1f))
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row {
-                        preference3.withModifier(modifier = Modifier.weight(1f))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        preference4.withModifier(modifier = Modifier.weight(1f))
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row {
-                        preference5.withModifier(modifier = Modifier.weight(1f))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        preference6.withModifier(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
+            val types = Screen.ApngTools.Type.entries
+            val handlers: List<() -> Unit> = listOf(
+                imagePicker::pickImage,
+                pickSingleApngLauncher::pickFile,
+                pickMultipleApngToGifLauncher::pickFile,
+                pickMultipleApngToWebpLauncher::pickFile,
+                pickMultipleApngLauncher::pickFile,
+                pickMultipleApngToMergeLauncher::pickFile
+            )
+            StudioOperationGrid(operations = types.mapIndexed { index, type ->
+                StudioOperation(stringResource(type.title), stringResource(type.subtitle), type.icon,
+                    onClick = handlers[index])
+            })
         },
         canShowScreenData = component.type != null
     )

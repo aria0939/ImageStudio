@@ -77,6 +77,7 @@ internal fun JxlToolsButtons(
         component.type?.isAvailableWith(settingsState.filenameBehavior) == false
 
     BottomButtonsBlock(
+        emptyIntakeInContent = true,
         isNoData = component.type == null,
         onSecondaryButtonClick = onPickImage,
         isPrimaryButtonVisible = component.canSave,

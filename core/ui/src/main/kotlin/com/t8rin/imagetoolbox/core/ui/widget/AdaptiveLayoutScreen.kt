@@ -20,6 +20,8 @@ package com.t8rin.imagetoolbox.core.ui.widget
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -33,6 +35,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -122,7 +125,8 @@ fun AdaptiveLayoutScreen(
     listState: LazyListState = rememberLazyListState(),
     placeControlsSeparately: Boolean = false,
     portraitTopPadding: Dp = 0.dp,
-    isLoading: Boolean = false
+    isLoading: Boolean = false,
+    centerEmptyIntake: Boolean = false
 ) {
     val isPortrait by isPortraitOrientationAsState()
     val useFloatingButtons = shouldUseFloatingButtons()
@@ -179,6 +183,19 @@ fun AdaptiveLayoutScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             if (showLoading) EnhancedLoadingIndicator()
+                        }
+                        return@AnimatedContent
+                    }
+                    if (!canShowScreenData && centerEmptyIntake) {
+                        Box(
+                            Modifier.fillMaxSize().windowInsetsPadding(insetsForNoData)
+                                .padding(horizontal = 16.dp).padding(bottom = buttonsHeight),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) { noDataControls() }
                         }
                         return@AnimatedContent
                     }

@@ -419,6 +419,7 @@ fun CropContent(
             }
             var job by remember { mutableStateOf<Job?>(null) }
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.bitmap == null,
                 onSecondaryButtonClick = {
                     if (component.bitmap == null) {
@@ -472,8 +473,9 @@ fun CropContent(
                 visible = showOneTimeImagePickingDialog
             )
         },
+        centerEmptyIntake = true,
         noDataControls = {
-            ImageNotPickedWidget(onPickImage = pickImage)
+            ImageNotPickedWidget(workspaceEntry = true, onPickImage = pickImage)
         },
         canShowScreenData = canShowScreenData,
         showActionsInTopAppBar = false

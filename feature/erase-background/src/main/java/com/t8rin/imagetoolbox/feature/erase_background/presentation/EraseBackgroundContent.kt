@@ -476,6 +476,7 @@ fun EraseBackgroundContent(
                 mutableStateOf(false)
             }
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.bitmap == null,
                 onSecondaryButtonClick = pickImage,
                 onSecondaryButtonLongClick = {
@@ -505,8 +506,10 @@ fun EraseBackgroundContent(
                 visible = showOneTimeImagePickingDialog
             )
         },
+        centerEmptyIntake = true,
         noDataControls = {
             ImageNotPickedWidget(
+                workspaceEntry = true,
                 onPickImage = pickImage
             )
         },

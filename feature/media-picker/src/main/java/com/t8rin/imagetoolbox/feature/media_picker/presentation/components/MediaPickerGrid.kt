@@ -164,7 +164,7 @@ internal fun BoxScope.MediaPickerGrid(
         state.mappedMedia.any { it is MediaItem.Header }
     }
     val adaptiveCellSize = 100.dp
-    val spacing = if (isGalleryMode) 1.dp else 5.dp
+    val spacing = 5.dp
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize().padding(top = topContentPadding)) {
         val gridWidth = constraints.maxWidth - with(density) {
@@ -302,8 +302,7 @@ internal fun BoxScope.MediaPickerGrid(
                     }
                 ) {
                     Box(headerModifier) {
-                        if (isGalleryMode) ManageExternalStorageWarning(onRequestManagePermission)
-                        else StudioExtraFilesNotice(onRequestManagePermission)
+                        StudioExtraFilesNotice(onRequestManagePermission)
                     }
                 }
             }
@@ -347,7 +346,7 @@ internal fun BoxScope.MediaPickerGrid(
 
                         MediaImage(
                             modifier = Modifier
-                                .then(if (isGalleryMode) Modifier else Modifier.clip(RoundedCornerShape(10.dp))
+                                .then(Modifier.clip(RoundedCornerShape(10.dp))
                                     .semantics { contentDescription = item.media.label })
                                 .animateItem(
                                     fadeInSpec = null,

@@ -49,4 +49,10 @@
     <string name="studio_file_intake_title">Start with a file</string>
     <string name="studio_file_intake_body">Choose a file using your device’s file browser.</string>
     <string name="studio_settings_item_count">%1$d settings</string>
+    <string name="studio_image_intake_title">Choose your source</string>
+    <string name="studio_image_intake_body">Select images to open this workspace.</string>
+    <string name="studio_gallery_empty_title">No photos to display</string>
+    <string name="studio_gallery_empty_body">Images from this album will appear here. Refresh to check again.</string>
+    <string name="studio_choose_operation">Choose a workflow</string>
+    <string name="studio_choose_operation_body">Select the operation that fits your source and intended output.</string>
 </resources>

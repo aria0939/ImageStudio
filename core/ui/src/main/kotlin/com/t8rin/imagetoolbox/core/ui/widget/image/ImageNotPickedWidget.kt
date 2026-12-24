@@ -96,6 +96,7 @@ fun ImageNotPickedWidget(
     text: String = stringResource(R.string.pick_image),
     isLarge: Boolean = defaultIsLarge(),
     containerColor: Color = Color.Unspecified,
+    workspaceEntry: Boolean = false,
 ) {
     // One entry treatment for all image tools (including the legacy native routes).
     // Preserve custom caller labels, click handlers and compact embedded constraints.
@@ -106,7 +107,7 @@ fun ImageNotPickedWidget(
             GlassPanel(
                 modifier = modifier.width(width).padding(8.dp),
                 surface = GlassSurface.Hero,
-                onClick = onPickImage
+                onClick = if (workspaceEntry) null else onPickImage
             ) {
                 Column(
                     Modifier.fillMaxWidth().padding(if (compactHeight) 10.dp else 16.dp),
@@ -118,9 +119,21 @@ fun ImageNotPickedWidget(
                             Modifier.size(if (compactHeight) 42.dp else 60.dp).padding(9.dp),
                             tint = Color.White)
                     }
-                    Text(text, color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                    if (workspaceEntry) {
+                        Text(stringResource(R.string.studio_image_intake_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text(stringResource(R.string.studio_image_intake_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                        Button(onClick = onPickImage, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(text, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                        }
+                    } else {
+                        Text(text, color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                    }
                 }
             }
         }

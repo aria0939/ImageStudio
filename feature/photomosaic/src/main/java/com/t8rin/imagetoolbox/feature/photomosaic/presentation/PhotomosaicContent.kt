@@ -355,6 +355,7 @@ fun PhotomosaicContent(component: PhotomosaicComponent) {
                 mutableStateOf(false)
             }
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.uris.isEmpty(),
                 onSecondaryButtonClick = pickImage,
                 onSecondaryButtonLongClick = {
@@ -381,8 +382,9 @@ fun PhotomosaicContent(component: PhotomosaicComponent) {
                 imagePicker = imagePicker
             )
         },
+        centerEmptyIntake = true,
         noDataControls = {
-            ImageNotPickedWidget(onPickImage = pickImage)
+            ImageNotPickedWidget(workspaceEntry = true, onPickImage = pickImage)
         },
         canShowScreenData = component.uris.isNotEmpty()
     )

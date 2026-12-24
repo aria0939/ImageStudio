@@ -114,6 +114,7 @@ fun BatchRenameContent(component: BatchRenameComponent) = GlassNoirTheme {
         placeImagePreview = false,
         showImagePreviewAsStickyHeader = false,
         addHorizontalCutoutPaddingIfNoPreview = component.files.isNotEmpty(),
+        centerEmptyIntake = true,
         noDataControls = {
             FileNotPickedWidget(
                 onPickFile = filePicker::pickFile,
@@ -132,6 +133,7 @@ fun BatchRenameContent(component: BatchRenameComponent) = GlassNoirTheme {
             }
 
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.files.isEmpty(),
                 onSecondaryButtonClick = if (component.files.isEmpty()) {
                     filePicker::pickFile

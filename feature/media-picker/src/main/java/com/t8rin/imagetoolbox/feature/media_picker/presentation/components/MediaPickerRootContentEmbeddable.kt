@@ -72,6 +72,7 @@ import com.t8rin.imagetoolbox.core.ui.utils.permission.PermissionStatus
 import com.t8rin.imagetoolbox.core.ui.utils.permission.PermissionUtils.checkPermissions
 import com.t8rin.imagetoolbox.core.ui.utils.provider.LocalComponentActivity
 import com.t8rin.imagetoolbox.core.ui.utils.provider.rememberCurrentLifecycleEvent
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedButton
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedIconButton
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedTopAppBar
@@ -272,6 +273,7 @@ fun MediaPickerRootContentEmbeddable(
         }
     }
 
+    GlassNoirTheme {
     Box(modifier = modifier) {
         if (onBack == null) {
             Surface(color = MaterialTheme.colorScheme.background) {
@@ -319,4 +321,5 @@ fun MediaPickerRootContentEmbeddable(
         }
     }
     MediaActionHandler(component)
+    }
 }

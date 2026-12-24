@@ -40,118 +40,13 @@ import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.withModifier
 import com.t8rin.imagetoolbox.core.ui.widget.preferences.PreferenceItem
 
+import com.t8rin.imagetoolbox.core.ui.widget.StudioOperation
+import com.t8rin.imagetoolbox.core.ui.widget.StudioOperationGrid
+
 @Composable
-internal fun GifToolsNoDataControls(
-    onClickType: (Screen.GifTools.Type) -> Unit
-) {
-    val isPortrait by isPortraitOrientationAsState()
-
-    val types = remember {
-        Screen.GifTools.Type.entries
-    }
-    val preference1 = @Composable {
-        PreferenceItem(
-            title = stringResource(types[0].title),
-            subtitle = stringResource(types[0].subtitle),
-            startIcon = types[0].icon,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                onClickType(types[0])
-            }
-        )
-    }
-    val preference2 = @Composable {
-        PreferenceItem(
-            title = stringResource(types[1].title),
-            subtitle = stringResource(types[1].subtitle),
-            startIcon = types[1].icon,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                onClickType(types[1])
-            }
-        )
-    }
-    val preference3 = @Composable {
-        PreferenceItem(
-            title = stringResource(types[2].title),
-            subtitle = stringResource(types[2].subtitle),
-            startIcon = types[2].icon,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                onClickType(types[2])
-            }
-        )
-    }
-    val preference4 = @Composable {
-        PreferenceItem(
-            title = stringResource(types[3].title),
-            subtitle = stringResource(types[3].subtitle),
-            startIcon = types[3].icon,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                onClickType(types[3])
-            }
-        )
-    }
-    val preference5 = @Composable {
-        PreferenceItem(
-            title = stringResource(types[4].title),
-            subtitle = stringResource(types[4].subtitle),
-            startIcon = types[4].icon,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                onClickType(types[4])
-            }
-        )
-    }
-    val preference6 = @Composable {
-        PreferenceItem(
-            title = stringResource(types[5].title),
-            subtitle = stringResource(types[5].subtitle),
-            startIcon = types[5].icon,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                onClickType(types[5])
-            }
-        )
-    }
-    if (isPortrait) {
-        Column {
-            preference1()
-            Spacer(modifier = Modifier.height(8.dp))
-            preference2()
-            Spacer(modifier = Modifier.height(8.dp))
-            preference3()
-            Spacer(modifier = Modifier.height(8.dp))
-            preference4()
-            Spacer(modifier = Modifier.height(8.dp))
-            preference5()
-            Spacer(modifier = Modifier.height(8.dp))
-            preference6()
-        }
-    } else {
-        val cutout = WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal).asPaddingValues()
-
-        Column(
-            Modifier.padding(cutout)
-        ) {
-            Row {
-                preference1.withModifier(modifier = Modifier.weight(1f))
-                Spacer(modifier = Modifier.width(8.dp))
-                preference2.withModifier(modifier = Modifier.weight(1f))
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row {
-                preference3.withModifier(modifier = Modifier.weight(1f))
-                Spacer(modifier = Modifier.width(8.dp))
-                preference4.withModifier(modifier = Modifier.weight(1f))
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row {
-                preference5.withModifier(modifier = Modifier.weight(1f))
-                Spacer(modifier = Modifier.width(8.dp))
-                preference6.withModifier(modifier = Modifier.weight(1f))
-            }
-        }
-    }
+internal fun GifToolsNoDataControls(onClickType: (Screen.GifTools.Type) -> Unit) {
+    StudioOperationGrid(Screen.GifTools.Type.entries.map { type ->
+        StudioOperation(stringResource(type.title), stringResource(type.subtitle), type.icon,
+            onClick = { onClickType(type) })
+    })
 }

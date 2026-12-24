@@ -247,10 +247,59 @@ def legacy_tool_picker():
     raw=read_ui()
     if find(raw,"Pick image to start"):
         capture("18-legacy-empty","Pick image to start")
+        assert find(read_ui(),"Choose your source"),"Crop primary intake layout missing"
+        assert not find(read_ui(),"Pick Image"),"Duplicate primary intake button"
+        tap("Choose image source")
+        capture("20-crop-alternate-source","Image source")
+        tap("Close",bottom=True)
         tap("Pick image to start")
     shared_media_pick(1, single=True, evidence="18-crop-shared-picker")
     capture("18-crop-loaded","Crop")
     assert not find(read_ui(),"Pick image to start"),"Crop never received its image"
+
+def workflow_menu_and_gallery():
+    launch_home()
+    tap("Tools",bottom=True)
+    tap("Find a tool")
+    adb("shell","input","text","GIF%sTools")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    tap("GIF Tools",bottom=True)
+    capture("20-gif-workflow-menu","Choose a workflow")
+    assert find(read_ui(),"Images to GIF"),"Image-to-GIF workflow absent"
+    assert not find(read_ui(),"Pick Image"),"Duplicate default workflow picker"
+    tap("Images to GIF")
+    shared_media_pick(2, evidence="20-gif-picker")
+    capture("20-gif-loaded","Images to GIF")
+    assert not find(read_ui(),"Choose a workflow"),"GIF workflow did not receive images"
+
+    launch_home()
+    tap("Tools",bottom=True)
+    tap("Find a tool")
+    adb("shell","input","text","Gallery")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    tap("Gallery",bottom=True)
+    capture("20-gallery","Gallery")
+    wait_for("StudioQA-1.png")
+    raw=read_ui()
+    if find(raw,"More file types (optional)"):
+        tap("Learn more")
+        capture("20-gallery-optional-access","More file types (optional)")
+        tap("Close",bottom=True)
+    assert adb("shell","pidof",PKG).strip(),"Gallery process exited"
+
+def audit_remaining_pdf_entries():
+    # The first full route audit found these cards below general keyword matches
+    # in All Tools. Open via the PDF-specific catalogue instead.
+    for title,subtitle in [("Metadata","Edit document properties for better privacy"),
+                           ("Extract Images","Extract images embedded in PDFs at their original resolution")]:
+        launch_home()
+        tap("PDF Studio")
+        tap("PDF tools")
+        tap("Search PDF tools")
+        adb("shell","input","text",title.replace(" ","%s"))
+        adb("shell","input","keyevent","KEYCODE_BACK")
+        tap(subtitle)
+        capture("20-pdf-entry-"+title.replace(" ","-"),"Start with a file")
 
 def compress_and_export():
     open_picker(1)
@@ -506,7 +555,7 @@ def batch_studio():
 seed_photos()
 adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
 failed=[]
-for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("native-batch-rename",batch)]:
+for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("native-batch-rename",batch)]:
     try:
         fn()
     except Exception as e:

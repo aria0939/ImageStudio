@@ -146,8 +146,9 @@ fun SvgMakerContent(
             )
         },
         showImagePreviewAsStickyHeader = false,
+        centerEmptyIntake = true,
         noDataControls = {
-            ImageNotPickedWidget(onPickImage = imagePicker::pickImage)
+            ImageNotPickedWidget(workspaceEntry = true, onPickImage = imagePicker::pickImage)
         },
         controls = {
             SvgParamsSelector(
@@ -172,6 +173,7 @@ fun SvgMakerContent(
                 mutableStateOf(false)
             }
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.uris.isEmpty(),
                 onSecondaryButtonClick = imagePicker::pickImage,
                 isPrimaryButtonVisible = component.uris.isNotEmpty(),

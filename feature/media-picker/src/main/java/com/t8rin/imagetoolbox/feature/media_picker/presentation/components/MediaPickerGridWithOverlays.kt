@@ -513,7 +513,27 @@ internal fun MediaPickerGridWithOverlays(
                 .imePadding()
         ) {
             val errorMessage = albumsState.error + "\n" + mediaState.error
-            Column(
+            if (isGalleryMode && !inTrash) {
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    GlassPanel(Modifier.fillMaxWidth(), radius = 24.dp, surface = GlassSurface.Hero) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Rounded.BrokenImageAlt, null, Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.primary)
+                            Text(stringResource(R.string.studio_gallery_empty_title),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                            Text(errorMessage.trim().ifEmpty { stringResource(R.string.studio_gallery_empty_body) },
+                                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Button(onClick = { component.init(allowedMedia) },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Text(stringResource(R.string.try_again))
+                            }
+                        }
+                    }
+                }
+            } else Column(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center

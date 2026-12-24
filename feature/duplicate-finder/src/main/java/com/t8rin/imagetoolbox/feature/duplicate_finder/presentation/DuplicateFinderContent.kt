@@ -151,8 +151,10 @@ fun DuplicateFinderContent(
                 onPreview = { previewUri = it }
             )
         },
+        centerEmptyIntake = true,
         noDataControls = {
             ImageNotPickedWidget(
+                workspaceEntry = true,
                 onPickImage = pickImages,
                 text = stringResource(R.string.pick_images_for_duplicates)
             )
@@ -164,6 +166,7 @@ fun DuplicateFinderContent(
             val needsAnalysis = component.analysisResult == null
 
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = component.sourceUris.isEmpty(),
                 onSecondaryButtonClick = pickImages,
                 onPrimaryButtonClick = {

@@ -170,6 +170,7 @@ fun PalettePdfToolContent(
         },
         buttons = { actions ->
             BottomButtonsBlock(
+                emptyIntakeInContent = true,
                 isNoData = !component.hasSource,
                 onSecondaryButtonClick = {
                     when (component.sourceType) {
@@ -194,6 +195,7 @@ fun PalettePdfToolContent(
                 actions = actions
             )
         },
+        centerEmptyIntake = true,
         noDataControls = {
             FileNotPickedWidget(
                 text = stringResource(R.string.pick_file_to_start),
