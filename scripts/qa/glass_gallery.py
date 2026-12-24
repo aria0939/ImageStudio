@@ -242,8 +242,12 @@ def batch():
 def pdf_create():
     launch_home()
     tap("PDF Studio")
+    capture("10-pdf-workspace","What do you want to do?")
+    tap("PDF tools")
+    capture("10-pdf-catalog","Search PDF tools")
+    tap("Workspace")
     tap("Create PDF")
-    snapshot("07-pdf-create")
+    capture("10-pdf-create","Images to PDF")
 
 def ready_to_upload():
     launch_home()
@@ -332,7 +336,7 @@ def batch_studio():
 
 seed_photos()
 failed=[]
-for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("compress-export",compress_and_export),("editor",editor),("native-batch-rename",batch)]:
+for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("compress-export",compress_and_export),("editor",editor),("pdf-workspace",pdf_create),("native-batch-rename",batch)]:
     try:
         fn()
     except Exception as e:

@@ -18,77 +18,43 @@
 package com.t8rin.imagetoolbox.feature.pdf_tools.presentation.root
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.t8rin.imagetoolbox.core.domain.model.MimeType
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.FileOpen
+import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberFilePicker
-import com.t8rin.imagetoolbox.core.ui.utils.helper.AppToastHost
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
 import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedBadge
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedButton
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedModalBottomSheet
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.enhancedFlingBehavior
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.scaleOnTap
-import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
 import com.t8rin.imagetoolbox.core.ui.widget.text.TitleItem
-import com.t8rin.imagetoolbox.core.ui.widget.text.marquee
 import com.t8rin.imagetoolbox.feature.pdf_tools.presentation.root.screenLogic.RootPdfToolsComponent
 
 @Composable
@@ -99,6 +65,7 @@ fun RootPdfToolsContent(component: RootPdfToolsComponent) {
 @Composable
 private fun PdfStudioBody(component: RootPdfToolsComponent) {
     var query by rememberSaveable { mutableStateOf("") }
+    var catalog by rememberSaveable { mutableStateOf(false) }
     var selectedGroup by rememberSaveable { mutableStateOf<PdfStudioGroup?>(null) }
     val context = LocalContext.current
     val options = Screen.PdfTools.options
@@ -118,162 +85,127 @@ private fun PdfStudioBody(component: RootPdfToolsComponent) {
         }
     )
 
-    AdaptiveLayoutScreen(
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.marquee()
-            ) {
-                Text(
-                    text = stringResource(R.string.studio_pdf_title),
-                    textAlign = TextAlign.Center
-                )
-                EnhancedBadge(
-                    content = {
-                        Text(
-                            text = Screen.PdfTools.options.size.toString()
-                        )
-                    },
-                    containerColor = MaterialTheme.colorScheme.tertiary,
-                    contentColor = MaterialTheme.colorScheme.onTertiary,
-                    modifier = Modifier
-                        .padding(horizontal = 2.dp)
-                        .padding(bottom = 12.dp)
-                        .scaleOnTap {
-                            AppToastHost.showConfetti()
-                        }
-                )
+    val goBack: () -> Unit = {
+        if (catalog) { catalog = false; query = ""; selectedGroup = null }
+        else component.onGoBack()
+    }
+    BackHandler(enabled = !showSelectionPdfPicker, onBack = goBack)
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        .windowInsetsPadding(WindowInsets.safeDrawing).imePadding()
+        .padding(horizontal = GlassNoir.ScreenPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlassPanel(radius = GlassNoir.TileRadius) {
+                IconButton(onClick = goBack) { Icon(Icons.Rounded.ArrowBack, stringResource(R.string.close)) }
             }
-        },
-        topAppBarPersistentActions = { TopAppBarEmoji() },
-        underTopAppBarContent = {
-            Text(
-                stringResource(R.string.studio_pdf_subtitle),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
-            )
-        },
-        onGoBack = component.onGoBack,
-        shouldDisableBackHandler = true,
-        buttons = {},
-        controls = {
-            Scaffold(
-                containerColor = Color.Transparent,
-                bottomBar = {
-                    BottomButtonsBlock(
-                        isNoData = true,
-                        showNullDataButtonAsContainer = true,
-                        isPrimaryButtonVisible = false,
-                        onSecondaryButtonClick = selectionPdfPicker::pickFile,
-                        onPrimaryButtonClick = { },
-                        actions = { },
-                        secondaryButtonIcon = Icons.Rounded.FileOpen,
-                        secondaryButtonText = stringResource(R.string.pick_files)
-                    )
-                },
-                contentWindowInsets = WindowInsets.systemBars
-                    .union(WindowInsets.displayCutout)
-                    .only(WindowInsetsSides.Start)
-            ) { contentPadding ->
-                LazyVerticalStaggeredGrid(
-                    modifier = Modifier.fillMaxHeight(),
-                    columns = StaggeredGridCells.Adaptive(150.dp),
-                    horizontalArrangement = Arrangement.spacedBy(
-                        space = 12.dp,
-                        alignment = Alignment.CenterHorizontally
-                    ),
-                    verticalItemSpacing = 12.dp,
-                    contentPadding = contentPadding + PaddingValues(16.dp),
-                    flingBehavior = enhancedFlingBehavior()
-                ) {
-                    item(span = StaggeredGridItemSpan.FullLine) {
-                        GlassPanel(surface = GlassSurface.Hero, radius = GlassNoir.HeroRadius) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.FileOpen,
-                                    contentDescription = null,
-                                    tint = GlassNoir.pdfAccent,
-                                    modifier = Modifier.size(36.dp)
-                                )
-                                Text(
-                                    stringResource(R.string.studio_pdf_hero),
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(stringResource(R.string.studio_pdf_hero_sub), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Button(
-                                        onClick = { component.onNavigate(Screen.PdfTools.ImagesToPdf()) },
-                                        modifier = Modifier.weight(1f).heightIn(min = GlassNoir.Touch)
-                                    ) { Text(stringResource(R.string.studio_pdf_create)) }
-                                    OutlinedButton(
-                                        onClick = { component.onNavigate(Screen.PdfTools.Preview()) },
-                                        modifier = Modifier.weight(1f).heightIn(min = GlassNoir.Touch)
-                                    ) { Text(stringResource(R.string.studio_pdf_open)) }
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(stringResource(R.string.studio_pdf_title), fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.studio_pdf_subtitle), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !catalog, onClick = { catalog = false; query = ""; selectedGroup = null },
+                modifier = Modifier.weight(1f).heightIn(min = GlassNoir.Touch),
+                label = { Text(stringResource(R.string.studio_pdf_workspace)) })
+            FilterChip(selected = catalog, onClick = { catalog = true }, modifier = Modifier.weight(1f).heightIn(min = GlassNoir.Touch),
+                label = { Text(stringResource(R.string.studio_pdf_catalog)) })
+        }
+        key(catalog) {
+            if (!catalog) {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 8.dp)) {
+                    item {
+                        GlassPanel(Modifier.fillMaxWidth(), surface = GlassSurface.Hero, radius = GlassNoir.HeroRadius) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.FileOpen, null, tint = GlassNoir.pdfAccent, modifier = Modifier.size(44.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(stringResource(R.string.studio_pdf_hero), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.studio_pdf_hero_sub), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                                Button(onClick = { component.onNavigate(Screen.PdfTools.ImagesToPdf()) },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
+                                    Text(stringResource(R.string.studio_pdf_create))
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(onClick = { component.onNavigate(Screen.PdfTools.Preview()) },
+                                        modifier = Modifier.weight(1f).heightIn(min = GlassNoir.Touch)) {
+                                        Text(stringResource(R.string.studio_pdf_open))
+                                    }
+                                    OutlinedButton(onClick = selectionPdfPicker::pickFile,
+                                        modifier = Modifier.weight(1f).heightIn(min = GlassNoir.Touch)) {
+                                        Text(stringResource(R.string.pick_files))
+                                    }
                                 }
                             }
                         }
                     }
-                    item(span = StaggeredGridItemSpan.FullLine) {
-                        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                            OutlinedTextField(
-                                value = query,
-                                onValueChange = { query = it },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = RoundedCornerShape(GlassNoir.TileRadius),
-                                placeholder = { Text(stringResource(R.string.studio_pdf_search)) }
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                FilterChip(selected = selectedGroup == null, onClick = { selectedGroup = null },
-                                    label = { Text(stringResource(R.string.all)) })
-                                PdfStudioGroup.entries.forEach { group ->
-                                    FilterChip(selected = selectedGroup == group, onClick = { selectedGroup = group },
-                                        label = { Text(stringResource(group.title)) })
+                    item {
+                        Text(stringResource(R.string.studio_pdf_choose_task), fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                            modifier = Modifier.padding(vertical = 3.dp))
+                    }
+                    items(PdfStudioGroup.entries) { group ->
+                        val groupOptions = options.filter { pdfStudioGroup(it) == group }
+                        GlassPanel(Modifier.fillMaxWidth(), radius = GlassNoir.TileRadius,
+                            onClick = { selectedGroup = group; query = ""; catalog = true }) {
+                            Row(Modifier.padding(14.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Icon(groupOptions.firstOrNull()?.icon ?: Icons.Rounded.FileOpen, null,
+                                    tint = GlassNoir.pdfAccent, modifier = Modifier.size(28.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(stringResource(group.title), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    Text(groupOptions.take(3).joinToString(" · ") { context.getString(it.title) },
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
+                                Text(groupOptions.size.toString(), color = GlassNoir.pdfAccent, fontWeight = FontWeight.Bold)
                             }
-                            Text(stringResource(R.string.studio_pdf_count, filtered.size),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                         }
                     }
-                    if (filtered.isEmpty()) {
-                        item(span = StaggeredGridItemSpan.FullLine) {
-                            Text(stringResource(R.string.studio_pdf_no_results),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
-                        }
+                }
+            } else {
+                OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+                    singleLine = true, shape = RoundedCornerShape(GlassNoir.TileRadius),
+                    placeholder = { Text(stringResource(R.string.studio_pdf_search)) })
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = selectedGroup == null, onClick = { selectedGroup = null }, label = { Text(stringResource(R.string.all)) })
+                    PdfStudioGroup.entries.forEach { group ->
+                        FilterChip(selected = selectedGroup == group, onClick = { selectedGroup = group },
+                            label = { Text(stringResource(group.title)) })
+                    }
+                }
+                Text(stringResource(R.string.studio_pdf_count, filtered.size),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 12.dp)) {
+                    if (filtered.isEmpty()) item {
+                        Text(stringResource(R.string.studio_pdf_no_results), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
                     }
                     PdfStudioGroup.entries.forEach { group ->
                         val groupOptions = filtered.filter { pdfStudioGroup(it) == group }
                         if (groupOptions.isNotEmpty()) {
-                            item(span = StaggeredGridItemSpan.FullLine) {
-                                Text(stringResource(group.title), style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-                            }
+                            item { Text(stringResource(group.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
                             items(groupOptions) { screen ->
-                                PdfStudioToolCard(screen) { component.onNavigate(screen) }
+                                GlassPanel(Modifier.fillMaxWidth(), radius = GlassNoir.TileRadius, onClick = { component.onNavigate(screen) }) {
+                                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Icon(screen.icon ?: Icons.Rounded.FileOpen, null, tint = GlassNoir.pdfAccent, modifier = Modifier.size(30.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(stringResource(screen.title), fontWeight = FontWeight.Bold)
+                                            Text(stringResource(screen.subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
-        },
-        imagePreview = {},
-        placeImagePreview = false,
-        showImagePreviewAsStickyHeader = false,
-        placeControlsSeparately = true,
-        canShowScreenData = true,
-        noDataControls = {},
-        actions = {}
-    )
+        }
+    }
 
     EnhancedModalBottomSheet(
         visible = showSelectionPdfPicker,

@@ -17,4 +17,7 @@
     <string name="studio_pdf_no_results">No matching PDF tools</string>
     <string name="studio_pdf_pages">Pages</string>
     <string name="studio_pdf_layout">Document layout</string>
+    <string name="studio_pdf_workspace">Workspace</string>
+    <string name="studio_pdf_catalog">PDF tools</string>
+    <string name="studio_pdf_choose_task">What do you want to do?</string>
 </resources>
