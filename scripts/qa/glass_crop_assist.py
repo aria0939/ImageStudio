@@ -99,31 +99,42 @@ h=write_fixture("StudioQA-Horizon.png",horizon)
 s=write_fixture("StudioQA-Subject.png",bottle)
 before=[digest(h),digest(s)]
 time.sleep(3)
-open_crop("StudioQA-Horizon.png")
-click("Rotate")
-await_label("Undo",enabled=False)
-click("Auto level")
-# A confidently detected non-zero 8-degree horizon must create actual native rotation history.
-await_label("Undo",timeout=30,enabled=True)
-actual=angle(-8)
-g.snapshot("auto-level-applied")
-click("Undo");await_label("Redo",enabled=True);angle(0,0.2);g.snapshot("auto-level-undo")
-click("Redo");await_label("Undo",enabled=True);angle(actual,.2);g.snapshot("auto-level-redo")
-print("PASS: actual Auto level created reversible native crop rotation",flush=True)
-open_crop("StudioQA-Subject.png")
-click("Free")
-click("Smart crop")
-# Real local ONNX subject inference must generate an actual changed bitmap, not an overlay.
-await_label("Save",timeout=90,enabled=True)
-g.snapshot("smart-crop-applied")
-click("Undo")
-end=time.monotonic()+25
-while time.monotonic()<end:
-    raw=g.read_ui()
-    if not g.find(raw,"Save"):break
-    time.sleep(.5)
-else: raise AssertionError("Smart crop did not undo actual changed state")
-g.snapshot("smart-crop-undo")
-click("Redo");await_label("Save",enabled=True);g.snapshot("smart-crop-redo")
+failures=[]
+def auto_test():
+    open_crop("StudioQA-Horizon.png")
+    click("Rotate")
+    await_label("Undo",enabled=False)
+    click("Auto level")
+    # A confidently detected non-zero 8-degree horizon must create actual native rotation history.
+    await_label("Undo",timeout=30,enabled=True)
+    actual=angle(-8)
+    g.snapshot("auto-level-applied")
+    click("Undo");await_label("Redo",enabled=True);angle(0,0.2);g.snapshot("auto-level-undo")
+    click("Redo");await_label("Undo",enabled=True);angle(actual,.2);g.snapshot("auto-level-redo")
+    print("PASS: actual Auto level created reversible native crop rotation",flush=True)
+def smart_test():
+    open_crop("StudioQA-Subject.png")
+    click("Free")
+    click("Smart crop")
+    # Real local ONNX subject inference must generate an actual changed bitmap, not an overlay.
+    await_label("Save",timeout=90,enabled=True)
+    g.snapshot("smart-crop-applied")
+    click("Undo")
+    end=time.monotonic()+25
+    while time.monotonic()<end:
+        raw=g.read_ui()
+        if not g.find(raw,"Save"):break
+        time.sleep(.5)
+    else: raise AssertionError("Smart crop did not undo actual changed state")
+    g.snapshot("smart-crop-undo")
+    click("Redo");await_label("Save",enabled=True);g.snapshot("smart-crop-redo")
+    print("PASS: actual Smart crop produced a reversible bitmap", flush=True)
+for name,test in [("auto-level",auto_test),("smart-crop",smart_test)]:
+    try: test()
+    except Exception as e:
+        failures.append(name)
+        print(f"FAILED {name}: {e}",flush=True)
+        g.snapshot("failed-"+name)
 assert [digest(h),digest(s)]==before,"Crop modified input file"
-print("PASS: actual Smart crop produced a reversible bitmap; both inputs unchanged",flush=True)
+print("PASS: both fixture inputs unchanged",flush=True)
+assert not failures, "Incomplete Crop assist checks: "+", ".join(failures)
