@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.t8rin.imagetoolbox.core.domain.model.DomainAspectRatio
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
@@ -47,7 +49,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import com.t8rin.cropper.model.AspectRatio
@@ -220,7 +224,16 @@ fun CropContent(
             },
             onAdvanced = { showAdvanced = true },
             actions = actions,
-            emptyContent = { ImageNotPickedWidget(workspaceEntry = true, onPickImage = pickImage) },
+            emptyContent = {
+                // Keep the existing alternate-source picker discoverable before any
+                // image is loaded; the Replace long-press is available after loading.
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    ImageNotPickedWidget(workspaceEntry = true, onPickImage = pickImage)
+                    TextButton(onClick = { showOneTimeImagePickingDialog = true }) {
+                        Text(stringResource(R.string.studio_editor_sources))
+                    }
+                }
+            },
             canvas = { showNativeWheel, showGrid ->
             component.bitmap?.let { bitmap ->
                 component.currentUri?.let { imageUri ->
