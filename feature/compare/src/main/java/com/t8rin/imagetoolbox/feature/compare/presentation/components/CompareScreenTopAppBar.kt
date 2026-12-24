@@ -18,6 +18,15 @@
 package com.t8rin.imagetoolbox.feature.compare.presentation.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.widget.StudioWorkspaceHeader
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,43 +66,18 @@ fun CompareScreenTopAppBar(
     isLabelsEnabled: Boolean,
     isLabelsButtonVisible: Boolean
 ) {
-    if (imageNotPicked) {
-        EnhancedTopAppBar(
-            type = EnhancedTopAppBarType.Large,
-            scrollBehavior = scrollBehavior,
-            navigationIcon = {
-                EnhancedIconButton(
-                    onClick = onNavigationIconClick
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.exit)
-                    )
-                }
-            },
-            title = {
-                Text(
-                    text = stringResource(R.string.compare),
-                    modifier = Modifier.marquee()
-                )
-            },
-            actions = {
-                TopAppBarEmoji()
-            }
-        )
-    } else {
-        EnhancedTopAppBar(
-            navigationIcon = {
-                EnhancedIconButton(
-                    onClick = onNavigationIconClick
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.exit)
-                    )
-                }
-            },
-            actions = {
+    StudioWorkspaceHeader(
+        title = {
+            Text(if (imageNotPicked) stringResource(R.string.compare) else titleWhenBitmapsPicked,
+                modifier = Modifier.marquee())
+        },
+        onBack = onNavigationIconClick,
+        actions = {},
+        below = {
+            if (!imageNotPicked) {
+                GlassPanel(Modifier.fillMaxWidth(), radius = 18.dp, surface = GlassSurface.Navigation) {
+                    Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically) {
                 AnimatedVisibility(visible = isShareButtonVisible) {
                     ShareButton(onShare = onShareButtonClick)
                 }
@@ -132,15 +116,10 @@ fun CompareScreenTopAppBar(
                         )
                     }
                 }
-            },
-            title = {
-                AnimatedContent(
-                    targetState = titleWhenBitmapsPicked,
-                    modifier = Modifier.marquee()
-                ) { text ->
-                    Text(text)
+
+                    }
                 }
             }
-        )
-    }
+        }
+    )
 }

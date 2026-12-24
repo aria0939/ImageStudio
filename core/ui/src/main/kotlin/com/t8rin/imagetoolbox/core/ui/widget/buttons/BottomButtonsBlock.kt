@@ -72,6 +72,9 @@ import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.AddPhotoAlt
 import com.t8rin.imagetoolbox.core.resources.icons.Save
 import com.t8rin.imagetoolbox.core.ui.theme.appBackgroundBehind
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.theme.surfaceBackground
 import com.t8rin.imagetoolbox.core.ui.theme.takeColorFromScheme
 import com.t8rin.imagetoolbox.core.ui.theme.toAmoled
@@ -152,6 +155,8 @@ fun BottomButtonsBlock(
                     EnhancedFloatingActionButton(
                         onClick = onSecondaryButtonClick,
                         onLongClick = onSecondaryButtonLongClick,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         content = {
                             Spacer(Modifier.width(16.dp))
                             Icon(
@@ -293,34 +298,33 @@ fun BottomButtonsBlock(
                 }
             }
 
-            BottomAppBar(
-                containerColor = BottomAppBarDefaults.containerColor.toAmoled(),
-                modifier = Modifier
-                    .drawHorizontalStroke(
-                        top = true,
-                        enabled = enableHorizontalStroke
+            GlassNoirTheme {
+                GlassPanel(
+                    modifier = Modifier.fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    radius = 23.dp,
+                    surface = GlassSurface.Navigation
+                ) {
+                    BottomAppBar(
+                        containerColor = Color.Transparent,
+                        windowInsets = WindowInsets(0, 0, 0, 0),
+                        actions = {
+                            if (centerPortraitButtons) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    actions()
+                                    buttons()
+                                }
+                            } else actions()
+                        },
+                        floatingActionButton = if (centerPortraitButtons) null else buttons
                     )
-                    .drawHorizontalStroke(
-                        top = false,
-                        enabled = drawBothStrokes && enableHorizontalStroke
-                    )
-                    .appBackgroundBehind(),
-                actions = {
-                    if (centerPortraitButtons) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            actions()
-                            buttons()
-                        }
-                    } else {
-                        actions()
-                    }
-                },
-                floatingActionButton = if (centerPortraitButtons) null else buttons
-            )
+                }
+            }
         } else if (!floating) {
             val direction = LocalLayoutDirection.current
             Column(

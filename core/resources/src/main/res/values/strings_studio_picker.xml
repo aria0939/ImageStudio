@@ -46,4 +46,7 @@
     <string name="studio_picker_preferred_description">ImageStudio opens its own photo selector first. Pick a preferred alternative for the Sources menu.</string>
     <string name="studio_picker_embedded_title">ImageStudio picker</string>
     <string name="studio_picker_embedded_description">Browse and select photos in ImageStudio</string>
+    <string name="studio_file_intake_title">Start with a file</string>
+    <string name="studio_file_intake_body">Choose a file using your device’s file browser.</string>
+    <string name="studio_settings_item_count">%1$d settings</string>
 </resources>

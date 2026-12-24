@@ -99,6 +99,10 @@ jobs:
         run: |
           set -euo pipefail
           sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          if ! command -v pdfinfo >/dev/null || ! command -v pdftotext >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
           echo no | avdmanager create avd --force --name imagestudio-smoke --package 'system-images;android-35;google_apis;x86_64'

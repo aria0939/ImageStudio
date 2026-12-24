@@ -22,6 +22,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -37,6 +40,10 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.theme.appBackgroundBehind
 import com.t8rin.imagetoolbox.core.ui.theme.toAmoled
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.drawHorizontalStroke
@@ -54,6 +61,30 @@ fun EnhancedTopAppBar(
     drawHorizontalStroke: Boolean = true,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer
 ) {
+    // Standard app-owned headers share the compact Glass workspace visual language.
+    // Custom overlay bars with explicit color contracts (e.g. photo viewer) are retained.
+    if (colors == null) {
+        GlassNoirTheme {
+            GlassPanel(
+                modifier = modifier.fillMaxWidth().windowInsetsPadding(windowInsets)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                radius = 20.dp,
+                surface = GlassSurface.Navigation
+            ) {
+                val transparent = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent
+                )
+                if (type == EnhancedTopAppBarType.Center) {
+                    CenterAlignedTopAppBar(title = title, navigationIcon = navigationIcon, actions = actions,
+                        windowInsets = WindowInsets(0, 0, 0, 0), colors = transparent)
+                } else {
+                    TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions,
+                        windowInsets = WindowInsets(0, 0, 0, 0), colors = transparent)
+                }
+            }
+        }
+        return
+    }
     val usesBackdrop = colors == null && MaterialTheme.colorScheme.surface.alpha < 1f
     val palette = colors ?: EnhancedTopAppBarDefaults.colors(containerColor)
     val barColors = if (usesBackdrop) {

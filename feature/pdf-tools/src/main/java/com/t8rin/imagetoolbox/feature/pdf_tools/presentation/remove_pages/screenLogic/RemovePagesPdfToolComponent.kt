@@ -70,6 +70,8 @@ class RemovePagesPdfToolComponent @AssistedInject internal constructor(
     override fun getKey(): Pair<String, Uri?> = "removed" to uri
 
     fun setUri(uri: Uri?) {
+        // A new document must not inherit deletion selections from the old document.
+        if (_uri.value != uri) _pagesToDelete.value = emptyList()
         if (uri == null) {
             registerChangesCleared()
         } else {

@@ -20,4 +20,12 @@
     <string name="studio_pdf_workspace">Workspace</string>
     <string name="studio_pdf_catalog">PDF tools</string>
     <string name="studio_pdf_choose_task">What do you want to do?</string>
+    <string name="studio_pdf_remove_title">Select pages to remove</string>
+    <string name="studio_pdf_remove_instruction">Tap a page to mark it for removal. Unmarked pages will be kept in the exported PDF.</string>
+    <string name="studio_pdf_keep_pages">Pages to keep</string>
+    <string name="studio_pdf_removed_pages">Pages to remove</string>
+    <string name="studio_pdf_keep_one">Keep at least one page to export.</string>
+    <string name="studio_pdf_page_number">Page %1$d</string>
+    <string name="studio_pdf_page_remove">Remove</string>
+    <string name="studio_pdf_page_keep">Keep</string>
 </resources>

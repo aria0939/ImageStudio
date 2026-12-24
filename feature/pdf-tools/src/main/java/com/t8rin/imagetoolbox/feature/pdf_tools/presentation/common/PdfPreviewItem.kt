@@ -18,6 +18,7 @@
 package com.t8rin.imagetoolbox.feature.pdf_tools.presentation.common
 
 import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,10 +42,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.Delete
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ContextUtils.rememberFilename
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.rememberHumanFileSize
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.rememberPdfPages
@@ -62,13 +66,11 @@ internal fun PdfPreviewItem(
     previewUri: Uri? = uri,
     pageCount: Int = rememberPdfPages(previewUri).value
 ) {
+    GlassPanel(modifier.fillMaxWidth(), radius = 19.dp, surface = GlassSurface.Card) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .container(
-                resultPadding = 8.dp
-            )
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxWidth().padding(12.dp)
     ) {
         Picture(
             model = previewUri,
@@ -84,13 +86,15 @@ internal fun PdfPreviewItem(
             shape = RectangleShape,
             contentScale = ContentScale.Fit
         )
-        Spacer(Modifier.width(16.dp))
         Column(
             modifier = Modifier.weight(1f)
         ) {
             Text(
                 text = rememberFilename(uri) ?: uri.toString(),
-                style = PreferenceItemDefaults.TitleFontStyle
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(4.dp))
             val size = rememberHumanFileSize(uri)
@@ -104,7 +108,6 @@ internal fun PdfPreviewItem(
                 color = LocalContentColor.current.copy(alpha = 0.5f)
             )
         }
-        Spacer(Modifier.width(16.dp))
         EnhancedIconButton(
             onClick = onRemove,
             containerColor = MaterialTheme.colorScheme.errorContainer.copy(
@@ -115,8 +118,9 @@ internal fun PdfPreviewItem(
         ) {
             Icon(
                 imageVector = Icons.Outlined.Delete,
-                contentDescription = null
+                contentDescription = stringResource(R.string.remove)
             )
         }
     }
+}
 }

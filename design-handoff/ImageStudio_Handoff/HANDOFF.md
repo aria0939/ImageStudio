@@ -61,3 +61,6 @@ VersionCode 305, on redesign/glass-noir following B24 commit 40a1e347a8f042b7eeb
 
 ## B27 feedback
 VersionCode 307 after B26 commit 71bfb8d11d3bad3d79419a5c79f39cf8d3d4c3da. Verify full Android FOSS workflow and actual app-owned results for Home, Ready, Crop, conversion and other existing routes. Inspect Tools horizontal strip and ability to select PDF then switch Grid/List. Check explicit alternate system picker and permission denial on device. Keep same test signature; no production release or ads.
+
+## B28
+Build code 308. Shared workspace scaffolds, file entry, bottom bar, and PDF page removal redesigned; catalogue search only on explicit tap and improved spacing. Test keyboard absence at entry and repeat Tools tap, PDF removal using three-page synthetic fixture, original source preserved and actual export, crop/editor/conversion/Ready and batch regressions. Use audit inventory for further independent layouts, not cosmetic-only changes. No production Play/ads. Deliver only after verified tests, same test signature.

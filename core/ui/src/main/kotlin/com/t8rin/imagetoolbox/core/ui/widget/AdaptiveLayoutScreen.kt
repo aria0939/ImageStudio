@@ -19,9 +19,6 @@ package com.t8rin.imagetoolbox.core.ui.widget
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,23 +45,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -75,6 +67,9 @@ import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 import com.t8rin.imagetoolbox.core.ui.utils.animation.fancySlideTransition
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
 import com.t8rin.imagetoolbox.core.ui.utils.helper.shouldUseFloatingButtons
@@ -95,9 +90,7 @@ import com.t8rin.imagetoolbox.core.ui.widget.utils.isExpanded
 import com.t8rin.imagetoolbox.core.ui.widget.utils.rememberAvailableHeight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 @Composable
 fun AdaptiveLayoutScreen(
@@ -140,33 +133,7 @@ fun AdaptiveLayoutScreen(
     val settingsState = LocalSettingsState.current
 
     val imageState = settingsState.imageHeaderState
-    val isImagePreviewExpanded = imageState.isExpanded() && !useRegularStickyHeader
-
-    val topAppBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
-        state = topAppBarState, canScroll = { !isImagePreviewExpanded && !forceImagePreviewToMax }
-    )
-
-    LaunchedEffect(isImagePreviewExpanded, forceImagePreviewToMax) {
-        if (isImagePreviewExpanded || forceImagePreviewToMax) {
-            val limit = snapshotFlow { topAppBarState.heightOffsetLimit }
-                .first { it > -Float.MAX_VALUE }
-            val start = topAppBarState.heightOffset
-            if (start > limit) {
-                animate(
-                    initialValue = start,
-                    targetValue = limit,
-                    animationSpec = tween(
-                        durationMillis = ((start - limit) / 5f).roundToInt().coerceAtLeast(1),
-                        easing = LinearEasing
-                    )
-                ) { value, _ ->
-                    topAppBarState.heightOffset = value
-                }
-            }
-        }
-    }
-
+    GlassNoirTheme {
     Surface(
         color = MaterialTheme.colorScheme.background,
         modifier = Modifier.clearFocusOnTap(autoClearFocus)
@@ -174,37 +141,20 @@ fun AdaptiveLayoutScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
         ) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = Color.Transparent,
                 topBar = {
-                    Column(
-                        modifier = Modifier.drawHorizontalStroke(enabled = underTopAppBarContent != null)
-                    ) {
-                        EnhancedTopAppBar(
-                            type = EnhancedTopAppBarType.Large,
-                            scrollBehavior = scrollBehavior,
-                            title = title,
-                            drawHorizontalStroke = underTopAppBarContent == null,
-                            navigationIcon = {
-                                EnhancedIconButton(
-                                    onClick = onGoBack
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.ArrowBack,
-                                        contentDescription = stringResource(R.string.exit)
-                                    )
-                                }
-                            },
-                            actions = {
-                                if (!isPortrait && canShowScreenData && showActionsInTopAppBar) actions()
-                                topAppBarPersistentActions()
-                            }
-                        )
-                        underTopAppBarContent?.invoke(this)
-                    }
+                    StudioWorkspaceHeader(
+                        title = title,
+                        onBack = onGoBack,
+                        below = underTopAppBarContent,
+                        actions = {
+                            if (!isPortrait && canShowScreenData && showActionsInTopAppBar) actions()
+                            topAppBarPersistentActions()
+                        }
+                    )
                 },
                 contentWindowInsets = WindowInsets()
             ) { scaffoldPadding ->
@@ -255,12 +205,8 @@ fun AdaptiveLayoutScreen(
                             Box(
                                 modifier = Modifier
                                     .then(
-                                        if (controls != null) {
-                                            Modifier.container(
-                                                shape = RectangleShape,
-                                                color = MaterialTheme.colorScheme.surfaceContainerLow
-                                            )
-                                        } else Modifier
+                                        if (controls != null) Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp)
+                                        else Modifier
                                     )
                                     .fillMaxHeight()
                                     .padding(
@@ -273,7 +219,9 @@ fun AdaptiveLayoutScreen(
                                     .padding(20.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                imagePreview()
+                                GlassPanel(Modifier.fillMaxSize(), radius = 20.dp, surface = GlassSurface.Card) {
+                                    Box(Modifier.fillMaxSize().padding(4.dp)) { imagePreview() }
+                                }
                             }
                         }
 
@@ -312,9 +260,9 @@ fun AdaptiveLayoutScreen(
                             ScrollAnchoredLazyColumn(
                                 state = listState,
                                 contentPadding = PaddingValues(
-                                    bottom = (if (useFloatingButtons && canShowScreenData) {
-                                        maxOf(bottomInset, buttonsHeight)
-                                    } else bottomInset) + (if (!isPortrait && canShowScreenData) contentPadding else 100.dp),
+                                    bottom = if (isPortrait || useFloatingButtons || !canShowScreenData) {
+                                        maxOf(bottomInset, buttonsHeight) + 12.dp
+                                    } else bottomInset + contentPadding,
                                     top = if (!canShowScreenData || !isPortrait) contentPadding else portraitTopPadding,
                                     start = contentPadding + cutout,
                                     end = contentPadding
@@ -401,4 +349,5 @@ fun AdaptiveLayoutScreen(
             )
         }
     }
+}
 }

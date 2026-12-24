@@ -126,8 +126,7 @@ private fun CompareGlassBody(component: CompareComponent) {
     Box {
         Scaffold(
             modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
+                .fillMaxSize(),
             topBar = {
                 CompareScreenTopAppBar(
                     imageNotPicked = component.bitmapData == null,

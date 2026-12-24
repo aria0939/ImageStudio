@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -134,14 +135,38 @@ fun FileNotPickedWidget(
     isLarge: Boolean = defaultIsLarge(),
     containerColor: Color = Color.Unspecified,
 ) {
-    SourceNotPickedWidget(
-        onClick = onPickFile,
-        modifier = modifier,
-        text = text,
-        icon = currentScreenTwoToneIcon(Icons.TwoTone.FileOpen),
-        containerColor = containerColor,
-        isLarge = isLarge,
-    )
+    GlassNoirTheme {
+        BoxWithConstraints(contentAlignment = Alignment.Center) {
+            val width = min(maxWidth, if (isLarge) 420.dp else 340.dp)
+            val compactHeight = maxHeight < 210.dp
+            GlassPanel(
+                modifier = modifier.width(width).padding(8.dp),
+                surface = GlassSurface.Hero
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(if (compactHeight) 12.dp else 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    GlassPanel(radius = 17.dp, surface = GlassSurface.Action) {
+                        Icon(currentScreenTwoToneIcon(Icons.TwoTone.FileOpen), null,
+                            Modifier.size(if (compactHeight) 44.dp else 62.dp).padding(11.dp),
+                            tint = Color.White)
+                    }
+                    Text(stringResource(R.string.studio_file_intake_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    if (!compactHeight) Text(stringResource(R.string.studio_file_intake_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    Button(onClick = onPickFile, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(text, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

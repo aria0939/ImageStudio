@@ -30,3 +30,6 @@
 - [ ] B25: compile and run real emulator gallery for separated Compress tabs, app-owned multi-picker selection/removal, elastic Home navigation and existing regression routes; inspect screenshots before signing.
 - [x] B27: implement horizontal Glass category row, spaced header controls, shared app-owned primary image picker and shared empty-state styling.
 - [ ] B27: compile, run emulator routes, inspect screenshots, sign and deliver same-certificate APK if checks pass.
+- [x] B28: route source inventory, shared compact workspace/dock and file-intake redesign; catalogue spacing and autofocus fix; remove-pages PDF workflow UI.
+- [ ] B28: build and actual emulator PDF export, scroll/search, shared-route regressions. Inspect actual screenshots.
+- [ ] Subsequent targeted audit: direct Compare, settings, gallery, specialty tools, loaded controls and subroutes. Preserve all engines/credits.

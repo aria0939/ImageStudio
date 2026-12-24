@@ -44,7 +44,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -62,7 +61,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -74,6 +72,7 @@ import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
 import com.t8rin.imagetoolbox.core.ui.theme.appBackgroundBehind
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.utils.animation.fancySlideTransition
 import com.t8rin.imagetoolbox.core.ui.utils.helper.PredictiveBackObserver
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
@@ -125,9 +124,6 @@ fun AdaptiveBottomScaffoldLayoutScreen(
 
     val settingsState = LocalSettingsState.current
 
-    val scrollBehavior = if (collapseTopAppBarWhenHaveData && canShowScreenData) null
-    else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-
     val scaffoldState = rememberBottomSheetScaffoldState(
         bottomSheetState = rememberBottomSheetState(
             initialValue = SheetValue.PartiallyExpanded,
@@ -157,36 +153,17 @@ fun AdaptiveBottomScaffoldLayoutScreen(
             Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .then(
-                    if (scrollBehavior != null) {
-                        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-                    } else Modifier
-                )
         ) {
             Scaffold(
                 containerColor = Color.Transparent,
                 topBar = {
-                    EnhancedTopAppBar(
-                        type = if (collapseTopAppBarWhenHaveData && canShowScreenData) EnhancedTopAppBarType.Normal
-                        else EnhancedTopAppBarType.Large,
-                        scrollBehavior = scrollBehavior,
+                    StudioWorkspaceHeader(
                         title = title,
-                        navigationIcon = {
-                            EnhancedIconButton(
-                                onClick = onGoBack
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.ArrowBack,
-                                    contentDescription = stringResource(R.string.exit)
-                                )
-                            }
-                        },
+                        onBack = onGoBack,
                         actions = {
-                            if (!isPortrait && canShowScreenData && showActionsInTopAppBar) actions(
-                                scaffoldState
-                            )
+                            if (!isPortrait && canShowScreenData && showActionsInTopAppBar) actions(scaffoldState)
                             topAppBarPersistentActions(scaffoldState)
-                        },
+                        }
                     )
                 },
                 contentWindowInsets = WindowInsets()
@@ -309,6 +286,7 @@ fun AdaptiveBottomScaffoldLayoutScreen(
     }
     val scope = rememberCoroutineScope()
 
+    GlassNoirTheme {
     Surface(
         color = MaterialTheme.colorScheme.background,
         modifier = modifier.clearFocusOnTap(autoClearFocus)
@@ -359,7 +337,7 @@ fun AdaptiveBottomScaffoldLayoutScreen(
                 BottomSheetScaffold(
                     modifier = Modifier.fillMaxSize(),
                     scaffoldState = scaffoldState,
-                    sheetPeekHeight = 80.dp + WindowInsets.navigationBars.asPaddingValues()
+                    sheetPeekHeight = 88.dp + WindowInsets.navigationBars.asPaddingValues()
                         .calculateBottomPadding(),
                     sheetDragHandle = null,
                     sheetShape = RectangleShape,
@@ -431,4 +409,5 @@ fun AdaptiveBottomScaffoldLayoutScreen(
         enabled = !shouldDisableBackHandler,
         onBack = onGoBack
     )
+}
 }

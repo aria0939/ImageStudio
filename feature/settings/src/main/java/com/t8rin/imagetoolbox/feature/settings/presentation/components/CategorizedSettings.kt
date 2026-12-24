@@ -27,6 +27,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
@@ -100,9 +105,11 @@ internal fun CategorizedSettings(
             LazyVerticalStaggeredGrid(
                 state = state,
                 contentPadding = padding,
-                columns = StaggeredGridCells.Adaptive(300.dp),
-                verticalItemSpacing = if (group == null || oneColumn) 4.dp else 16.dp,
-                horizontalArrangement = Arrangement.spacedBy(if (group == null) 4.dp else 0.dp),
+                columns = StaggeredGridCells.Adaptive(
+                    if (group == null) (153 * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp else 300.dp
+                ),
+                verticalItemSpacing = if (group == null) 12.dp else if (oneColumn) 6.dp else 16.dp,
+                horizontalArrangement = Arrangement.spacedBy(if (group == null) 12.dp else 0.dp),
                 flingBehavior = enhancedFlingBehavior()
             ) {
                 if (group == null) {
@@ -112,21 +119,26 @@ internal fun CategorizedSettings(
                     ) { index, item ->
                         GlassPanel(
                             modifier = Modifier.fillMaxWidth(),
-                            radius = GlassNoir.TileRadius,
+                            radius = 20.dp,
+                            surface = GlassSurface.Card,
                             onClick = { onSelectGroup(item) }
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            Column(
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 132.dp).padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(item.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(26.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(stringResource(item.titleId), fontWeight = FontWeight.Bold)
-                                    Text(item.settingsList.take(3).map { stringResource(it.title) }.joinToString(", "),
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                GlassPanel(radius = 13.dp, surface = GlassSurface.Hero) {
+                                    Icon(item.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(42.dp).padding(10.dp))
                                 }
+                                Text(stringResource(item.titleId), fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium, maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(R.string.studio_settings_item_count, item.settingsList.size),
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                Text(item.settingsList.take(2).map { stringResource(it.title) }.joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

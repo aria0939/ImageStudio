@@ -1,0 +1,239 @@
+# B28 route audit (source-level)
+
+Every registered child type is listed below. Shared workspace, header and file intake have been redesigned at the common entry points. This list is a code inventory, not evidence that every tool or internal state was visually tested. Some direct routes, specialized dialogs, and loaded controls still need purpose-specific layout reviews. No route or permission removed; no store publication.
+
+## Registered child types (107)
+- ApngTools
+- ArcadeGames
+- ArcadeStatistics
+- Cipher
+- CollageMaker
+- ColorTools
+- Compare
+- Crop
+- DeleteExif
+- BatchRename
+- DocumentScanner
+- Draw
+- DuplicateFinder
+- EasterEgg
+- EraseBackground
+- Filter
+- FormatConversion
+- Curves
+- PaletteTools
+- PalettePdfTool
+- GifTools
+- GradientMaker
+- ImagePreview
+- ImageSplitting
+- ImageStacking
+- Photomosaic
+- MultiFrameFusion
+- CompressionLab
+- CodePreview
+- ScreenshotFraming
+- EmojiKitchen
+- Gallery
+- ImageStitching
+- JxlTools
+- LimitResize
+- LoadNetImage
+- Main
+- FractalGeneration
+- NoiseGeneration
+- TextureGeneration
+- RootPdfTools
+- PickColorFromImage
+- RecognizeText
+- ResizeAndConvert
+- ScanQrCode
+- Settings
+- ThemeLibrary
+- SettingsCategory
+- ShaderStudio
+- Help
+- Assistant
+- SingleEdit
+- RootSvgTools
+- SvgOptimizer
+- SvgEditor
+- SvgMaker
+- Watermarking
+- WebpTools
+- TiffTools
+- BatchStudio
+- WeightResize
+- ArchiveTools
+- LibrariesInfo
+- AppLogs
+- UsageStatistics
+- MarkupLayers
+- Base64Tools
+- ChecksumTools
+- MeshGradients
+- EditExif
+- ImageCutter
+- AudioCoverExtractor
+- LibraryDetails
+- WallpapersExport
+- AsciiArt
+- AiTools
+- ColorLibrary
+- MergePdfTool
+- ComparePdfTool
+- ResizePdfPagesTool
+- SanitizePdfTool
+- SplitPdfTool
+- RotatePdfTool
+- RearrangePdfTool
+- PageNumbersPdfTool
+- OCRPdfTool
+- WatermarkPdfTool
+- SignaturePdfTool
+- ProtectPdfTool
+- UnlockPdfTool
+- CompressPdfTool
+- GrayscalePdfTool
+- PdfDarkModeTool
+- RepairPdfTool
+- MetadataPdfTool
+- RemovePagesPdfTool
+- CropPdfTool
+- FlattenPdfTool
+- ExtractImagesPdfTool
+- ZipConvertPdfTool
+- ComicToPdfTool
+- PrintPdfTool
+- PreviewPdfTool
+- ImagesToPdfTool
+- PdfContactSheetTool
+- ExtractPagesPdfTool
+- RemoveAnnotationsPdfTool
+
+## Presentation entry-point inventory (119)
+- `feature/ai-tools/src/main/java/com/t8rin/imagetoolbox/feature/ai_tools/presentation/AiToolsContent.kt`: shared adaptive workspace
+- `feature/apng-tools/src/main/java/com/t8rin/imagetoolbox/feature/apng_tools/presentation/ApngToolsContent.kt`: shared adaptive workspace
+- `feature/app-logs/src/main/java/com/t8rin/imagetoolbox/presentation/app_logs/AppLogsContent.kt`: separate header
+- `feature/arcade-games/src/main/java/com/t8rin/imagetoolbox/feature/arcade_games/presentation/ArcadeGamesContent.kt`: shared adaptive workspace
+- `feature/archive-tools/src/main/java/com/t8rin/imagetoolbox/feature/archive_tools/presentation/ArchiveToolsContent.kt`: shared adaptive workspace
+- `feature/ascii-art/src/main/java/com/t8rin/imagetoolbox/feature/ascii_art/presentation/AsciiArtContent.kt`: shared adaptive workspace
+- `feature/assistant/src/main/java/com/t8rin/imagetoolbox/feature/assistant/presentation/components/AssistantTopBar.kt`: separate header
+- `feature/base64-tools/src/main/java/com/t8rin/imagetoolbox/feature/base64_tools/presentation/Base64ToolsContent.kt`: shared adaptive workspace
+- `feature/batch-rename/src/main/java/com/t8rin/imagetoolbox/feature/batchrename/presentation/BatchRenameContent.kt`: shared adaptive workspace, Glass theme
+- `feature/checksum-tools/src/main/java/com/t8rin/imagetoolbox/feature/checksum_tools/presentation/ChecksumToolsContent.kt`: shared adaptive workspace
+- `feature/cipher/src/main/java/com/t8rin/imagetoolbox/feature/cipher/presentation/CipherContent.kt`: shared adaptive workspace
+- `feature/code-preview/src/main/java/com/t8rin/imagetoolbox/feature/code_preview/presentation/CodePreviewContent.kt`: shared adaptive workspace
+- `feature/collage-maker/src/main/java/com/t8rin/imagetoolbox/collage_maker/presentation/CollageMakerContent.kt`: shared canvas/sheet workspace
+- `feature/color-library/src/main/java/com/t8rin/imagetoolbox/color_library/presentation/ColorLibraryContent.kt`: separate header
+- `feature/color-tools/src/main/java/com/t8rin/imagetoolbox/color_tools/presentation/ColorToolsContent.kt`: shared adaptive workspace
+- `feature/compare/src/main/java/com/t8rin/imagetoolbox/feature/compare/presentation/CompareContent.kt`: Glass theme
+- `feature/compare/src/main/java/com/t8rin/imagetoolbox/feature/compare/presentation/components/CompareScreenTopAppBar.kt`: separate header
+- `feature/compression-lab/src/main/java/com/t8rin/imagetoolbox/feature/compression_lab/presentation/CompressionLabContent.kt`: shared adaptive workspace
+- `feature/crop/src/main/java/com/t8rin/imagetoolbox/feature/crop/presentation/CropContent.kt`: shared canvas/sheet workspace
+- `feature/curves/src/main/java/com/t8rin/imagetoolbox/feature/curves/presentation/CurvesContent.kt`: shared adaptive workspace
+- `feature/delete-exif/src/main/java/com/t8rin/imagetoolbox/feature/delete_exif/presentation/DeleteExifContent.kt`: shared adaptive workspace
+- `feature/document-scanner/src/main/java/com/t8rin/imagetoolbox/feature/document_scanner/presentation/DocumentScannerContent.kt`: shared adaptive workspace
+- `feature/draw/src/main/java/com/t8rin/imagetoolbox/feature/draw/presentation/DrawContent.kt`: shared canvas/sheet workspace
+- `feature/duplicate-finder/src/main/java/com/t8rin/imagetoolbox/feature/duplicate_finder/presentation/DuplicateFinderContent.kt`: shared adaptive workspace
+- `feature/easter-egg/src/main/java/com/t8rin/imagetoolbox/feature/easter_egg/presentation/EasterEggContent.kt`: separate header
+- `feature/edit-exif/src/main/java/com/t8rin/imagetoolbox/feature/edit_exif/presentation/EditExifContent.kt`: shared adaptive workspace
+- `feature/emoji-kitchen/src/main/java/com/t8rin/imagetoolbox/feature/emoji_kitchen/presentation/EmojiKitchenContent.kt`: shared adaptive workspace
+- `feature/erase-background/src/main/java/com/t8rin/imagetoolbox/feature/erase_background/presentation/EraseBackgroundContent.kt`: shared canvas/sheet workspace
+- `feature/filters/src/main/java/com/t8rin/imagetoolbox/feature/filters/presentation/FiltersContent.kt`: shared adaptive workspace
+- `feature/format-conversion/src/main/java/com/t8rin/imagetoolbox/feature/format_conversion/presentation/FormatConversionContent.kt`: Glass theme
+- `feature/fractal-generation/src/main/java/com/t8rin/imagetoolbox/feature/fractal_generation/presentation/FractalGenerationContent.kt`: shared canvas/sheet workspace
+- `feature/gif-tools/src/main/java/com/t8rin/imagetoolbox/feature/gif_tools/presentation/GifToolsContent.kt`: shared adaptive workspace
+- `feature/gradient-maker/src/main/java/com/t8rin/imagetoolbox/feature/gradient_maker/presentation/GradientMakerContent.kt`: shared adaptive workspace
+- `feature/help/src/main/java/com/t8rin/imagetoolbox/feature/help/presentation/components/HelpScaffold.kt`: separate header
+- `feature/image-cutting/src/main/java/com/t8rin/imagetoolbox/image_cutting/presentation/ImageCutterContent.kt`: shared adaptive workspace
+- `feature/image-preview/src/main/java/com/t8rin/imagetoolbox/feature/image_preview/presentation/ImagePreviewContent.kt`: separate header
+- `feature/image-splitting/src/main/java/com/t8rin/imagetoolbox/image_splitting/presentation/ImageSplitterContent.kt`: shared adaptive workspace
+- `feature/image-stacking/src/main/java/com/t8rin/imagetoolbox/feature/image_stacking/presentation/ImageStackingContent.kt`: shared adaptive workspace
+- `feature/image-stitch/src/main/java/com/t8rin/imagetoolbox/feature/image_stitch/presentation/ImageStitchingContent.kt`: shared adaptive workspace
+- `feature/jxl-tools/src/main/java/com/t8rin/imagetoolbox/feature/jxl_tools/presentation/JxlToolsContent.kt`: shared adaptive workspace
+- `feature/libraries-info/src/main/java/com/t8rin/imagetoolbox/feature/libraries_info/presentation/LibrariesInfoContent.kt`: separate header
+- `feature/library-details/src/main/java/com/t8rin/imagetoolbox/library_details/presentation/LibraryDetailsContent.kt`: separate header
+- `feature/limits-resize/src/main/java/com/t8rin/imagetoolbox/feature/limits_resize/presentation/LimitsResizeContent.kt`: Glass theme
+- `feature/load-net-image/src/main/java/com/t8rin/imagetoolbox/feature/load_net_image/presentation/LoadNetImageContent.kt`: shared adaptive workspace
+- `feature/main/src/main/java/com/t8rin/imagetoolbox/feature/main/presentation/components/GlassStudio.kt`: Glass theme
+- `feature/main/src/main/java/com/t8rin/imagetoolbox/feature/main/presentation/components/MainTopAppBar.kt`: separate header
+- `feature/markup-layers/src/main/java/com/t8rin/imagetoolbox/feature/markup_layers/presentation/MarkupLayersContent.kt`: shared canvas/sheet workspace
+- `feature/media-picker/src/main/java/com/t8rin/imagetoolbox/feature/media_picker/presentation/components/MediaImagePager.kt`: separate header
+- `feature/media-picker/src/main/java/com/t8rin/imagetoolbox/feature/media_picker/presentation/components/MediaPickerRootContent.kt`: Glass theme
+- `feature/media-picker/src/main/java/com/t8rin/imagetoolbox/feature/media_picker/presentation/components/MediaPickerRootContentEmbeddable.kt`: separate header
+- `feature/mesh-gradients/src/main/java/com/t8rin/imagetoolbox/feature/mesh_gradients/presentation/MeshGradientsContent.kt`: separate header
+- `feature/multi-frame-fusion/src/main/java/com/t8rin/imagetoolbox/feature/multi_frame_fusion/presentation/MultiFrameFusionContent.kt`: shared adaptive workspace
+- `feature/noise-generation/src/main/java/com/t8rin/imagetoolbox/noise_generation/presentation/NoiseGenerationContent.kt`: shared adaptive workspace
+- `feature/palette-pdf/src/main/java/com/t8rin/imagetoolbox/feature/palette_pdf/presentation/PalettePdfToolContent.kt`: shared adaptive workspace
+- `feature/palette-tools/src/main/java/com/t8rin/imagetoolbox/feature/palette_tools/presentation/PaletteToolsContent.kt`: shared adaptive workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/comic_to_pdf/ComicToPdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/common/BasePdfToolContent.kt`: shared adaptive workspace, PDF workspace, Glass theme
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/common/BatchPdfToolContent.kt`: PDF workspace, batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/compare/ComparePdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/compress/CompressPdfToolContent.kt`: batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/contact_sheet/PdfContactSheetToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/crop/CropPdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/dark_mode/PdfDarkModeToolContent.kt`: batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/extract_images/ExtractImagesPdfToolContent.kt`: batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/extract_pages/ExtractPagesPdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/flatten/FlattenPdfToolContent.kt`: batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/grayscale/GrayscalePdfToolContent.kt`: batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/images_to_pdf/ImagesToPdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/merge/MergePdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/metadata/MetadataPdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/ocr/OCRPdfToolContent.kt`: batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/page_numbers/PageNumbersPdfToolContent.kt`: batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/preview/PreviewPdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/print/PrintPdfToolContent.kt`: batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/protect/ProtectPdfToolContent.kt`: batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/rearrange/RearrangePdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/remove_annotations/RemoveAnnotationsPdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/remove_pages/RemovePagesPdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/repair/RepairPdfToolContent.kt`: batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/resize_pages/ResizePdfPagesToolContent.kt`: batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/root/RootPdfToolsContent.kt`: Glass theme
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/rotate/RotatePdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/sanitize/SanitizePdfToolContent.kt`: batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/signature/SignaturePdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/split/SplitPdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/unlock/UnlockPdfToolContent.kt`: batch PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/watermark/WatermarkPdfToolContent.kt`: PDF workspace
+- `feature/pdf-tools/src/main/java/com/t8rin/imagetoolbox/feature/pdf_tools/presentation/zip_convert/ZipConvertPdfToolContent.kt`: batch PDF workspace
+- `feature/photomosaic/src/main/java/com/t8rin/imagetoolbox/feature/photomosaic/presentation/PhotomosaicContent.kt`: shared adaptive workspace
+- `feature/pick-color/src/main/java/com/t8rin/imagetoolbox/feature/pick_color/presentation/components/PickColorFromImageTopAppBar.kt`: separate header
+- `feature/recognize-text/src/main/java/com/t8rin/imagetoolbox/feature/recognize/text/presentation/RecognizeTextContent.kt`: shared adaptive workspace
+- `feature/resize-convert/src/main/java/com/t8rin/imagetoolbox/feature/resize_convert/presentation/ResizeAndConvertContent.kt`: Glass theme
+- `feature/scan-qr-code/src/main/java/com/t8rin/imagetoolbox/feature/scan_qr_code/presentation/ScanQrCodeContent.kt`: shared adaptive workspace
+- `feature/screenshot-framing/src/main/java/com/t8rin/imagetoolbox/feature/screenshot_framing/presentation/ScreenshotFramingContent.kt`: shared adaptive workspace
+- `feature/settings/src/main/java/com/t8rin/imagetoolbox/feature/settings/presentation/SettingsContent.kt`: separate header, Glass theme
+- `feature/settings/src/main/java/com/t8rin/imagetoolbox/feature/settings/presentation/ThemeEditorContent.kt`: shared adaptive workspace
+- `feature/settings/src/main/java/com/t8rin/imagetoolbox/feature/settings/presentation/components/ThemeLibraryContent.kt`: shared adaptive workspace
+- `feature/settings/src/main/java/com/t8rin/imagetoolbox/feature/settings/presentation/components/additional/FullscreenDebugMenu.kt`: separate header
+- `feature/shader-studio/src/main/java/com/t8rin/imagetoolbox/feature/shader_studio/presentation/ShaderStudioContent.kt`: shared adaptive workspace
+- `feature/single-edit/src/main/java/com/t8rin/imagetoolbox/feature/single_edit/presentation/SingleEditContent.kt`: Glass theme
+- `feature/single-edit/src/main/java/com/t8rin/imagetoolbox/feature/single_edit/presentation/components/CropEditOption.kt`: separate header
+- `feature/single-edit/src/main/java/com/t8rin/imagetoolbox/feature/single_edit/presentation/components/DrawEditOption.kt`: separate header
+- `feature/single-edit/src/main/java/com/t8rin/imagetoolbox/feature/single_edit/presentation/components/EraseBackgroundEditOption.kt`: separate header
+- `feature/single-edit/src/main/java/com/t8rin/imagetoolbox/feature/single_edit/presentation/components/FilterEditOption.kt`: separate header
+- `feature/single-edit/src/main/java/com/t8rin/imagetoolbox/feature/single_edit/presentation/components/ToneCurvesEditOption.kt`: separate header
+- `feature/svg-tools/src/main/java/com/t8rin/imagetoolbox/feature/svg_tools/presentation/editor/SvgEditorContent.kt`: shared adaptive workspace
+- `feature/svg-tools/src/main/java/com/t8rin/imagetoolbox/feature/svg_tools/presentation/images_to_svg/SvgMakerContent.kt`: shared adaptive workspace
+- `feature/svg-tools/src/main/java/com/t8rin/imagetoolbox/feature/svg_tools/presentation/optimizer/SvgOptimizerContent.kt`: shared adaptive workspace
+- `feature/svg-tools/src/main/java/com/t8rin/imagetoolbox/feature/svg_tools/presentation/root/RootSvgToolsContent.kt`: shared adaptive workspace
+- `feature/texture-generation/src/main/java/com/t8rin/imagetoolbox/texture_generation/presentation/TextureGenerationContent.kt`: shared adaptive workspace
+- `feature/tiff-tools/src/main/java/com/t8rin/imagetoolbox/feature/tiff_tools/presentation/TiffToolsContent.kt`: shared adaptive workspace
+- `feature/usage-statistics/src/main/java/com/t8rin/imagetoolbox/feature/usage_statistics/presentation/ArcadeStatisticsContent.kt`: separate header
+- `feature/usage-statistics/src/main/java/com/t8rin/imagetoolbox/feature/usage_statistics/presentation/UsageStatisticsContent.kt`: separate header, Glass theme
+- `feature/wallpapers-export/src/main/java/com/t8rin/imagetoolbox/feature/wallpapers_export/presentation/WallpapersExportContent.kt`: shared adaptive workspace
+- `feature/watermarking/src/main/java/com/t8rin/imagetoolbox/feature/watermarking/presentation/WatermarkingContent.kt`: shared adaptive workspace
+- `feature/webp-tools/src/main/java/com/t8rin/imagetoolbox/feature/webp_tools/presentation/WebpToolsContent.kt`: shared adaptive workspace
+- `feature/weight-resize/src/main/java/com/t8rin/imagetoolbox/feature/weight_resize/presentation/BatchStudioContent.kt`: Glass theme
+- `feature/weight-resize/src/main/java/com/t8rin/imagetoolbox/feature/weight_resize/presentation/ReadyToUploadContent.kt`: Glass theme
+- `feature/weight-resize/src/main/java/com/t8rin/imagetoolbox/feature/weight_resize/presentation/WeightResizeContent.kt`: Glass theme
+
+## B28 implementation coverage and next review
+- Shared AdaptiveLayoutScreen: 49 feature call sites, including BasePdfToolContent; AdaptiveBottomScaffoldLayoutScreen: 6 feature call sites. Common legacy oversized header is replaced by a compact workspace header and Glass docks. Direct EnhancedTopAppBar defaults likewise use the compact Glass treatment; explicit custom overlay color contracts are preserved.
+- PDF Base and batch screens: explicit single file intake, compact workspace, existing password/SAF/export callbacks. Remove-pages uses page previews, removed/kept metrics, accessibility selection, valid save and resets selections when a different document is picked.
+- Compare: compact full title and separate transform/action strip using original handlers; Settings group catalogue uses responsive dashboard tiles.
+- Still needs targeted workflow review beyond shared shell: special-purpose canvases, settings individual panels, gallery-specific controls, image composition/AI/specialty editors and all document tools in loaded states. Prefer actual workflow checks and distinct layouts, not only new colors.

@@ -201,6 +201,19 @@ def tools():
     capture("02-all-tools","All tools")
     assert not find(read_ui(),"Start with an image"), "Tools route did not open"
 
+    raw=read_ui()
+    assert not any(n.get("focused")=="true" for n in find(raw,"Find a tool")), "Opening Tools focused search"
+    assert not re.search(r"mInputShown=true",adb("shell","dumpsys","input_method").decode(errors="ignore")), "Opening Tools showed keyboard"
+    tap("Tools",bottom=True)
+    raw=read_ui()
+    assert not any(n.get("focused")=="true" for n in find(raw,"Find a tool")), "Retapping Tools focused search"
+    tap("Find a tool")
+    adb("shell","input","text","Crop")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    wait_for("Crop")
+    tap("Clear")
+    wait_for("Single Edit")
+
 
     # Swipe the actual horizontal chip row; selection must not snap to All.
     raw=wait_for("All")
@@ -317,6 +330,85 @@ def pdf_create():
     tap("Create PDF")
     capture("10-pdf-create","Images to PDF")
 
+def seed_pdf():
+    # Three independently labelled synthetic pages, created solely for QA.
+    objects=[
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R] /Count 3 >>",
+    ]
+    for index in range(3):
+        stream=f"BT /F1 24 Tf 45 150 Td (StudioQA Page {index+1}) Tj ET".encode()
+        objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 220] /Resources << /Font << /F1 9 0 R >> >> /Contents {4+index*2} 0 R >>".encode())
+        objects.append(f"<< /Length {len(stream)} >>\nstream\n".encode()+stream+b"\nendstream")
+    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    pdf=bytearray(b"%PDF-1.4\n")
+    offsets=[0]
+    for i,body in enumerate(objects,1):
+        offsets.append(len(pdf))
+        pdf+=f"{i} 0 obj\n".encode()+body+b"\nendobj\n"
+    xref=len(pdf)
+    pdf+=f"xref\n0 {len(offsets)}\n0000000000 65535 f \n".encode()
+    for offset in offsets[1:]:
+        pdf+=f"{offset:010d} 00000 n \n".encode()
+    pdf+=f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    path=OUT/"StudioQA-remove.pdf"
+    path.write_bytes(pdf)
+    adb("shell","mkdir","-p","/sdcard/Download")
+    adb("push",str(path),"/sdcard/Download/StudioQA-remove.pdf")
+    adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file:///sdcard/Download/StudioQA-remove.pdf")
+
+def pdf_remove_pages():
+    seed_pdf()
+    launch_home()
+    tap("PDF Studio")
+    tap("PDF tools")
+    tap("Search PDF tools")
+    adb("shell","input","text","Remove%sPDF%spages")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    tap("Remove PDF pages")
+    capture("19-remove-pdf-empty","Start with a file")
+    tap("Pick file to start")
+    time.sleep(2)
+    raw=read_ui()
+    if not find(raw,"StudioQA-remove.pdf"):
+        # Android's real document picker, not an app-created mock.
+        for label in ["Show roots","Open from","Downloads"]:
+            if find(raw,label):
+                tap(label)
+                raw=read_ui()
+                if find(raw,"StudioQA-remove.pdf"): break
+    if not find(raw,"StudioQA-remove.pdf"):
+        if find(raw,"Search"):
+            tap("Search")
+            adb("shell","input","text","StudioQA-remove")
+    tap("StudioQA-remove.pdf")
+    capture("19-remove-pdf-loaded","Select pages to remove")
+    scroll_dialog_to("Page 2")
+    tap("Page 2")
+    capture("19-remove-pdf-marked","Pages to remove")
+    assert find(read_ui(),"Remove"),"Marked page state missing"
+    original=adb("shell","sha256sum","/sdcard/Download/StudioQA-remove.pdf")
+    tap("Save",bottom=True)
+    capture("19-remove-pdf-destination","SAVE")
+    tap("SAVE",bottom=True)
+    time.sleep(4)
+    assert adb("shell","sha256sum","/sdcard/Download/StudioQA-remove.pdf")==original,"Original PDF changed"
+    # The operation is verified on-device through output file creation, not only UI labels.
+    paths=adb("shell","find /sdcard/Download /sdcard/Documents -name '*.pdf' 2>/dev/null || true").decode().splitlines()
+    paths=[v for v in paths if v!="/sdcard/Download/StudioQA-remove.pdf"]
+    assert paths,"No new PDF output"
+    verified=False
+    for idx,path in enumerate(paths):
+        dest=OUT/f"verified-removed-pages-{idx}.pdf"
+        adb("pull",path,str(dest))
+        info=subprocess.check_output(["pdfinfo",str(dest)]).decode()
+        if re.search(r"^Pages:\s+2$",info,re.MULTILINE):
+            extracted=subprocess.check_output(["pdftotext",str(dest),"-"]).decode()
+            verified=("StudioQA Page 1" in extracted and "StudioQA Page 3" in extracted and "StudioQA Page 2" not in extracted)
+            if verified: break
+    assert verified, "Export did not retain exactly original pages 1 and 3"
+    print("PASS: actual 2-page PDF verified, selected page removed, original file SHA unchanged",flush=True)
+
 def jpeg_dimensions(data):
     import struct
     assert data[:2]==b"\xff\xd8"
@@ -402,7 +494,7 @@ def batch_studio():
 seed_photos()
 adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
 failed=[]
-for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("compress-export",compress_and_export),("editor",editor),("pdf-workspace",pdf_create),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("native-batch-rename",batch)]:
+for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("native-batch-rename",batch)]:
     try:
         fn()
     except Exception as e:

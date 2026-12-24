@@ -77,7 +77,7 @@ fun TopAppBarEmoji(
                     EmojiItem(
                         emoji = emoji,
                         animatedEmoji = animatedEmoji,
-                        fontSize = MaterialTheme.typography.headlineLarge.fontSize,
+                        fontSize = MaterialTheme.typography.titleMedium.fontSize,
                         modifier = if (index != count - 1) {
                             Modifier.padding(end = 2.dp)
                         } else {

@@ -52,8 +52,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.CornerRadius
@@ -70,6 +68,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -120,7 +120,6 @@ internal fun GlassStudio(
     var libraryTab by rememberSaveable { mutableStateOf(StudioLibraryTab.Saved) }
     var category by rememberSaveable { mutableIntStateOf(R.string.all) }
     var query by rememberSaveable { mutableStateOf("") }
-    var focusSearch by rememberSaveable { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var pickerOpen by rememberSaveable { mutableStateOf(false) }
     var pickerTargetId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -130,10 +129,12 @@ internal fun GlassStudio(
         pickerOpen = true
     }
 
+    val pageFocus = LocalFocusManager.current
     fun openTools(search: Boolean) {
+        // Opening the catalogue must never request the keyboard. Search is explicit.
+        pageFocus.clearFocus(force = true)
         category = R.string.all
         query = ""
-        focusSearch = search
         page = StudioPage.Tools
     }
 
@@ -172,15 +173,15 @@ internal fun GlassStudio(
                 StudioNavigation(
                     rail = rail,
                     page = page,
-                    onHome = { page = StudioPage.Home },
+                    onHome = { pageFocus.clearFocus(force = true); page = StudioPage.Home },
                     onTools = {
                         if (page != StudioPage.Tools) openTools(search = false)
-                        else if (settings.screensSearchEnabled) focusSearch = true
+                        else pageFocus.clearFocus(force = true)
                     },
                     onFavorites = {
                         if (page != StudioPage.Favorites) {
                             query = ""
-                            focusSearch = false
+                            pageFocus.clearFocus(force = true)
                             page = StudioPage.Favorites
                         }
                     },
@@ -207,6 +208,7 @@ internal fun GlassStudio(
                         ) {
                             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
                             GlassIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.studio_home), {
+                                pageFocus.clearFocus(force = true)
                                 query = ""
                                 page = StudioPage.Home
                             }, mirror = rtl)
@@ -260,7 +262,7 @@ internal fun GlassStudio(
 
                         if (page == StudioPage.Tools && query.isEmpty()) {
                             StudioToolCard(Screen.BatchStudio(), onOpen = { onNavigate(Screen.BatchStudio()) }, listMode = true)
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(12.dp))
                         }
                         if (page == StudioPage.Favorites) {
                             Text(stringResource(R.string.studio_library_subtitle), color = colors.onSurfaceVariant)
@@ -276,15 +278,17 @@ internal fun GlassStudio(
                             Spacer(Modifier.height(8.dp))
                         }
                         if (settings.screensSearchEnabled && (page != StudioPage.Favorites || libraryTab == StudioLibraryTab.Saved || libraryTab == StudioLibraryTab.Recent)) {
-                            val requester = remember { FocusRequester() }
                             val focusManager = LocalFocusManager.current
+                            val searchLabel = stringResource(R.string.studio_find_tool)
+                            key(page, libraryTab) {
                             OutlinedTextField(
-                                modifier = Modifier.fillMaxWidth().focusRequester(requester),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
+                                    .semantics { contentDescription = searchLabel },
                                 value = query,
                                 onValueChange = { query = it },
                                 singleLine = true,
                                 shape = RoundedCornerShape(GlassNoir.TileRadius),
-                                label = { Text(stringResource(R.string.studio_find_tool)) },
+                                placeholder = { Text(stringResource(R.string.studio_find_tool)) },
                                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                 keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
@@ -292,12 +296,8 @@ internal fun GlassStudio(
                                     { TextButton(onClick = { query = "" }) { Text(stringResource(R.string.studio_clear)) } }
                                 } else null
                             )
-                            LaunchedEffect(focusSearch) {
-                                if (focusSearch) {
-                                    requester.requestFocus()
-                                    focusSearch = false
-                                }
                             }
+                            Spacer(Modifier.height(12.dp))
                         }
 
                         if (page == StudioPage.Favorites && libraryTab != StudioLibraryTab.Saved) {
@@ -321,8 +321,8 @@ internal fun GlassStudio(
                                     listMode = it
                                     preferences.edit().putBoolean("catalogue_list", it).apply()
                                 },
-                                onNavigate = onNavigate,
-                                onPickForTool = { openPicker(it) },
+                                onNavigate = { screen -> pageFocus.clearFocus(force = true); onNavigate(screen) },
+                                onPickForTool = { pageFocus.clearFocus(force = true); openPicker(it) },
                                 onToggleFavorite = onToggleFavorite
                             )
                         }
@@ -451,7 +451,7 @@ private fun StudioHome(
             GlassIconButton(Icons.Outlined.Settings, stringResource(R.string.settings), onSettings)
         }
 
-        GlassPanel(Modifier.fillMaxWidth(), onClick = { onTools(settings.screensSearchEnabled) }) {
+        GlassPanel(Modifier.fillMaxWidth(), onClick = { onTools(false) }) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 15.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -18,6 +18,9 @@
 package com.t8rin.imagetoolbox.feature.pdf_tools.presentation.common
 
 import android.net.Uri
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
@@ -62,7 +65,6 @@ import com.t8rin.imagetoolbox.core.ui.widget.dialogs.LoadingDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.PasswordRequestDialog
 import com.t8rin.imagetoolbox.core.ui.widget.image.AutoFilePicker
 import com.t8rin.imagetoolbox.core.ui.widget.image.FileNotPickedWidget
-import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ProcessImagesPreferenceSheet
 import com.t8rin.imagetoolbox.core.ui.widget.text.TopAppBarTitle
 
@@ -180,11 +182,7 @@ internal fun BasePdfToolContent(
             actions()
         },
         topAppBarPersistentActions = {
-            if (!canShowScreenData) {
-                TopAppBarEmoji()
-            } else {
-                topAppBarPersistentActions()
-            }
+            if (canShowScreenData) topAppBarPersistentActions()
         },
         underTopAppBarContent = { GlassProcessingStatus() },
         imagePreview = {
@@ -208,7 +206,7 @@ internal fun BasePdfToolContent(
             }
         },
         buttons = { actions ->
-            BottomButtonsBlock(
+            if (canShowScreenData) BottomButtonsBlock(
                 isNoData = !canShowScreenData,
                 isPrimaryButtonVisible = canSave,
                 primaryButtonText = stringResource(R.string.save),
@@ -226,12 +224,15 @@ internal fun BasePdfToolContent(
             )
         },
         noDataControls = {
-            FileNotPickedWidget(
-                text = noDataText,
-                onPickFile = contentPicker::launch
-            )
+            Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+                FileNotPickedWidget(
+                    text = noDataText,
+                    onPickFile = contentPicker::launch
+                )
+            }
         },
-        portraitTopPadding = 20.dp,
+        enableNoDataScroll = false,
+        portraitTopPadding = 8.dp,
         canShowScreenData = canShowScreenData
     )
 
