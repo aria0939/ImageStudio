@@ -93,7 +93,7 @@ class WeightResizeComponent @AssistedInject internal constructor(
     }
 
     // Independent guided workflow: preflight actual encoded bytes and save a new document.
-    enum class ReadyStatus { Idle, Working, Validated, NeedsNewFile, Saving, Saved, Failed }
+    enum class ReadyStatus { Idle, Working, Validated, NeedsNewFile, Saving, Saved, DestinationCancelled, Failed }
     data class ReadyOutput(
         val request: ReadyUploadRequirements,
         val bytes: ByteArray,
@@ -176,13 +176,13 @@ class WeightResizeComponent @AssistedInject internal constructor(
     }
 
     fun requestReadyDestination(): Boolean {
-        if (readyStatus !in listOf(ReadyStatus.Validated, ReadyStatus.Saved, ReadyStatus.Failed) || readyOutput == null) return false
+        if (readyStatus !in listOf(ReadyStatus.Validated, ReadyStatus.Saved, ReadyStatus.DestinationCancelled, ReadyStatus.Failed) || readyOutput == null) return false
         _readyStatus.value = ReadyStatus.NeedsNewFile
         return true
     }
 
     fun cancelReadyDestination() {
-        if (readyStatus == ReadyStatus.NeedsNewFile) _readyStatus.value = ReadyStatus.Validated
+        if (readyStatus == ReadyStatus.NeedsNewFile) _readyStatus.value = ReadyStatus.DestinationCancelled
     }
 
     fun saveReadyDestination(uri: Uri) {

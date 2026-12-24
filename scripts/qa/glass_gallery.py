@@ -220,8 +220,8 @@ def editor():
     raw=read_ui()
     assert not find(raw,"Choose an action") and not find(raw,"Pick image to start"), "Editor not ready"
     capture("05-editor","Image editor")
-    tap("Resize")
-    capture("05-editor-geometry","Resize")
+    tap("Resize output")
+    capture("05-editor-geometry","Resize output")
     tap("Export")
     scroll_dialog_to("Image Format")
     capture("05-editor-output","Image Format")
@@ -259,6 +259,22 @@ def pdf_create():
     tap("Create PDF")
     capture("10-pdf-create","Images to PDF")
 
+def jpeg_dimensions(data):
+    import struct
+    assert data[:2]==b"\xff\xd8"
+    i=2
+    while i<len(data):
+        if data[i]!=255: raise AssertionError("Invalid JPEG marker")
+        while i<len(data) and data[i]==255: i+=1
+        marker=data[i];i+=1
+        if marker in [0xD8,0xD9] or 0xD0<=marker<=0xD7: continue
+        n=struct.unpack_from(">H",data,i)[0]
+        if marker in [0xC0,0xC1,0xC2]:
+            h,w=struct.unpack_from(">HH",data,i+3)
+            return w,h
+        i+=n
+    raise AssertionError("JPEG dimensions unavailable")
+
 def ready_to_upload():
     launch_home()
     tap("Ready to upload")
@@ -291,8 +307,18 @@ def ready_to_upload():
     snapshot("12-ready-output-facts")
     tap("Save verified image")
     # Android CreateDocument confirmation (fresh test environment).
+    capture("13-ready-destination","SAVE")
     tap("SAVE",bottom=True)
     capture("13-ready-saved","Saved and verified")
+    # Read the actual saved document from the isolated device, not only the UI.
+    paths=adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name ImageStudio-ready.jpg 2>/dev/null || true").decode().splitlines()
+    paths=[p.strip() for p in paths if p.strip().endswith("ImageStudio-ready.jpg")]
+    assert len(paths)==1,"Could not locate verified Ready document in isolated emulator"
+    ready=OUT/"verified-ready.jpg"
+    adb("pull",paths[0],str(ready))
+    data=ready.read_bytes()
+    assert len(data)<=500*1024 and jpeg_dimensions(data)==(768,512),"Ready output differs from expected requirements"
+
     assert original == adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"), "Original source bytes changed"
 
 def batch_studio():
@@ -321,20 +347,6 @@ def batch_studio():
     assert len(paths)==1,"Could not locate verified batch archive in isolated emulator"
     archive=OUT/"verified-batch.zip"
     adb("pull",paths[0],str(archive))
-    def jpeg_dimensions(data):
-        assert data[:2]==b"\xff\xd8"
-        i=2
-        while i<len(data):
-            if data[i]!=255: raise AssertionError("Invalid JPEG marker")
-            while i<len(data) and data[i]==255: i+=1
-            marker=data[i];i+=1
-            if marker in [0xD8,0xD9] or 0xD0<=marker<=0xD7: continue
-            n=struct.unpack_from(">H",data,i)[0]
-            if marker in [0xC0,0xC1,0xC2]:
-                h,w=struct.unpack_from(">HH",data,i+3)
-                return w,h
-            i+=n
-        raise AssertionError("JPEG dimensions unavailable")
     with zipfile.ZipFile(archive) as z:
         assert z.testzip() is None
         assert z.namelist()==["ImageStudio-001.jpg","ImageStudio-002.jpg"]

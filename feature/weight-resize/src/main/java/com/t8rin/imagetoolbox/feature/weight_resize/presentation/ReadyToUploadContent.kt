@@ -209,18 +209,31 @@ internal fun ReadyToUploadContent(component: WeightResizeComponent) = GlassNoirT
         }
         }
         Surface(color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Confirmation must remain visible even after scrolling the review.
+            if (review && output != null) {
+                when (status) {
+                    ReadyStatus.Saved -> Text(stringResource(R.string.studio_ready_saved),
+                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    ReadyStatus.Failed -> Text(stringResource(R.string.studio_ready_save_failed),
+                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    ReadyStatus.DestinationCancelled -> Text(stringResource(R.string.studio_ready_destination_cancelled),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    else -> Unit
+                }
+            }
             if (status == ReadyStatus.Working) {
                 OutlinedButton(onClick = component::cancelReadyProcessing, modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
                     Text(stringResource(R.string.cancel))
                 }
-            } else if (review && output != null && status in listOf(ReadyStatus.Validated, ReadyStatus.Saved, ReadyStatus.Failed)) {
+            } else if (review && output != null && status in listOf(ReadyStatus.Validated, ReadyStatus.Saved, ReadyStatus.DestinationCancelled, ReadyStatus.Failed)) {
                 Button(onClick = {
                     if (validFilename != null && component.requestReadyDestination())
                         creator.make("$validFilename.${output.request.format.engine.extension}")
                 }, enabled = validFilename != null, modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
-                    Text(stringResource(R.string.studio_ready_save))
+                    Text(stringResource(if (status == ReadyStatus.Saved) R.string.studio_ready_save_another else R.string.studio_ready_save))
                 }
-            } else if (!review && output != null && status == ReadyStatus.Validated) {
+            } else if (!review && output != null && status in listOf(ReadyStatus.Validated, ReadyStatus.Saved, ReadyStatus.DestinationCancelled, ReadyStatus.Failed)) {
                 Button(onClick = { review = true }, modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
                     Text(stringResource(R.string.studio_export_title))
                 }
@@ -230,6 +243,7 @@ internal fun ReadyToUploadContent(component: WeightResizeComponent) = GlassNoirT
                     modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
                     Text(stringResource(R.string.studio_ready_prepare))
                 }
+            }
             }
         }
         Spacer(Modifier.height(8.dp))

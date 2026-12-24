@@ -22,4 +22,6 @@
     <string name="studio_ready_save">Save verified image</string>
     <string name="studio_ready_prepare">Prepare image</string>
     <string name="studio_ready_discard">Discard this prepared image?</string>
+    <string name="studio_ready_save_another">Save another copy</string>
+    <string name="studio_ready_destination_cancelled">No destination selected. Your prepared image is still ready.</string>
 </resources>
