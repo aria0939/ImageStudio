@@ -365,7 +365,8 @@ def pdf_remove_pages():
     tap("Search PDF tools")
     adb("shell","input","text","Remove%sPDF%spages")
     adb("shell","input","keyevent","KEYCODE_BACK")
-    tap("Remove PDF pages")
+    # Search text and card title are identical; select the observed card subtitle.
+    tap("Remove specific pages from PDF document")
     capture("19-remove-pdf-empty","Start with a file")
     tap("Pick file to start")
     time.sleep(2)
@@ -385,8 +386,9 @@ def pdf_remove_pages():
     capture("19-remove-pdf-loaded","Select pages to remove")
     scroll_dialog_to("Page 2")
     tap("Page 2")
-    capture("19-remove-pdf-marked","Pages to remove")
-    assert find(read_ui(),"Remove"),"Marked page state missing"
+    capture("19-remove-pdf-marked","Page 2")
+    marked=find(read_ui(),"Page 2")
+    assert any(n.get("checked")=="true" for n in marked),"Page 2 checkbox was not marked"
     original=adb("shell","sha256sum","/sdcard/Download/StudioQA-remove.pdf")
     tap("Save",bottom=True)
     capture("19-remove-pdf-destination","SAVE")

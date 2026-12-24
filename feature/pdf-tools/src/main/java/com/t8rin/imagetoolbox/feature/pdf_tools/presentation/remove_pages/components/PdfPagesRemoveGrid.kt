@@ -25,7 +25,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,6 +38,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -120,10 +123,13 @@ internal fun PdfPagesRemoveGrid(
         ) {
             itemsIndexed(items = pages, key = { index, _ -> index }) { index, page ->
                 val selected = index in pagesToDelete
+                val pageLabel = stringResource(R.string.studio_pdf_page_number, index + 1)
+                val stateLabel = stringResource(if (selected) R.string.studio_pdf_page_remove else R.string.studio_pdf_page_keep)
                 val shape = RoundedCornerShape(15.dp)
                 val accent = if (selected) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
                 GlassPanel(Modifier.fillMaxWidth().clip(shape).border(if (selected) 2.dp else 1.dp, accent, shape)
-                    .selectable(selected, role = Role.Checkbox, onClick = { onClickPage(index) }), radius = 15.dp) {
+                    .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClickPage(index) })
+                    .semantics { contentDescription = pageLabel; stateDescription = stateLabel }, radius = 15.dp) {
                     Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.fillMaxWidth().aspectRatio(.84f).clip(RoundedCornerShape(9.dp))
                             .background(Color.White)) {
@@ -135,8 +141,8 @@ internal fun PdfPagesRemoveGrid(
                                     tint = MaterialTheme.colorScheme.error)
                             }
                         }
-                        Text(stringResource(R.string.studio_pdf_page_number, index + 1), fontWeight = FontWeight.SemiBold)
-                        Text(stringResource(if (selected) R.string.studio_pdf_page_remove else R.string.studio_pdf_page_keep),
+                        Text(pageLabel, fontWeight = FontWeight.SemiBold)
+                        Text(stateLabel,
                             color = if (selected) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelMedium)
                     }
