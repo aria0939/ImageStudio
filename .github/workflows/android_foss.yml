@@ -9,6 +9,7 @@ on:
       - 'feature/**'
       - 'scripts/qa/**'
       - 'core/ui/**'
+      - 'lib/colors/**'
       - 'gradle/libs.versions.toml'
       - 'core/resources/src/main/res/**'
       - '.github/workflows/android_foss.yml'
@@ -117,13 +118,17 @@ jobs:
       - name: Run processing Compose smoke tests and full app launch
         run: |
           set -euo pipefail
-          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-smoke -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/imagestudio-emulator.log" 2>&1 &
+          boot_emulator() {
+            "$ANDROID_HOME/emulator/emulator" -avd imagestudio-smoke -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$1" 2>&1 &
+            emu_pid=$!
+            timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+            adb shell wm dismiss-keyguard
+            adb shell settings put global window_animation_scale 0
+            adb shell settings put global transition_animation_scale 0
+            adb shell settings put global animator_duration_scale 0
+          }
           trap 'adb emu kill || true' EXIT
-          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
-          adb shell wm dismiss-keyguard
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
+          boot_emulator "$RUNNER_TEMP/imagestudio-emulator.log"
           bash ./gradlew :core:ui:connectedFossDebugAndroidTest --no-daemon --build-cache --max-workers=2 -Pandroid.testInstrumentationRunnerArguments.class=com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingTest
           mkdir -p "$RUNNER_TEMP/imagestudio-visual-qa"
           qa="$RUNNER_TEMP/imagestudio-visual-qa"
@@ -148,9 +153,22 @@ jobs:
           adb shell wm density 160
           b30_status=0
           python3 scripts/qa/glass_b30_smoke.py "$qa" || b30_status=$?
-          python3 scripts/qa/glass_gallery.py "$qa"
+          adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors-direct.txt" || b30_status=1
+          # The focused locale/font/display changes exercise the emulator graphics driver.
+          # Restart its process before the long regression suite, keeping the installed app.
+          adb emu kill || true
+          wait "$emu_pid" || true
+          adb kill-server
+          adb start-server
+          boot_emulator "$RUNNER_TEMP/imagestudio-emulator-regression.log"
+          adb shell wm size 393x873
+          adb shell wm density 160
+          regression_status=0
+          python3 scripts/qa/glass_gallery.py "$qa" || regression_status=$?
+          adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors-regression.txt" || regression_status=1
+          cat "$qa/runtime-errors-direct.txt" "$qa/runtime-errors-regression.txt" > "$qa/runtime-errors.txt"
           test "$b30_status" -eq 0
-          adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors.txt"
+          test "$regression_status" -eq 0
           if grep -Fq "Process: $pkg," "$qa/runtime-errors.txt"; then
             cat "$qa/runtime-errors.txt"
             exit 1
@@ -164,7 +182,7 @@ jobs:
           path: |
             core/ui/build/reports/androidTests/
             core/ui/build/outputs/androidTest-results/
-            ${{ runner.temp }}/imagestudio-emulator.log
+            ${{ runner.temp }}/imagestudio-emulator*.log
             ${{ runner.temp }}/imagestudio-visual-qa/
           if-no-files-found: warn
           retention-days: 7

@@ -28,6 +28,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,6 +69,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
@@ -76,7 +79,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.get
 import com.t8rin.gesture.observePointersCountWithOffset
-import com.t8rin.gesture.pointerMotionEvents
 import com.t8rin.image.ImageWithConstraints
 import com.t8rin.image.imageMagnifier
 import com.t8rin.imagetoolbox.core.resources.utils.animation.animateColorAsState
@@ -172,26 +174,30 @@ fun ImageColorDetector(
             }
 
             if (!panEnabled) {
-                var touchStartedWithOnePointer by remember {
-                    mutableStateOf(false)
-                }
                 Box(
                     modifier = Modifier
                         .size(imageWidth, imageHeight)
-                        .pointerMotionEvents(
-                            onDown = {
-                                touchStartedWithOnePointer = globalTouchPointersCount <= 1
-
-                                if (touchStartedWithOnePointer) pickerOffset = updateOffset(it)
-                            },
-                            onMove = {
-                                if (touchStartedWithOnePointer) pickerOffset = updateOffset(it)
-                            },
-                            onUp = {
-                                if (touchStartedWithOnePointer) pickerOffset = updateOffset(it)
-                            },
-                            delayAfterDownInMillis = 20
-                        )
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                // Sample on the actual first down, not a delayed coroutine:
+                                // a quick tap can finish before that delay and lose the color.
+                                val down = awaitFirstDown()
+                                var sampling = currentEvent.changes.count { it.pressed } == 1
+                                if (sampling) pickerOffset = updateOffset(down)
+                                do {
+                                    val event = awaitPointerEvent()
+                                    if (event.changes.count { it.pressed || it.previousPressed } > 1) {
+                                        // Leave the remainder of multi-touch to the zoom handler.
+                                        sampling = false
+                                    }
+                                    if (sampling) {
+                                        event.changes.firstOrNull { it.id == down.id }?.let {
+                                            pickerOffset = updateOffset(it)
+                                        }
+                                    }
+                                } while (event.changes.any { it.pressed })
+                            }
+                        }
                 )
             }
 

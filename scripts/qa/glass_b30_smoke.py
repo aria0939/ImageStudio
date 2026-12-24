@@ -35,12 +35,30 @@ def direct_workspaces():
     tap("Pick image to start")
     shared_media_pick(1,single=True,evidence="21-color-picker")
     capture("21-color-loaded","Sampled color")
-    # Sample inside the visible image canvas on the compact portrait emulator.
-    adb("shell","input","tap","196","421")
-    raw=wait_for("Sampled color")
-    codes=[n.get("text","") for n in ET.fromstring(raw).iter("node")
-           if re.fullmatch(r"#[\dA-Fa-f]{6,8}",n.get("text",""))]
-    assert any(code.upper() not in ("#000000","#00000000","#FF000000") for code in codes),"No sampled nonblack fixture color"
+    # Observed fixture image occupies x=24..369, y=332..562 on this emulator.
+    # A quick tap must sample sky; a continuous drag must reach the green hill.
+    def sampled_rgb(predicate, evidence):
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            raw = read_ui()
+            for node in ET.fromstring(raw).iter("node"):
+                code = node.get("text", "")
+                if not re.fullmatch(r"#[0-9A-Fa-f]{6}", code):
+                    continue
+                rgb = tuple(int(code[i:i+2],16) for i in (1,3,5))
+                if predicate(*rgb):
+                    snapshot(evidence)
+                    print(f"PASS: {evidence}: {code}", flush=True)
+                    return rgb
+            time.sleep(.5)
+        snapshot(evidence+"-failed")
+        raise AssertionError(f"Fixture color was not sampled: {evidence}")
+
+    adb("shell","input","tap","196","400")
+    sky = sampled_rgb(lambda r,g,b: 0 < r < g < b, "21-color-sky-tap")
+    adb("shell","input","swipe","196","400","196","540","500")
+    hill = sampled_rgb(lambda r,g,b: 0 < r < b < g, "21-color-hill-drag")
+    assert sky != hill, "Different fixture pixels returned the same color"
     tap("Copy",bottom=True)
     capture("21-color-copy-formats","Copy color as")
     adb("shell","input","keyevent","KEYCODE_BACK")
