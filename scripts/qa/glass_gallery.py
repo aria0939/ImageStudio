@@ -134,35 +134,19 @@ def seed_photos():
     time.sleep(3)
     print(adb("shell","content","query","--uri","content://media/external/images/media","--projection","_id:_display_name").decode(), flush=True)
 
+def shared_media_pick(number, single=False, evidence="shared-picker"):
+    title = "Choose an image" if single else "Choose your images"
+    capture(evidence, title)
+    wait_for("Sources")
+    for i in range(number):
+        tap(f"StudioQA-{i+1}.png")
+    capture(evidence+"-selected", "1 image selected" if number == 1 else f"{number} images selected")
+    tap("Pick", bottom=True)
+
 def system_pick(number):
-    # Fresh isolated emulator contains exactly the two StudioQA media fixtures.
+    # Home's primary Browse now enters the same app-owned selector as individual tools.
     tap("Browse photos")
-    time.sleep(3)
-    raw = read_ui()
-    (OUT/"system-picker.xml").write_bytes(raw)
-    (OUT/"system-picker.png").write_bytes(adb("exec-out","screencap","-p"))
-    nodes=list(ET.fromstring(raw).iter("node"))
-    candidates=[]
-    for n in nodes:
-        desc=(n.get("content-desc") or "").lower()
-        res=(n.get("resource-id") or "").lower()
-        text=(n.get("text") or "").lower()
-        if ("photo taken" in desc or "image taken" in desc or "studioqa" in (desc+text)
-            or "thumbnail" in res or "media_item" in res):
-            r=tuple(map(int,re.findall(r"\d+",n.get("bounds",""))))
-            if len(r)==4 and (r[2]-r[0])*(r[3]-r[1])>2500:
-                c=bounds(n)
-                if not any(abs(c[0]-p[0])<35 and abs(c[1]-p[1])<35 for p in candidates):
-                    candidates.append(c)
-    assert len(candidates)>=number, f"Photo picker exposed {len(candidates)} fixture tiles"
-    for x,y in candidates[:number]:
-        adb("shell","input","tap",str(x),str(y))
-        time.sleep(.5)
-    raw=read_ui()
-    labels=[(n.get("text") or n.get("content-desc") or "") for n in ET.fromstring(raw).iter("node")]
-    add=[l for l in labels if l.lower().startswith("add") or l.lower()=="done"]
-    assert add, "Photo picker has no selection confirmation"
-    tap(add[0])
+    shared_media_pick(number, evidence=f"03-picker-primary-{number}")
     wait_for(f"{number} image selected" if number==1 else f"{number} images selected")
 
 def open_picker(number):
@@ -216,6 +200,44 @@ def tools():
     (OUT/"02-jelly-transition.png").write_bytes(adb("exec-out","screencap","-p"))
     capture("02-all-tools","All tools")
     assert not find(read_ui(),"Start with an image"), "Tools route did not open"
+
+
+    # Swipe the actual horizontal chip row; selection must not snap to All.
+    raw=wait_for("All")
+    _,y=bounds(find(raw,"All")[0])
+    rectangles=[tuple(map(int,re.findall(r"\d+", n.get("bounds",""))))
+                for n in ET.fromstring(raw).iter("node") if n.get("scrollable")=="true"]
+    horizontal=[r for r in rectangles if len(r)==4 and r[1]<=y<=r[3] and r[2]-r[0] > r[3]-r[1]]
+    assert horizontal,"No horizontally scrollable category strip"
+    left,top,right,bottom=horizontal[0]
+    adb("shell","input","swipe",str(right-15),str(y),str(left+15),str(y),"450")
+    tap("PDF")
+    capture("02-tools-pdf-selected","PDF")
+    scroll_dialog_to("Images to PDF")
+    assert find(read_ui(),"Images to PDF"), "PDF category not applied"
+    tap("List")
+    capture("02-tools-pdf-list","PDF")
+    scroll_dialog_to("Images to PDF")
+    assert find(read_ui(),"Images to PDF"), "Grid/List toggle reset category"
+    adb("shell","input","swipe",str(left+15),str(y),str(right-15),str(y),"450")
+    tap("All")
+    capture("02-tools-all-restored","All")
+    tap("Grid")
+    wait_for("Single Edit")
+
+def legacy_tool_picker():
+    launch_home()
+    tap("Tools",bottom=True)
+    tap("Crop")
+    # Some configurations automatically open intake; otherwise click shared empty card.
+    time.sleep(2)
+    raw=read_ui()
+    if find(raw,"Pick image to start"):
+        capture("18-legacy-empty","Pick image to start")
+        tap("Pick image to start")
+    shared_media_pick(1, single=True, evidence="18-crop-shared-picker")
+    capture("18-crop-loaded","Crop")
+    assert not find(read_ui(),"Pick image to start"),"Crop never received its image"
 
 def compress_and_export():
     open_picker(1)
@@ -316,22 +338,7 @@ def ready_to_upload():
     tap("Ready to upload")
     capture("11-ready-requirements","Upload requirements")
     tap("Choose photos")
-    time.sleep(3)
-    raw=read_ui()
-    nodes=list(ET.fromstring(raw).iter("node"))
-    candidates=[]
-    for n in nodes:
-        desc=(n.get("content-desc") or "").lower()
-        res=(n.get("resource-id") or "").lower()
-        text=(n.get("text") or "").lower()
-        if ("photo taken" in desc or "image taken" in desc or "studioqa" in (desc+text)
-            or "thumbnail" in res or "media_item" in res):
-            r=tuple(map(int,re.findall(r"\d+",n.get("bounds",""))))
-            if len(r)==4 and (r[2]-r[0])*(r[3]-r[1])>2500:
-                candidates.append(bounds(n))
-    assert candidates,"Ready-to-upload photo picker did not expose a test image"
-    x,y=candidates[0]
-    adb("shell","input","tap",str(x),str(y))
+    shared_media_pick(1, single=True, evidence="11-ready-shared-picker")
     wait_for("Image selected")
     original=adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
     tap("Prepare image")
@@ -393,8 +400,9 @@ def batch_studio():
     print("PASS: verified two ordered rotated output entries, CRC, size and original source SHA",flush=True)
 
 seed_photos()
+adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
 failed=[]
-for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("compress-export",compress_and_export),("editor",editor),("pdf-workspace",pdf_create),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("native-batch-rename",batch)]:
+for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("compress-export",compress_and_export),("editor",editor),("pdf-workspace",pdf_create),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("native-batch-rename",batch)]:
     try:
         fn()
     except Exception as e:

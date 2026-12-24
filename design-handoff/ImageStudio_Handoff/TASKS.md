@@ -28,3 +28,5 @@
 - [ ] P3.1 Native build + full route/flavor tests, device tests, accessibility, RTL, regression, data preservation, performance.
 - [ ] P3.2 License/dependency/asset audit, product identity and store policy review; release signing, ads/consent and publishing require separate approval.
 - [ ] B25: compile and run real emulator gallery for separated Compress tabs, app-owned multi-picker selection/removal, elastic Home navigation and existing regression routes; inspect screenshots before signing.
+- [x] B27: implement horizontal Glass category row, spaced header controls, shared app-owned primary image picker and shared empty-state styling.
+- [ ] B27: compile, run emulator routes, inspect screenshots, sign and deliver same-certificate APK if checks pass.

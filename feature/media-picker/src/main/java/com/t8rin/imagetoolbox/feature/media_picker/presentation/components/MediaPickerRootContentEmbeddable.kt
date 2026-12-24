@@ -91,7 +91,8 @@ fun MediaPickerRootContentEmbeddable(
     allowedMedia: AllowedMedia = AllowedMedia.Photos(null),
     allowMultiple: Boolean = true,
     onBack: (() -> Unit)? = component.onGoBack,
-    isGalleryMode: Boolean = component.isGalleryMode
+    isGalleryMode: Boolean = component.isGalleryMode,
+    sourceAction: @Composable () -> Unit = {}
 ) {
     val context = LocalComponentActivity.current
     val mediaPermissions = remember {
@@ -308,7 +309,7 @@ fun MediaPickerRootContentEmbeddable(
                             }
                         },
                         actions = {
-                            if (isGalleryMode) TopAppBarEmoji()
+                            if (isGalleryMode) TopAppBarEmoji() else sourceAction()
                         },
                         drawHorizontalStroke = !showCategories && !hasAlbumChips && !mediaState.isRefreshing
                     )

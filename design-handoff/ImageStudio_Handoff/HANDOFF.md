@@ -58,3 +58,6 @@ Latest implementation commit `2fef23719eac6617cc8da12df2f49767dfa5a05c` on `rede
 
 ## B25 feedback checkpoint
 VersionCode 305, on redesign/glass-noir following B24 commit 40a1e347a8f042b7eeb23edf7b361955e65cbb1d. Focused changes listed in PROGRESS.md. Verify build, native picker two media selection + remove and confirm, Compress Preview/Target/Format/Options, native save and other existing routes; inspect real gallery captures. Sign only a passing ARM64 build with the previous test certificate, not a Play production release.
+
+## B27 feedback
+VersionCode 307 after B26 commit 71bfb8d11d3bad3d79419a5c79f39cf8d3d4c3da. Verify full Android FOSS workflow and actual app-owned results for Home, Ready, Crop, conversion and other existing routes. Inspect Tools horizontal strip and ability to select PDF then switch Grid/List. Check explicit alternate system picker and permission denial on device. Keep same test signature; no production release or ads.

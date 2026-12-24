@@ -171,7 +171,7 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                             }
                         }
                     }
-                    OutlinedButton(onClick = { picker.pickImageWithMode(Picker.Multiple, PicturePickerMode.PhotoPicker) },
+                    OutlinedButton(onClick = { picker.pickImageWithMode(Picker.Multiple, PicturePickerMode.SafeEmbedded) },
                         enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
                         Text(stringResource(R.string.studio_choose_photos))
                     }

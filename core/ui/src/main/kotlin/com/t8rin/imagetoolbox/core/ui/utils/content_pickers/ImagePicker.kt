@@ -19,6 +19,7 @@ package com.t8rin.imagetoolbox.core.ui.utils.content_pickers
 
 import android.Manifest
 import android.content.Context
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
@@ -44,13 +45,13 @@ import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.CameraAlt
 import com.t8rin.imagetoolbox.core.settings.presentation.model.PicturePickerMode
-import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
 import com.t8rin.imagetoolbox.core.ui.utils.helper.AppToastHost
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ContextUtils.takePersistablePermission
 import com.t8rin.imagetoolbox.core.ui.utils.helper.IntentUtils.parcelable
 import com.t8rin.imagetoolbox.core.ui.utils.helper.IntentUtils.parcelableArrayList
 import com.t8rin.imagetoolbox.core.ui.utils.helper.clipList
 import com.t8rin.imagetoolbox.core.ui.utils.helper.createMediaPickerIntent
+import com.t8rin.imagetoolbox.core.ui.utils.helper.MediaPickerActivityClass
 import com.t8rin.imagetoolbox.core.ui.utils.provider.LocalComponentActivity
 import com.t8rin.logger.makeLog
 import kotlinx.coroutines.delay
@@ -118,7 +119,9 @@ private class ImagePickerImpl(
                 Intent.createChooser(
                     intent,
                     context.getString(R.string.pick_image)
-                )
+                ).apply {
+                    putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, MediaPickerActivityClass)))
+                }
             )
         }
         val embeddedAction = {
@@ -256,7 +259,9 @@ enum class Picker {
 @Composable
 fun localImagePickerMode(
     picker: Picker = Picker.Single,
-    mode: PicturePickerMode = LocalSettingsState.current.picturePickerMode,
+    // Every normal tool entry opens the same app-owned selection workspace.
+    // The saved preference is still available inside its Sources menu and one-time source dialogs.
+    mode: PicturePickerMode = PicturePickerMode.SafeEmbedded,
 ): ImagePickerMode {
     return remember(mode, picker) {
         derivedStateOf {
@@ -373,7 +378,8 @@ fun rememberImagePicker(
             scope.launch {
                 delay(300)
                 resultList.let { uris ->
-                    if (mode == ImagePickerMode.GetContentSingle || mode == ImagePickerMode.GetContentMultiple) {
+                    if (mode == ImagePickerMode.GetContentSingle || mode == ImagePickerMode.GetContentMultiple ||
+                        ((intent?.flags ?: 0) and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0) {
                         val modeFlags = intent?.flags?.and(
                             Intent.FLAG_GRANT_READ_URI_PERMISSION or
                                     Intent.FLAG_GRANT_WRITE_URI_PERMISSION

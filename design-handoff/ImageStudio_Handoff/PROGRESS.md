@@ -158,3 +158,10 @@ The branch baseline is `af56900800`, on upstream parent `b0bca90113` (4.3.0-rc09
 
 ## B26 — B25 actual Android feedback and QA correction
 - B25 run 51493360647 compiled; app-owned native picker loaded, selected both fixtures, showed ordered tray and removed one successfully. Format tab separated from Target, Ready JPG and Batch ZIP readback passed, editor/PDF/resize/limits/format routes passed. Compress QA clicked the duplicated JPG summary which opened zoom, not the actual format chip. Correct the ambiguous summary label and make only explicit zoom button clickable. Target pane now uses available vertical space for a photo-first canvas, with size inspector immediately above the fixed dock; compact/IME uses bounded scroll. Preview mode expands its actual canvas. Native batch rename QA was blocked by periodic upstream donation dialog, observed actual UI XML; close that modal in isolated QA without changing manual upstream donation/credits. VersionCode 306; new compile and real Android smoke pending.
+
+## B27 — horizontal Glass Tools and shared image selection
+Based on verified B26 (71bfb8d11d3bad3d79419a5c79f39cf8d3d4c3da), versionCode 307.
+- GlassStudio: separate pinned, scrollable single-row category strip and compact segmented Grid/List; spaced clipboard and overflow actions. Filter/order/favorites and Home navigation preserved.
+- Common ImagePicker opens the app-owned B26 selector for standard single/multiple routes on supported Android; Home Browse, Ready and Batch use that same entry. Explicit system, gallery, files, camera and folder source choices remain; saved picker preference prioritizes alternatives. No additional permissions. Image-specific empty widget now uses a shared Glass surface.
+- QA exercises horizontal strip, PDF selection across Grid/List, native single and multiple picker confirmation including Ready and Crop, with existing export and route verification.
+- Static diff and Python syntax checked; compilation and emulator verification pending.

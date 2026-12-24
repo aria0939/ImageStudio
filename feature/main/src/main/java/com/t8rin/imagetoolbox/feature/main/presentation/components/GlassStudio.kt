@@ -36,6 +36,8 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -53,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -213,16 +216,17 @@ internal fun GlassStudio(
                                 Modifier.weight(1f), fontSize = 24.sp, fontWeight = FontWeight.Bold
                             )
                             if (!settings.allowAutoClipboardPaste || clipboard.isNotEmpty()) {
-                                GlassIconButton(Icons.Rounded.ContentPaste, stringResource(R.string.clipboard), {
+                                StudioHeaderAction(Icons.Rounded.ContentPaste, stringResource(R.string.clipboard), {
                                     val uris = if (settings.allowAutoClipboardPaste) clipboard else
                                         context.getSystemService(ClipboardManager::class.java).clipList()
                                     if (uris.isEmpty()) {
                                         AppToastHost.showToast(emptyClipboard, icon = Icons.Rounded.ContentPasteOff)
                                     } else onGetClipList(uris)
-                                })
+                                }, prominent = true)
+                                Spacer(Modifier.width(10.dp))
                             }
                             Box {
-                                GlassIconButton(Icons.Rounded.MoreVert, stringResource(R.string.studio_tool_options), {
+                                StudioHeaderAction(Icons.Rounded.MoreVert, stringResource(R.string.studio_tool_options), {
                                     showMenu = true
                                 })
                                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
@@ -594,35 +598,10 @@ private fun StudioCatalogue(
             .sortedBy { rank[it.id] ?: Int.MAX_VALUE }
     }
 
-    val catalogueControls: @Composable () -> Unit = {
-        Column {
-            if (!favoritesOnly) {
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    (listOf(R.string.all) + sections.map { it.first }).forEach { label ->
-                        LayoutChip(label, category == label) { onCategory(label) }
-                    }
-                }
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    pluralStringResource(
-                        if (query.isEmpty()) R.plurals.studio_tools_count else R.plurals.studio_matches_count,
-                        results.size, results.size
-                    ),
-                    Modifier.weight(1f), fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold
-                )
-                Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    LayoutChip(R.string.studio_grid, !listMode) { onListMode(false) }
-                    LayoutChip(R.string.studio_list, listMode) { onListMode(true) }
-                }
-            }
-        }
-    }
-
+    val categories = remember { listOf(R.string.all) + sections.map { it.first } }
+    val categoryIcons = remember { Screen.typedEntries.associate { it.title to it.baseIcon } }
+    // Keep the tab strip's scroll position outside the keyed result grid.
+    val categoryScroll = rememberLazyListState()
     val minColumn = (145 * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp
     val resultSections = remember(results, favoritesOnly, category, settings.groupOptionsByTypes) {
         if (favoritesOnly || category != R.string.all || !settings.groupOptionsByTypes) {
@@ -640,17 +619,53 @@ private fun StudioCatalogue(
             }
         }
     }
-    key(favoritesOnly, category, listMode) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!favoritesOnly) {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 24.dp, surface = GlassSurface.Navigation) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().selectableGroup(),
+                    state = categoryScroll,
+                    contentPadding = PaddingValues(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items(categories, key = { it }) { label ->
+                        StudioGlassChip(
+                            label, category == label, categoryIcons[label],
+                            onClick = { onCategory(label) }
+                        )
+                    }
+                }
+            }
+        }
+        FlowRow(Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                pluralStringResource(
+                    if (query.isEmpty()) R.plurals.studio_tools_count else R.plurals.studio_matches_count,
+                    results.size, results.size
+                ),
+                Modifier.weight(1f).widthIn(min = 70.dp), fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold
+            )
+            GlassPanel(radius = 22.dp, surface = GlassSurface.Navigation) {
+                Row(Modifier.padding(4.dp).selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StudioGlassChip(R.string.studio_grid, !listMode, compact = true) { onListMode(false) }
+                    StudioGlassChip(R.string.studio_list, listMode, compact = true) { onListMode(true) }
+                }
+            }
+        }
+        key(favoritesOnly, category, listMode) {
         LazyVerticalGrid(
-            modifier = modifier.fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             columns = if (listMode) GridCells.Fixed(1) else GridCells.Adaptive(minColumn),
             contentPadding = PaddingValues(bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(GlassNoir.Gap),
             verticalArrangement = Arrangement.spacedBy(GlassNoir.Gap)
         ) {
-            item(key = "catalogue-controls", span = { GridItemSpan(maxLineSpan) }) {
-                catalogueControls()
-            }
             if (results.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     GlassPanel(Modifier.fillMaxWidth()) {
@@ -690,6 +705,45 @@ private fun StudioCatalogue(
                     )
                 }
             }
+        }
+    }
+    }
+}
+
+@Composable
+private fun StudioGlassChip(
+    label: Int, selected: Boolean, icon: ImageVector? = null,
+    compact: Boolean = false, onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(18.dp)
+    val color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+    val scale by animateFloatAsState(if (selected) 1f else .97f, spring(dampingRatio = .78f, stiffness = 550f))
+    Row(
+        Modifier.heightIn(min = GlassNoir.Touch)
+            .graphicsLayer(scaleX = scale, scaleY = scale)
+            .clip(shape)
+            .background(if (selected) GlassNoir.Action else GlassNoir.brush(GlassSurface.Card))
+            .border(1.dp, if (selected) Color.White.copy(alpha = .28f) else MaterialTheme.colorScheme.outline, shape)
+            .selectable(selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = if (compact) 12.dp else 15.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) Icon(icon, null, Modifier.size(19.dp), tint = color)
+        Text(stringResource(label), color = color, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun StudioHeaderAction(icon: ImageVector, label: String, onClick: () -> Unit, prominent: Boolean = false) {
+    val shape = RoundedCornerShape(17.dp)
+    val outline = MaterialTheme.colorScheme.outline
+    Box(Modifier.size(48.dp).clip(shape)
+        .background(if (prominent) GlassNoir.brush(GlassSurface.Hero) else GlassNoir.brush(GlassSurface.Card))
+        .border(1.dp, Brush.linearGradient(listOf(outline, MaterialTheme.colorScheme.primary.copy(alpha = .33f), outline)), shape)) {
+        IconButton(onClick = onClick, modifier = Modifier.fillMaxSize()) {
+            Icon(icon, label, tint = if (prominent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
         }
     }
 }

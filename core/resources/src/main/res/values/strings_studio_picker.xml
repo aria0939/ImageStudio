@@ -42,4 +42,8 @@
     <string name="studio_media_learn_more">Learn more</string>
     <string name="studio_media_tap_to_select">Tap a photo to add it</string>
     <string name="studio_media_selection_position">Selected image %1$d</string>
+    <string name="studio_picker_preferred_title">Preferred alternate source</string>
+    <string name="studio_picker_preferred_description">ImageStudio opens its own photo selector first. Pick a preferred alternative for the Sources menu.</string>
+    <string name="studio_picker_embedded_title">ImageStudio picker</string>
+    <string name="studio_picker_embedded_description">Browse and select photos in ImageStudio</string>
 </resources>

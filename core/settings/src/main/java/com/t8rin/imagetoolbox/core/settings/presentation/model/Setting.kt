@@ -255,8 +255,8 @@ sealed class Setting(
 
     @Serializable
     data object ImagePickerMode : Setting(
-        title = R.string.photo_picker,
-        subtitle = R.string.photo_picker_sub
+        title = R.string.studio_picker_preferred_title,
+        subtitle = R.string.studio_picker_preferred_description
     )
 
     @Serializable

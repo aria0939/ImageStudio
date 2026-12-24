@@ -116,7 +116,7 @@ internal fun ReadyToUploadContent(component: WeightResizeComponent) = GlassNoirT
                         modifier = Modifier.size(36.dp))
                     Text(stringResource(R.string.studio_ready_subtitle), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.studio_ready_explain), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = { chooseImage.pickImageWithMode(Picker.Single, PicturePickerMode.PhotoPicker) }, enabled = !isBusy, modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
+                    Button(onClick = { chooseImage.pickImageWithMode(Picker.Single, PicturePickerMode.SafeEmbedded) }, enabled = !isBusy, modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
                         Text(stringResource(if (component.readySource == null) R.string.studio_choose_photos else R.string.studio_ready_change_image))
                     }
                     if (component.readySource != null) {

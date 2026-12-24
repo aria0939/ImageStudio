@@ -19,6 +19,26 @@ package com.t8rin.imagetoolbox.feature.media_picker.presentation.components
 
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.settings.presentation.model.PicturePickerMode
+import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
+import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.ImagePickerMode
+import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
+import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.settings.presentation.model.toUiState
 import com.t8rin.imagetoolbox.core.ui.utils.provider.ImageToolboxCompositionLocals
@@ -34,12 +54,51 @@ internal fun MediaPickerRootContent(component: MediaPickerComponent) {
         settingsState = component.settingsState.toUiState()
     ) {
         GlassNoirTheme {
+            val allowed = context.intent.type.allowedMedia
+            val multiple = context.intent.allowMultiple
+            // Alternate Android sources remain explicit, including a permission-free
+            // system picker when users decline the app's gallery permission.
+            val preferred = LocalSettingsState.current.picturePickerMode
+            val source = rememberImagePicker(
+                mode = if (multiple) ImagePickerMode.PhotoPickerMultiple else ImagePickerMode.PhotoPickerSingle,
+                imageExtension = (allowed as? AllowedMedia.Photos)?.ext ?: "*"
+            ) { uris ->
+                val selected = if (multiple) uris else uris.take(1)
+                if (selected.isNotEmpty()) context.runOnUiThread { context.sendMediaAsResult(selected) }
+            }
+            var sourcesExpanded by rememberSaveable { mutableStateOf(false) }
+            val allowedSources = if (allowed is AllowedMedia.Photos) {
+                PicturePickerMode.entries.filter {
+                    it != PicturePickerMode.Embedded &&
+                        (!allowed.hasExtension || it == PicturePickerMode.GetContent || it == PicturePickerMode.Gallery)
+                }.sortedBy { it != preferred }
+            } else emptyList()
             MediaPickerRootContentEmbeddable(
                 component = component,
-                allowedMedia = context.intent.type.allowedMedia,
-                allowMultiple = context.intent.allowMultiple,
+                allowedMedia = allowed,
+                allowMultiple = multiple,
                 onPicked = context::sendMediaAsResult,
-                onBack = context::finish
+                onBack = context::finish,
+                sourceAction = {
+                    if (allowedSources.isNotEmpty()) Box {
+                        TextButton(onClick = { sourcesExpanded = true },
+                            modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.studio_picker_sources))
+                        }
+                        DropdownMenu(expanded = sourcesExpanded, onDismissRequest = { sourcesExpanded = false }) {
+                            allowedSources.forEach { option ->
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(option.icon, null) },
+                                    text = { Text(stringResource(option.title)) },
+                                    onClick = {
+                                        sourcesExpanded = false
+                                        source.pickImageWithMode(if (multiple) Picker.Multiple else Picker.Single, option)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
             )
             ObserveColorSchemeExtra()
         }

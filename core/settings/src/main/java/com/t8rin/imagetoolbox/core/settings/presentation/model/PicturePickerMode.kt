@@ -37,8 +37,8 @@ sealed class PicturePickerMode(
     data object Embedded : PicturePickerMode(
         ordinal = 0,
         icon = Icons.Outlined.ImageEmbedded,
-        title = R.string.embedded_picker,
-        subtitle = R.string.embedded_picker_sub
+        title = R.string.studio_picker_embedded_title,
+        subtitle = R.string.studio_picker_embedded_description
     )
 
     data object PhotoPicker : PicturePickerMode(

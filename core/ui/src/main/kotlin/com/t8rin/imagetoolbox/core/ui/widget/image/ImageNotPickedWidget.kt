@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -43,6 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +58,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -67,6 +71,9 @@ import com.t8rin.imagetoolbox.core.resources.shapes.MorphShape
 import com.t8rin.imagetoolbox.core.settings.domain.model.ShapeType
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
 import com.t8rin.imagetoolbox.core.ui.theme.ImageToolboxThemeForPreview
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 import com.t8rin.imagetoolbox.core.ui.theme.mixedContainer
 import com.t8rin.imagetoolbox.core.ui.theme.onMixedContainer
 import com.t8rin.imagetoolbox.core.ui.utils.animation.springySpec
@@ -89,14 +96,33 @@ fun ImageNotPickedWidget(
     isLarge: Boolean = defaultIsLarge(),
     containerColor: Color = Color.Unspecified,
 ) {
-    SourceNotPickedWidget(
-        onClick = onPickImage,
-        modifier = modifier,
-        text = text,
-        icon = currentScreenTwoToneIcon(Icons.TwoTone.Image),
-        containerColor = containerColor,
-        isLarge = isLarge,
-    )
+    // One entry treatment for all image tools (including the legacy native routes).
+    // Preserve custom caller labels, click handlers and compact embedded constraints.
+    GlassNoirTheme {
+        BoxWithConstraints(contentAlignment = Alignment.Center) {
+            val width = min(maxWidth, if (isLarge) 420.dp else 340.dp)
+            GlassPanel(
+                modifier = modifier.width(width).padding(8.dp),
+                surface = GlassSurface.Hero,
+                onClick = onPickImage
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(if (maxHeight < 180.dp) 10.dp else 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    GlassPanel(radius = 17.dp, surface = GlassSurface.Action) {
+                        Icon(currentScreenTwoToneIcon(Icons.TwoTone.Image), null,
+                            Modifier.size(if (maxHeight < 180.dp) 42.dp else 60.dp).padding(9.dp),
+                            tint = Color.White)
+                    }
+                    Text(text, color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                }
+            }
+        }
+    }
 }
 
 @Composable

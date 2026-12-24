@@ -233,7 +233,7 @@ internal fun StudioImagePicker(
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = { picker.pickImageWithMode(cardinality, PicturePickerMode.PhotoPicker) },
+                                onClick = { picker.pickImageWithMode(cardinality, PicturePickerMode.SafeEmbedded) },
                                 modifier = Modifier.heightIn(min = GlassNoir.Touch),
                                 shape = RoundedCornerShape(GlassNoir.ActionRadius)
                             ) {
@@ -250,7 +250,7 @@ internal fun StudioImagePicker(
                                 Spacer(Modifier.width(6.dp))
                                 Text(stringResource(R.string.studio_picker_folder))
                             }
-                            TextButton(onClick = { picker.pickImage() }, modifier = Modifier.heightIn(min = GlassNoir.Touch)) {
+                            TextButton(onClick = { picker.pickImageWithMode(cardinality, settings.picturePickerMode) }, modifier = Modifier.heightIn(min = GlassNoir.Touch)) {
                                 Text(stringResource(R.string.studio_picker_preferred))
                             }
                         }
