@@ -51,12 +51,12 @@ jobs:
           apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
           test -n "$apk"
           adb install -r -g "$apk"
-          python3 scripts/qa/teaser_capture_v2.py "$out"
+          python3 scripts/qa/teaser_capture_v3.py "$out"
       - name: Upload actual screen recordings and captured UI evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: imagestudio-teaser-master-capture
+          name: imagestudio-teaser-master-capture-v3
           path: ${{ runner.temp }}/imagestudio-teaser/
           if-no-files-found: warn
           retention-days: 7
