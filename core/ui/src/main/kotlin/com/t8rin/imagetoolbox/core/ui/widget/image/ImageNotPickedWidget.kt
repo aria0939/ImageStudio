@@ -101,19 +101,20 @@ fun ImageNotPickedWidget(
     GlassNoirTheme {
         BoxWithConstraints(contentAlignment = Alignment.Center) {
             val width = min(maxWidth, if (isLarge) 420.dp else 340.dp)
+            val compactHeight = maxHeight < 180.dp
             GlassPanel(
                 modifier = modifier.width(width).padding(8.dp),
                 surface = GlassSurface.Hero,
                 onClick = onPickImage
             ) {
                 Column(
-                    Modifier.fillMaxWidth().padding(if (maxHeight < 180.dp) 10.dp else 16.dp),
+                    Modifier.fillMaxWidth().padding(if (compactHeight) 10.dp else 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     GlassPanel(radius = 17.dp, surface = GlassSurface.Action) {
                         Icon(currentScreenTwoToneIcon(Icons.TwoTone.Image), null,
-                            Modifier.size(if (maxHeight < 180.dp) 42.dp else 60.dp).padding(9.dp),
+                            Modifier.size(if (compactHeight) 42.dp else 60.dp).padding(9.dp),
                             tint = Color.White)
                     }
                     Text(text, color = MaterialTheme.colorScheme.onSurface,
