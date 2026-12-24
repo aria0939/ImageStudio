@@ -33,7 +33,7 @@ jobs:
       - name: Build exact B29-derived x86_64 application
         run: |
           bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
-      - name: Record actual native Android workflows
+      - name: Sample verified Android UI frames without MediaCodec screen recording
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/imagestudio-teaser"
@@ -42,8 +42,8 @@ jobs:
           trap 'adb emu kill || true' EXIT
           timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
           adb shell wm dismiss-keyguard
-          adb shell wm size 540x1200
-          adb shell wm density 220
+          adb shell wm size 393x873
+          adb shell wm density 160
           adb shell settings put global window_animation_scale 0.6
           adb shell settings put global transition_animation_scale 0.6
           adb shell settings put global animator_duration_scale 0.6
@@ -51,12 +51,12 @@ jobs:
           apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
           test -n "$apk"
           adb install -r -g "$apk"
-          python3 scripts/qa/teaser_capture.py "$out"
+          python3 scripts/qa/teaser_capture_v2.py "$out"
       - name: Upload actual screen recordings and captured UI evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: imagestudio-teaser-live-capture
+          name: imagestudio-teaser-master-capture
           path: ${{ runner.temp }}/imagestudio-teaser/
           if-no-files-found: warn
           retention-days: 7
