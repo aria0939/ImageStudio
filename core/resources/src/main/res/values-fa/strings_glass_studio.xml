@@ -39,4 +39,11 @@
     <string name="studio_settings_tab_help_step_1">تنظیمات را از نوار پایین یا نوار ناوبری در صفحه عریض انتخاب کنید.</string>
     <string name="studio_settings_tab_help_step_2">یک دسته را باز کنید یا از دکمه جستجو استفاده کنید. دکمه بازگشت شما را به دسته‌ها برمی‌گرداند و نوار اصلی باقی می‌ماند.</string>
     <string name="studio_settings_tab_help_step_3">تنظیمات سریع در ابزارهای ویرایش مستقل است. فقط اگر از این میانبر استفاده می‌کنید، محل آن را انتخاب کنید.</string>
+    <string name="studio_animation_frames">فریم‌ها</string>
+    <string name="studio_animation_size">اندازه</string>
+    <string name="studio_animation_timing">زمان‌بندی</string>
+    <string name="studio_animation_quality">کیفیت</string>
+    <string name="studio_animation_effects">جلوه‌ها</string>
+    <string name="studio_animation_source_count">فریم‌های منبع: %1$d</string>
+    <string name="studio_animation_frames_hint">برای تغییر ترتیب، فریم‌ها را بکشید یا برای بررسی آن‌ها لمس کنید.</string>
 </resources>

@@ -79,6 +79,7 @@ import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.controls.AnimationMergeControls
+import com.t8rin.imagetoolbox.core.ui.widget.StudioAnimationWorkbench
 import com.t8rin.imagetoolbox.core.ui.widget.controls.ImageReorderCarousel
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.ImageFormatSelector
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.QualitySelector
@@ -442,6 +443,7 @@ fun ApngToolsContent(
         placeImagePreview = component.type !is Screen.ApngTools.Type.ImageToApng &&
                 component.type !is Screen.ApngTools.Type.MergeApng,
         showImagePreviewAsStickyHeader = false,
+        fixedControlsWorkspace = component.type is Screen.ApngTools.Type.ImageToApng,
         autoClearFocus = false,
         controls = {
             when (val type = component.type) {
@@ -470,20 +472,27 @@ fun ApngToolsContent(
                     val addImagesToPdfPicker =
                         rememberImagePicker(onSuccess = component::addImageToUris)
 
-                    Spacer(modifier = Modifier.height(16.dp))
-                    ImageReorderCarousel(
-                        images = type.imageUris,
-                        onReorder = component::reorderImageUris,
-                        onNeedToAddImage = addImagesToPdfPicker::pickImage,
-                        onNeedToRemoveImageAt = component::removeImageAt,
-                        onNavigate = component.onNavigate
+                    StudioAnimationWorkbench(
+                        hasEffects = false,
+                        frameCount = type.imageUris.orEmpty().size,
+                        frames = {
+                            ImageReorderCarousel(
+                                images = type.imageUris,
+                                modifier = Modifier.fillMaxWidth(),
+                                onReorder = component::reorderImageUris,
+                                onNeedToAddImage = addImagesToPdfPicker::pickImage,
+                                onNeedToRemoveImageAt = component::removeImageAt,
+                                onNavigate = component.onNavigate
+                            )
+                        },
+                        controls = { section ->
+                            ApngParamsSelector(
+                                value = component.params,
+                                section = section,
+                                onValueChange = component::updateParams
+                            )
+                        }
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ApngParamsSelector(
-                        value = component.params,
-                        onValueChange = component::updateParams
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
                 }
 
                 is Screen.ApngTools.Type.ApngToJxl -> {
@@ -559,6 +568,8 @@ fun ApngToolsContent(
             }
             BottomButtonsBlock(
                 emptyIntakeInContent = true,
+                forceHorizontalDock = component.type is Screen.ApngTools.Type.ImageToApng,
+                primaryButtonText = if (component.type is Screen.ApngTools.Type.ImageToApng) stringResource(R.string.save) else "",
                 isNoData = component.type == null,
                 onSecondaryButtonClick = {
                     when (component.type) {

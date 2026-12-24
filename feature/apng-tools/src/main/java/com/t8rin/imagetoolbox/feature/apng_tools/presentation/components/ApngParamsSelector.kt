@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
+import com.t8rin.imagetoolbox.core.ui.widget.StudioAnimationSection
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,110 +53,119 @@ import kotlin.math.roundToInt
 @Composable
 fun ApngParamsSelector(
     value: ApngParams,
+    section: StudioAnimationSection,
     onValueChange: (ApngParams) -> Unit
 ) {
     Column {
-        val size = value.size ?: IntegerSize.Undefined
-        AnimatedVisibility(size.isDefined()) {
-            ResizeImageField(
-                imageInfo = ImageInfo(size.width, size.height),
-                originalSize = null,
-                onWidthChange = {
-                    onValueChange(
-                        value.copy(
-                            size = size.copy(width = it)
-                        )
-                    )
-                },
-                onHeightChange = {
-                    onValueChange(
-                        value.copy(
-                            size = size.copy(height = it)
-                        )
+        when (section) {
+            StudioAnimationSection.Frames -> Unit
+            StudioAnimationSection.Size -> {
+                val size = value.size ?: IntegerSize.Undefined
+                AnimatedVisibility(size.isDefined()) {
+                    ResizeImageField(
+                        imageInfo = ImageInfo(size.width, size.height),
+                        originalSize = null,
+                        onWidthChange = {
+                            onValueChange(
+                                value.copy(
+                                    size = size.copy(width = it)
+                                )
+                            )
+                        },
+                        onHeightChange = {
+                            onValueChange(
+                                value.copy(
+                                    size = size.copy(height = it)
+                                )
+                            )
+                        }
                     )
                 }
-            )
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        PreferenceRowSwitch(
-            title = stringResource(id = R.string.use_size_of_first_frame),
-            subtitle = stringResource(id = R.string.use_size_of_first_frame_sub),
-            checked = value.size == null,
-            onClick = {
-                onValueChange(
-                    value.copy(size = if (it) null else IntegerSize(1000, 1000))
-                )
-            },
-            startIcon = Icons.Outlined.PhotoSizeSelectLarge,
-            modifier = Modifier.fillMaxWidth(),
-            containerColor = Color.Unspecified,
-            shape = ShapeDefaults.extraLarge
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        EnhancedSliderItem(
-            value = value.quality.qualityValue,
-            title = stringResource(R.string.effort),
-            icon = Icons.Rounded.Stream,
-            valueRange = 0f..9f,
-            steps = 9,
-            internalStateTransformation = {
-                it.toInt().coerceIn(0..9).toFloat()
-            },
-            onValueChange = {
-                onValueChange(
-                    value.copy(
-                        quality = Quality.Base(it.toInt())
-                    )
+                Spacer(modifier = Modifier.height(8.dp))
+                PreferenceRowSwitch(
+                    title = stringResource(id = R.string.use_size_of_first_frame),
+                    subtitle = stringResource(id = R.string.use_size_of_first_frame_sub),
+                    checked = value.size == null,
+                    onClick = {
+                        onValueChange(
+                            value.copy(size = if (it) null else IntegerSize(1000, 1000))
+                        )
+                    },
+                    startIcon = Icons.Outlined.PhotoSizeSelectLarge,
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = Color.Unspecified,
+                    shape = ShapeDefaults.extraLarge
                 )
             }
-        ) {
-            Text(
-                text = stringResource(
-                    R.string.effort_sub,
-                    0, 9
-                ),
-                fontSize = 12.sp,
-                textAlign = TextAlign.Center,
-                lineHeight = 12.sp,
-                color = LocalContentColor.current.copy(0.5f),
-                modifier = Modifier
-                    .padding(4.dp)
-                    .container(ShapeDefaults.large)
-                    .padding(4.dp)
-            )
+            StudioAnimationSection.Timing -> {
+                EnhancedSliderItem(
+                    value = value.repeatCount,
+                    icon = Icons.Rounded.RepeatOne,
+                    title = stringResource(id = R.string.repeat_count),
+                    valueRange = 1f..10f,
+                    steps = 9,
+                    internalStateTransformation = { it.roundToInt() },
+                    onValueChange = {
+                        onValueChange(
+                            value.copy(
+                                repeatCount = it.roundToInt()
+                            )
+                        )
+                    },
+                    shape = ShapeDefaults.extraLarge
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                EnhancedSliderItem(
+                    value = value.delay,
+                    icon = Icons.Outlined.Timelapse,
+                    title = stringResource(id = R.string.frame_delay),
+                    valueRange = 1f..10_000f,
+                    internalStateTransformation = { it.roundToInt() },
+                    onValueChange = {
+                        onValueChange(
+                            value.copy(
+                                delay = it.roundToInt()
+                            )
+                        )
+                    },
+                    shape = ShapeDefaults.extraLarge
+                )
+            }
+            StudioAnimationSection.Quality -> {
+                EnhancedSliderItem(
+                    value = value.quality.qualityValue,
+                    title = stringResource(R.string.effort),
+                    icon = Icons.Rounded.Stream,
+                    valueRange = 0f..9f,
+                    steps = 9,
+                    internalStateTransformation = {
+                        it.toInt().coerceIn(0..9).toFloat()
+                    },
+                    onValueChange = {
+                        onValueChange(
+                            value.copy(
+                                quality = Quality.Base(it.toInt())
+                            )
+                        )
+                    }
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.effort_sub,
+                            0, 9
+                        ),
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 12.sp,
+                        color = LocalContentColor.current.copy(0.5f),
+                        modifier = Modifier
+                            .padding(4.dp)
+                            .container(ShapeDefaults.large)
+                            .padding(4.dp)
+                    )
+                }
+            }
+            StudioAnimationSection.Effects -> Unit
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        EnhancedSliderItem(
-            value = value.repeatCount,
-            icon = Icons.Rounded.RepeatOne,
-            title = stringResource(id = R.string.repeat_count),
-            valueRange = 1f..10f,
-            steps = 9,
-            internalStateTransformation = { it.roundToInt() },
-            onValueChange = {
-                onValueChange(
-                    value.copy(
-                        repeatCount = it.roundToInt()
-                    )
-                )
-            },
-            shape = ShapeDefaults.extraLarge
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        EnhancedSliderItem(
-            value = value.delay,
-            icon = Icons.Outlined.Timelapse,
-            title = stringResource(id = R.string.frame_delay),
-            valueRange = 1f..10_000f,
-            internalStateTransformation = { it.roundToInt() },
-            onValueChange = {
-                onValueChange(
-                    value.copy(
-                        delay = it.roundToInt()
-                    )
-                )
-            },
-            shape = ShapeDefaults.extraLarge
-        )
     }
 }

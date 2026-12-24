@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import com.t8rin.imagetoolbox.core.ui.widget.StudioAnimationSection
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,89 +48,98 @@ import kotlin.math.roundToInt
 @Composable
 fun WebpParamsSelector(
     value: WebpParams,
+    section: StudioAnimationSection,
     onValueChange: (WebpParams) -> Unit
 ) {
     Column {
-        val size = value.size ?: IntegerSize.Undefined
-        AnimatedVisibility(size.isDefined()) {
-            ResizeImageField(
-                imageInfo = ImageInfo(size.width, size.height),
-                originalSize = null,
-                onWidthChange = {
-                    onValueChange(
-                        value.copy(
-                            size = size.copy(width = it)
-                        )
-                    )
-                },
-                onHeightChange = {
-                    onValueChange(
-                        value.copy(
-                            size = size.copy(height = it)
-                        )
+        when (section) {
+            StudioAnimationSection.Frames -> Unit
+            StudioAnimationSection.Size -> {
+                val size = value.size ?: IntegerSize.Undefined
+                AnimatedVisibility(size.isDefined()) {
+                    ResizeImageField(
+                        imageInfo = ImageInfo(size.width, size.height),
+                        originalSize = null,
+                        onWidthChange = {
+                            onValueChange(
+                                value.copy(
+                                    size = size.copy(width = it)
+                                )
+                            )
+                        },
+                        onHeightChange = {
+                            onValueChange(
+                                value.copy(
+                                    size = size.copy(height = it)
+                                )
+                            )
+                        }
                     )
                 }
-            )
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        PreferenceRowSwitch(
-            title = stringResource(id = R.string.use_size_of_first_frame),
-            subtitle = stringResource(id = R.string.use_size_of_first_frame_sub),
-            checked = value.size == null,
-            onClick = {
-                onValueChange(
-                    value.copy(size = if (it) null else IntegerSize(1000, 1000))
-                )
-            },
-            startIcon = Icons.Outlined.PhotoSizeSelectLarge,
-            modifier = Modifier.fillMaxWidth(),
-            containerColor = Color.Unspecified,
-            shape = ShapeDefaults.extraLarge
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        QualitySelector(
-            imageFormat = ImageFormat.Jpg,
-            quality = value.quality,
-            onQualityChange = {
-                onValueChange(
-                    value.copy(
-                        quality = Quality.Base(it.qualityValue)
-                    )
+                Spacer(modifier = Modifier.height(8.dp))
+                PreferenceRowSwitch(
+                    title = stringResource(id = R.string.use_size_of_first_frame),
+                    subtitle = stringResource(id = R.string.use_size_of_first_frame_sub),
+                    checked = value.size == null,
+                    onClick = {
+                        onValueChange(
+                            value.copy(size = if (it) null else IntegerSize(1000, 1000))
+                        )
+                    },
+                    startIcon = Icons.Outlined.PhotoSizeSelectLarge,
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = Color.Unspecified,
+                    shape = ShapeDefaults.extraLarge
                 )
             }
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        EnhancedSliderItem(
-            value = value.repeatCount,
-            icon = Icons.Rounded.RepeatOne,
-            title = stringResource(id = R.string.repeat_count),
-            valueRange = 1f..10f,
-            steps = 9,
-            internalStateTransformation = { it.roundToInt() },
-            onValueChange = {
-                onValueChange(
-                    value.copy(
-                        repeatCount = it.roundToInt()
-                    )
+            StudioAnimationSection.Timing -> {
+                EnhancedSliderItem(
+                    value = value.repeatCount,
+                    icon = Icons.Rounded.RepeatOne,
+                    title = stringResource(id = R.string.repeat_count),
+                    valueRange = 1f..10f,
+                    steps = 9,
+                    internalStateTransformation = { it.roundToInt() },
+                    onValueChange = {
+                        onValueChange(
+                            value.copy(
+                                repeatCount = it.roundToInt()
+                            )
+                        )
+                    },
+                    shape = ShapeDefaults.extraLarge
                 )
-            },
-            shape = ShapeDefaults.extraLarge
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        EnhancedSliderItem(
-            value = value.delay,
-            icon = Icons.Outlined.Timelapse,
-            title = stringResource(id = R.string.frame_delay),
-            valueRange = 1f..10_000f,
-            internalStateTransformation = { it.roundToInt() },
-            onValueChange = {
-                onValueChange(
-                    value.copy(
-                        delay = it.roundToInt()
-                    )
+                Spacer(modifier = Modifier.height(8.dp))
+                EnhancedSliderItem(
+                    value = value.delay,
+                    icon = Icons.Outlined.Timelapse,
+                    title = stringResource(id = R.string.frame_delay),
+                    valueRange = 1f..10_000f,
+                    internalStateTransformation = { it.roundToInt() },
+                    onValueChange = {
+                        onValueChange(
+                            value.copy(
+                                delay = it.roundToInt()
+                            )
+                        )
+                    },
+                    shape = ShapeDefaults.extraLarge
                 )
-            },
-            shape = ShapeDefaults.extraLarge
-        )
+            }
+            StudioAnimationSection.Quality -> {
+                QualitySelector(
+                    imageFormat = ImageFormat.Jpg,
+                    quality = value.quality,
+                    onQualityChange = {
+                        onValueChange(
+                            value.copy(
+                                quality = Quality.Base(it.qualityValue)
+                            )
+                        )
+                    }
+                )
+            }
+            StudioAnimationSection.Effects -> Unit
+        }
     }
 }

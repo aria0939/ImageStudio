@@ -257,6 +257,62 @@ def legacy_tool_picker():
     capture("18-crop-loaded","Crop")
     assert not find(read_ui(),"Pick image to start"),"Crop never received its image"
 
+def gif_details(data):
+    assert data[:6] in (b"GIF87a",b"GIF89a") and data[-1:]==b";","Invalid or incomplete GIF"
+    width,height=struct.unpack_from("<HH",data,6)
+    packed=data[10]
+    pos=13+(3*(2**((packed&7)+1)) if packed&128 else 0)
+    frames=0;delays=[]
+    def skip_blocks(index):
+        while data[index]:
+            index+=1+data[index]
+        return index+1
+    while pos<len(data):
+        marker=data[pos];pos+=1
+        if marker==0x3B:break
+        if marker==0x21:
+            label=data[pos];pos+=1
+            if label==0xF9 and data[pos]==4:
+                delays.append(struct.unpack_from("<H",data,pos+2)[0])
+            pos=skip_blocks(pos)
+        elif marker==0x2C:
+            frames+=1;packed=data[pos+8];pos+=9
+            if packed&128:pos+=3*(2**((packed&7)+1))
+            pos+=1
+            pos=skip_blocks(pos)
+        else:
+            raise AssertionError(f"Unexpected GIF block {marker}")
+    return width,height,frames,delays
+
+def verify_animation_tabs(fmt,timing,quality,evidence):
+    capture(evidence+"-frames","Source frames: 2")
+    assert not find(read_ui(),timing),"Timing leaked onto frames tab"
+    tap("Size",bottom=True)
+    capture(evidence+"-size","Use size of First frame")
+    assert not find(read_ui(),timing),"Timing leaked onto size tab"
+    tap("Timing",bottom=True)
+    scroll_dialog_to(timing)
+    capture(evidence+"-timing",timing)
+    assert not find(read_ui(),"Use size of First frame"),"Size leaked onto timing tab"
+    tap("Quality",bottom=True)
+    capture(evidence+"-quality",quality)
+    raw=read_ui()
+    assert any(n.get("class")=="android.widget.SeekBar" for n in ET.fromstring(raw).iter("node")), "Quality/effort slider missing"
+    assert not find(raw,timing),"Timing leaked onto quality tab"
+    if fmt=="GIF":
+        raw=read_ui()
+        if not find(raw,"Effects"):
+            _,y=bounds(find(raw,"Timing")[-1])
+            adb("shell","input","swipe","340",str(y),"60",str(y),"400")
+        tap("Effects",bottom=True)
+        scroll_dialog_to("Crossfade")
+        capture(evidence+"-effects","Crossfade")
+        # Bring first chips back into view.
+        raw=read_ui()
+        if not find(raw,"Timing"):
+            _,y=bounds(find(raw,"Effects")[-1])
+            adb("shell","input","swipe","60",str(y),"340",str(y),"400")
+
 def workflow_menu_and_gallery():
     launch_home()
     tap("Tools",bottom=True)
@@ -271,6 +327,55 @@ def workflow_menu_and_gallery():
     shared_media_pick(2, evidence="20-gif-picker")
     capture("20-gif-loaded","Images to GIF")
     assert not find(read_ui(),"Choose a workflow"),"GIF workflow did not receive images"
+    verify_animation_tabs("GIF", "FPS", "Quality", "20-gif")
+    # Change real timing in the native slider and verify the encoded animation.
+    tap("Timing",bottom=True)
+    scroll_dialog_to("FPS")
+    raw=wait_for("FPS")
+    fps_y=bounds(find(raw,"FPS")[0])[1]
+    sliders=[n for n in ET.fromstring(raw).iter("node")
+             if n.get("class")=="android.widget.SeekBar" and bounds(n)[1]>=fps_y]
+    assert sliders, "FPS slider is not accessible"
+    slider=min(sliders,key=lambda n:bounds(n)[1])
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",slider.get("bounds","")))
+    adb("shell","input","tap",str(x1+(x2-x1)*3//10),str((y1+y2)//2))
+    snapshot("24-gif-timing-adjusted")
+    tap("Frames",bottom=True)
+    tap("Timing",bottom=True)
+    snapshot("24-gif-timing-retained")
+    original=adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
+    previous=set(adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name 'GIF_*.gif' 2>/dev/null || true").decode().splitlines())
+    tap("Save",bottom=True)
+    capture("24-gif-destination","SAVE")
+    tap("SAVE",bottom=True)
+    deadline=time.monotonic()+35
+    result=[]
+    while time.monotonic()<deadline:
+        found=set(adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name 'GIF_*.gif' -size +0c 2>/dev/null || true").decode().splitlines())
+        result=sorted(found-previous)
+        if len(result)==1:break
+        time.sleep(1)
+    assert len(result)==1,"New GIF output missing"
+    wait_for("Images to GIF")
+    time.sleep(2)
+    gif=OUT/"verified-animation.gif"
+    adb("pull",result[0],str(gif))
+    width,height,frames,delays=gif_details(gif.read_bytes())
+    assert (width,height,frames)==(768,512,2),f"Wrong GIF geometry/frame count: {width,height,frames}"
+    assert delays and all(0<delay<8 for delay in delays),f"Adjusted FPS was not encoded: {delays}"
+    assert original==adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"),"Animation changed original sources"
+    print(f"PASS: actual GIF dimensions {width}x{height}, {frames} frames, delay ticks {delays}",flush=True)
+
+    for fmt in ("WEBP","APNG"):
+        launch_home()
+        tap("Tools",bottom=True); tap("Find a tool")
+        adb("shell","input","text",fmt+"%sTools")
+        adb("shell","input","keyevent","KEYCODE_BACK")
+        tap(fmt+" Tools",bottom=True)
+        tap("Images to "+fmt)
+        shared_media_pick(2,evidence="24-"+fmt.lower()+"-picker")
+        capture("24-"+fmt.lower()+"-loaded","Images to "+fmt)
+        verify_animation_tabs(fmt,"Frame Delay","Effort" if fmt=="APNG" else "Quality","24-"+fmt.lower())
 
     launch_home()
     tap("Tools",bottom=True)

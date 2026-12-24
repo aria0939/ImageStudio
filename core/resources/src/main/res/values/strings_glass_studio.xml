@@ -41,4 +41,11 @@
     <string name="studio_settings_tab_help_step_1">Select Settings in the bottom navigation, or on the navigation rail in a wide window.</string>
     <string name="studio_settings_tab_help_step_2">Open a category or use the search icon. The Back action returns to the categories and keeps the navigation visible.</string>
     <string name="studio_settings_tab_help_step_3">Fast settings inside editing tools remain independent. Choose their placement only if you use that shortcut.</string>
+    <string name="studio_animation_frames">Frames</string>
+    <string name="studio_animation_size">Size</string>
+    <string name="studio_animation_timing">Timing</string>
+    <string name="studio_animation_quality">Quality</string>
+    <string name="studio_animation_effects">Effects</string>
+    <string name="studio_animation_source_count">Source frames: %1$d</string>
+    <string name="studio_animation_frames_hint">Drag frames to change their order, or tap a frame to inspect it.</string>
 </resources>

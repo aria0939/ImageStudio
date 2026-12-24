@@ -18,6 +18,7 @@
 package com.t8rin.imagetoolbox.feature.gif_tools.presentation.components
 
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageFormat
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
+import com.t8rin.imagetoolbox.core.ui.widget.StudioAnimationWorkbench
 import com.t8rin.imagetoolbox.core.ui.widget.controls.ImageReorderCarousel
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.ImageFormatSelector
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.QualitySelector
@@ -58,19 +60,27 @@ internal fun GifToolsControls(component: GifToolsComponent) {
         is Screen.GifTools.Type.ImageToGif -> {
             val addImagesToGifPicker =
                 rememberImagePicker(onSuccess = component::addImageToUris)
-            Spacer(modifier = Modifier.height(16.dp))
-            ImageReorderCarousel(
-                images = type.imageUris,
-                onReorder = component::reorderImageUris,
-                onNeedToAddImage = addImagesToGifPicker::pickImage,
-                onNeedToRemoveImageAt = component::removeImageAt,
-                onNavigate = component.onNavigate
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            GifParamsSelector(
-                value = component.params,
-                rifeModel = component.rifeModel,
-                onValueChange = component::updateParams
+            StudioAnimationWorkbench(
+                hasEffects = true,
+                frameCount = type.imageUris.orEmpty().size,
+                frames = {
+                    ImageReorderCarousel(
+                        images = type.imageUris,
+                        modifier = Modifier.fillMaxWidth(),
+                        onReorder = component::reorderImageUris,
+                        onNeedToAddImage = addImagesToGifPicker::pickImage,
+                        onNeedToRemoveImageAt = component::removeImageAt,
+                        onNavigate = component.onNavigate
+                    )
+                },
+                controls = { section ->
+                    GifParamsSelector(
+                        value = component.params,
+                        section = section,
+                        rifeModel = component.rifeModel,
+                        onValueChange = component::updateParams
+                    )
+                }
             )
         }
 

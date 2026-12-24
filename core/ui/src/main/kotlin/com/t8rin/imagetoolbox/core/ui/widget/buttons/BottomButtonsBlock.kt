@@ -114,9 +114,11 @@ fun BottomButtonsBlock(
     enableHorizontalStroke: Boolean = true,
     drawBothStrokes: Boolean = false,
     centerPortraitButtons: Boolean = false,
-    emptyIntakeInContent: Boolean = false
+    emptyIntakeInContent: Boolean = false,
+    forceHorizontalDock: Boolean = false
 ) {
-    val isPortrait by isPortraitOrientationAsState()
+    val portraitOrientation by isPortraitOrientationAsState()
+    val isPortrait = portraitOrientation || forceHorizontalDock
     val useFloatingButtons = shouldUseFloatingButtons()
     val spacing = 8.dp
 
