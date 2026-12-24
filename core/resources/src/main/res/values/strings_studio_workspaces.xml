@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_preview_count">Images: %1$d · Selected: %2$d</string>
+    <string name="studio_preview_hint">Tap to inspect. Select images to edit or share together.</string>
+    <string name="studio_preview_open_folder">Open folder</string>
+    <string name="studio_sampled_color">Sampled color</string>
+</resources>

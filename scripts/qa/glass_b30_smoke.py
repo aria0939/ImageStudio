@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Focused direct workspaces and Persian RTL/large-font QA.
+Run after English onboarding, before the full English fixture/output suite.
+All media is synthetic; verify originals unchanged after loaded-state actions.
+"""
+import re
+import time
+import xml.etree.ElementTree as ET
+from glass_gallery import adb, read_ui, find, bounds, tap, capture, shared_media_pick, launch_home, wait_for, snapshot, seed_photos, scroll_dialog_to, PKG
+
+def open_tool(query, title):
+    launch_home()
+    tap("Tools",bottom=True)
+    tap("Find a tool")
+    adb("shell","input","text",query.replace(" ","%s"))
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    tap(title,bottom=True)
+
+def direct_workspaces():
+    original = adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
+    open_tool("Image Preview","Image Preview")
+    capture("21-preview-intake","Choose your source")
+    wait_for("Open folder")
+    tap("Pick image to start")
+    shared_media_pick(2,evidence="21-preview-picker")
+    capture("21-preview-loaded","Images: 2 · Selected: 0")
+    tap("Select all")
+    capture("21-preview-selected","Images: 2 · Selected: 2")
+    assert find(read_ui(),"Edit") and find(read_ui(),"Share"), "Selected-image actions missing"
+    tap("Clear selection")
+    capture("21-preview-cleared","Images: 2 · Selected: 0")
+
+    open_tool("Color Picker","Color Picker")
+    capture("21-color-intake","Choose your source")
+    tap("Pick image to start")
+    shared_media_pick(1,single=True,evidence="21-color-picker")
+    capture("21-color-loaded","Sampled color")
+    # Sample inside the visible image canvas on the compact portrait emulator.
+    adb("shell","input","tap","196","421")
+    raw=wait_for("Sampled color")
+    codes=[n.get("text","") for n in ET.fromstring(raw).iter("node")
+           if re.fullmatch(r"#[\dA-Fa-f]{6,8}",n.get("text",""))]
+    assert any(code.upper() not in ("#000000","#00000000","#FF000000") for code in codes),"No sampled nonblack fixture color"
+    tap("Copy",bottom=True)
+    capture("21-color-copy-formats","Copy color as")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+
+    open_tool("Compare","Compare")
+    capture("21-compare-intake","Pick two images to start")
+    assert not find(read_ui(),"Pick Image"), "Duplicate Compare intake visible"
+    tap("Choose image source")
+    capture("21-compare-alternate","Image source")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    assert original == adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"),"Preview actions changed an original"
+
+def fa_open(query, title):
+    adb("shell","am","force-stop","com.google.android.documentsui")
+    adb("shell","am","force-stop",PKG)
+    adb("shell","am","start","-W","-n",PKG+"/com.t8rin.imagetoolbox.app.presentation.AppActivity")
+    wait_for("با یک تصویر شروع کنید")
+    tap("ابزارها",bottom=True)
+    wait_for("همه ابزارها")
+    tap("جستجوی ابزار")
+    # The app's search matches both English and localized titles; no keyboard
+    # injection of Persian characters is needed.
+    adb("shell","input","text",query.replace(" ","%s"))
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    tap(title,bottom=True)
+
+def persian_rtl():
+    scale=adb("shell","settings","get","system","font_scale").decode().strip()
+    adb("shell","cmd","locale","set-app-locales",PKG,"--user","0","--locales","fa")
+    adb("shell","settings","put","system","font_scale","1.3")
+    adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
+    try:
+        # Run before seeding images, so Gallery's actual empty state is tested.
+        fa_open("Gallery","آلبوم عکس")
+        capture("22-fa-gallery-empty","عکسی برای نمایش نیست")
+        tap("دوباره تلاش کنید")
+        capture("22-fa-gallery-retry","عکسی برای نمایش نیست")
+        fa_open("Crop","برش")
+        raw=wait_for("منبع تصویر را انتخاب کنید")
+        back=find(raw,"خروج")
+        assert back and bounds(back[0])[0]>196, "RTL back action did not mirror"
+        capture("22-fa-crop","منبع تصویر را انتخاب کنید")
+        tap("انتخاب منبع تصویر")
+        capture("22-fa-crop-source","منبع تصویر")
+        tap("بستن",bottom=True)
+
+        seed_photos()
+        fa_open("GIF Tools","ابزارهای GIF")
+        capture("22-fa-gif-large","عملیات را انتخاب کنید")
+        scroll_dialog_to("تصاویر به GIF")
+        tap("تصاویر به GIF")
+        capture("22-fa-gif-picker","تصاویر خود را انتخاب کنید")
+        tap("StudioQA-1.png")
+        tap("StudioQA-2.png")
+        snapshot("22-fa-gif-selected")
+        tap("انتخاب",bottom=True)
+        capture("22-fa-gif-loaded","تصاویر به GIF")
+        assert not find(read_ui(),"عملیات را انتخاب کنید"),"GIF source did not open the loaded workspace"
+    finally:
+        adb("shell","cmd","locale","set-app-locales",PKG,"--user","0","--locales","en")
+        if scale=="null":
+            adb("shell","settings","delete","system","font_scale")
+        else:
+            adb("shell","settings","put","system","font_scale",scale)
+        adb("shell","am","force-stop",PKG)
+        time.sleep(2)
+
+if __name__=="__main__":
+    persian_rtl()
+    # The localized scenario seeded the same test images.
+    direct_workspaces()

@@ -18,35 +18,19 @@
 package com.t8rin.imagetoolbox.feature.pick_color.presentation.components
 
 import android.graphics.Bitmap
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.BottomAppBar
-import androidx.compose.material3.BottomAppBarDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.t8rin.colors.parser.ColorNameParser
-import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
-import com.t8rin.imagetoolbox.core.resources.icons.AddPhotoAlt
-import com.t8rin.imagetoolbox.core.ui.theme.appBackgroundBehind
-import com.t8rin.imagetoolbox.core.ui.theme.toAmoled
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedFloatingActionButton
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.drawHorizontalStroke
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 
 @Composable
 internal fun PickColorFromImageBottomAppBar(
@@ -57,44 +41,19 @@ internal fun PickColorFromImageBottomAppBar(
     onPickImage: () -> Unit,
     color: Color,
 ) {
-    AnimatedVisibility(
-        visible = bitmap != null && isPortrait,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically()
-    ) {
-        val text by remember(color) {
-            derivedStateOf {
-                ColorNameParser.parseColorName(color)
+    if (bitmap != null && isPortrait) {
+        GlassPanel(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp),
+            radius = 21.dp, surface = GlassSurface.Navigation) {
+            Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    switch()
+                    Button(onClick = onPickImage, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.pick_image_alt))
+                    }
+                }
+                TextButton(onClick = onOneTimePickImage) { Text(stringResource(R.string.studio_editor_sources)) }
             }
         }
-
-        BottomAppBar(
-            containerColor = BottomAppBarDefaults.containerColor.toAmoled(),
-            modifier = Modifier
-                .drawHorizontalStroke(true)
-                .appBackgroundBehind(),
-            actions = {
-                switch()
-                Spacer(Modifier.width(16.dp))
-                Text(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(2.dp),
-                    text = text,
-                    textAlign = TextAlign.Center
-                )
-            },
-            floatingActionButton = {
-                EnhancedFloatingActionButton(
-                    onClick = onPickImage,
-                    onLongClick = onOneTimePickImage
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AddPhotoAlt,
-                        contentDescription = stringResource(R.string.pick_image_alt)
-                    )
-                }
-            }
-        )
     }
 }

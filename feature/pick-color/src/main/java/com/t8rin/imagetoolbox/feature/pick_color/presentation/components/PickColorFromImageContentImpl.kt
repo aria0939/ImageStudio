@@ -43,6 +43,8 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -190,18 +192,16 @@ internal fun PickColorFromImageContentImpl(
                     }
                 }
             }
-        } ?: Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .enhancedVerticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            ImageNotPickedWidget(
-                onPickImage = onPickImage,
-                modifier = Modifier
-                    .padding(bottom = 88.dp, top = 20.dp, start = 20.dp, end = 20.dp)
-                    .navigationBarsPadding()
-            )
+        } ?: Box(Modifier.fillMaxSize().navigationBarsPadding().padding(16.dp),
+            contentAlignment = Alignment.Center) {
+            Column(Modifier.fillMaxWidth().enhancedVerticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ImageNotPickedWidget(onPickImage = onPickImage, workspaceEntry = true)
+                TextButton(onClick = onOneTimePickImage) {
+                    Text(stringResource(R.string.studio_editor_sources))
+                }
+            }
         }
     }
 }

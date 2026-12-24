@@ -177,37 +177,6 @@ private fun CompareGlassBody(component: CompareComponent) {
             )
         }
 
-        if (component.bitmapData == null) {
-            var showOneTimeImagePickingDialog by rememberSaveable {
-                mutableStateOf(false)
-            }
-            EnhancedFloatingActionButton(
-                onClick = pickImage,
-                onLongClick = {
-                    showOneTimeImagePickingDialog = true
-                },
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(16.dp)
-                    .align(settingsState.fabAlignment),
-                content = {
-                    Spacer(Modifier.width(16.dp))
-                    Icon(
-                        imageVector = Icons.Rounded.AddPhotoAlt,
-                        contentDescription = stringResource(R.string.pick_image_alt)
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Text(stringResource(R.string.pick_image_alt))
-                    Spacer(Modifier.width(16.dp))
-                }
-            )
-            OneTimeImagePickingDialog(
-                onDismiss = { showOneTimeImagePickingDialog = false },
-                picker = Picker.Multiple,
-                imagePicker = imagePicker,
-                visible = showOneTimeImagePickingDialog
-            )
-        }
     }
 
     val previewBitmap by produceState<Bitmap?>(

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_image_intake_title">منبع تصویر را انتخاب کنید</string>
+    <string name="studio_image_intake_body">برای شروع، تصویرهای خود را انتخاب کنید.</string>
+    <string name="studio_gallery_empty_title">عکسی برای نمایش نیست</string>
+    <string name="studio_gallery_empty_body">عکس‌های این آلبوم اینجا نمایش داده می‌شوند. برای بررسی دوباره، تازه‌سازی کنید.</string>
+    <string name="studio_choose_operation">عملیات را انتخاب کنید</string>
+    <string name="studio_choose_operation_body">عملیاتی متناسب با فایل ورودی و خروجی موردنظر انتخاب کنید.</string>
+    <string name="studio_preview_count">تصاویر: %1$d · انتخاب‌شده: %2$d</string>
+    <string name="studio_preview_hint">برای مشاهده روی تصویر بزنید. برای ویرایش یا اشتراک‌گذاری گروهی، تصاویر را انتخاب کنید.</string>
+    <string name="studio_preview_open_folder">باز کردن پوشه</string>
+    <string name="studio_sampled_color">رنگ نمونه‌برداری‌شده</string>
+</resources>

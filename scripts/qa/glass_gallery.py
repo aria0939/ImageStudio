@@ -552,21 +552,26 @@ def batch_studio():
             assert jpeg_dimensions(data)==(512,768), f"Unexpected transformed geometry: {jpeg_dimensions(data)}"
     print("PASS: verified two ordered rotated output entries, CRC, size and original source SHA",flush=True)
 
-seed_photos()
-adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
-failed=[]
-for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("native-batch-rename",batch)]:
-    try:
-        fn()
-    except Exception as e:
-        print(f"FAILED {name}: {e}",flush=True)
+
+def main():
+    seed_photos()
+    adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
+    failed=[]
+    for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("native-batch-rename",batch)]:
         try:
-            snapshot("failure-"+name)
-            raw=read_ui()
-            if find(raw,"Oops… Something went wrong") and find(raw,"Expand"):
-                tap("Expand")
-                snapshot("crash-details-"+name)
-                (OUT/f"crash-logcat-{name}.txt").write_bytes(adb("logcat","-d","-t","1500"))
-        except Exception: pass
-        failed.append(name)
-assert not failed, "Incomplete visual routes: "+", ".join(failed)
+            fn()
+        except Exception as e:
+            print(f"FAILED {name}: {e}",flush=True)
+            try:
+                snapshot("failure-"+name)
+                raw=read_ui()
+                if find(raw,"Oops… Something went wrong") and find(raw,"Expand"):
+                    tap("Expand")
+                    snapshot("crash-details-"+name)
+                    (OUT/f"crash-logcat-{name}.txt").write_bytes(adb("logcat","-d","-t","1500"))
+            except Exception: pass
+            failed.append(name)
+    assert not failed, "Incomplete visual routes: "+", ".join(failed)
+
+if __name__ == "__main__":
+    main()

@@ -18,454 +18,211 @@
 package com.t8rin.imagetoolbox.feature.image_preview.presentation
 
 import android.net.Uri
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageFrames
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.AddPhotoAlt
-import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
 import com.t8rin.imagetoolbox.core.resources.icons.Close
 import com.t8rin.imagetoolbox.core.resources.icons.FolderOpen
 import com.t8rin.imagetoolbox.core.resources.icons.ImageEdit
 import com.t8rin.imagetoolbox.core.resources.icons.ImageSearch
 import com.t8rin.imagetoolbox.core.resources.icons.SelectAll
 import com.t8rin.imagetoolbox.core.resources.icons.Share
-import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.FolderImagePickerLoadingDialog
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberFolderPicker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
-import com.t8rin.imagetoolbox.core.ui.utils.helper.AppToastHost
+import com.t8rin.imagetoolbox.core.ui.widget.StudioWorkspaceHeader
 import com.t8rin.imagetoolbox.core.ui.widget.controls.SortButton
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.ExitBackHandler
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.ExitWithoutSavingDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.OneTimeImagePickingDialog
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedBadge
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedFloatingActionButton
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedFloatingActionButtonType
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedIconButton
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedTopAppBar
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedTopAppBarType
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.enhancedVerticalScroll
 import com.t8rin.imagetoolbox.core.ui.widget.image.ImageNotPickedWidget
 import com.t8rin.imagetoolbox.core.ui.widget.image.ImagePreviewGrid
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.container
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.scaleOnTap
-import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ProcessImagesPreferenceSheet
-import com.t8rin.imagetoolbox.core.ui.widget.text.marquee
 import com.t8rin.imagetoolbox.core.utils.sortedByType
 import com.t8rin.imagetoolbox.feature.image_preview.presentation.screenLogic.ImagePreviewComponent
 
 @Composable
-fun ImagePreviewContent(
-    component: ImagePreviewComponent
-) {
-    var showExitDialog by rememberSaveable {
-        mutableStateOf(false)
-    }
+fun ImagePreviewContent(component: ImagePreviewComponent) {
+    var showExitDialog by rememberSaveable { mutableStateOf(false) }
     val onBack = {
         if (component.uris.isNullOrEmpty()) component.onGoBack()
         else showExitDialog = true
     }
-
     val initialShowImagePreviewDialog = !component.initialUris.isNullOrEmpty()
-
-    val settingsState = LocalSettingsState.current
-
     val imagePicker = rememberImagePicker(onSuccess = component::updateUris)
-
-    val isLoadingImages = component.isImageLoading
-
-    var previousFolder by rememberSaveable {
-        mutableStateOf<Uri?>(null)
-    }
+    val pickImage = imagePicker::pickImage
+    var previousFolder by rememberSaveable { mutableStateOf<Uri?>(null) }
     val openDirectoryLauncher = rememberFolderPicker(
         onSuccess = { uri ->
             previousFolder = uri
             component.updateUrisFromTree(uri)
         }
     )
-
-    val pickImage = imagePicker::pickImage
-
+    val openFolder = { openDirectoryLauncher.pickFolder(previousFolder) }
     val selectedUris by remember(component.uris, component.imageFrames) {
-        derivedStateOf {
-            component.getSelectedUris() ?: emptyList()
-        }
+        derivedStateOf { component.getSelectedUris().orEmpty() }
     }
-    var wantToEdit by rememberSaveable(selectedUris.isNotEmpty()) {
-        mutableStateOf(false)
-    }
+    var wantToEdit by rememberSaveable(selectedUris.isNotEmpty()) { mutableStateOf(false) }
+    var showOneTimeImagePickingDialog by rememberSaveable { mutableStateOf(false) }
+    var gridInvalidations by remember { mutableIntStateOf(0) }
+    val isLoadingImages = component.isImageLoading
+    val hasSources = !component.uris.isNullOrEmpty()
+    val sourceCount = component.folderLoadingCount ?: component.uris.orEmpty().size
+    val isSelection = selectedUris.isNotEmpty()
 
-    var gridInvalidations by remember {
-        mutableIntStateOf(0)
-    }
-
-    Surface(
-        color = MaterialTheme.colorScheme.background
-    ) {
-        val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-        ) {
-            var showOneTimeImagePickingDialog by rememberSaveable {
-                mutableStateOf(false)
-            }
-
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                containerColor = Color.Transparent,
-                topBar = {
-                    EnhancedTopAppBar(
-                        type = EnhancedTopAppBarType.Large,
-                        scrollBehavior = scrollBehavior,
-                        title = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.marquee()
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.image_preview)
-                                )
-                                AnimatedVisibility(!component.uris.isNullOrEmpty()) {
-                                    EnhancedBadge(
-                                        content = {
-                                            val prefix = if (isLoadingImages) "~" else ""
-                                            val count = component.folderLoadingCount
-                                                ?: component.uris.orEmpty().size
-                                            Text(
-                                                text = "$prefix$count"
-                                            )
-                                        },
-                                        containerColor = MaterialTheme.colorScheme.tertiary,
-                                        contentColor = MaterialTheme.colorScheme.onTertiary,
-                                        modifier = Modifier
-                                            .padding(horizontal = 2.dp)
-                                            .padding(bottom = 12.dp)
-                                            .scaleOnTap {
-                                                AppToastHost.showConfetti()
-                                            }
+    GlassNoirTheme {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets(),
+            topBar = {
+                StudioWorkspaceHeader(
+                    title = { Text(stringResource(R.string.image_preview)) },
+                    onBack = onBack,
+                    actions = {
+                        if (hasSources && !isSelection) {
+                            SortButton(
+                                modifier = Modifier.size(44.dp), iconSize = 24.dp,
+                                containerColor = Color.Transparent,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                onSortTypeSelected = { sortType ->
+                                    component.asyncUpdateUris(
+                                        onFinish = { gridInvalidations++ },
+                                        action = { it.orEmpty().sortedByType(sortType = sortType) }
                                     )
                                 }
-                            }
-                        },
-                        navigationIcon = {
-                            EnhancedIconButton(
-                                onClick = component.onGoBack
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.ArrowBack,
-                                    contentDescription = stringResource(R.string.exit)
-                                )
-                            }
-                        },
-                        actions = {
-                            val isCanClear = selectedUris.isNotEmpty()
-                            val isCanSelectAll =
-                                component.uris?.size != selectedUris.size && component.uris != null
-
-                            AnimatedContent(
-                                targetState = (!isCanSelectAll && !isCanClear) to selectedUris.isEmpty(),
-                                modifier = Modifier.size(40.dp)
-                            ) { [notSelection, haveUris] ->
-                                if (notSelection && haveUris) {
-                                    TopAppBarEmoji()
-                                } else if (haveUris) {
-                                    SortButton(
-                                        modifier = Modifier.size(40.dp),
-                                        iconSize = 24.dp,
-                                        containerColor = Color.Transparent,
-                                        contentColor = MaterialTheme.colorScheme.onSurface,
-                                        onSortTypeSelected = { sortType ->
-                                            component.asyncUpdateUris(
-                                                onFinish = { gridInvalidations++ },
-                                                action = {
-                                                    it.orEmpty().sortedByType(
-                                                        sortType = sortType
-                                                    )
-                                                }
-                                            )
-                                        }
-                                    )
-                                }
-                            }
-
-                            AnimatedVisibility(
-                                visible = isCanSelectAll && isCanClear,
-                                enter = fadeIn() + scaleIn() + expandHorizontally(),
-                                exit = fadeOut() + scaleOut() + shrinkHorizontally()
-                            ) {
-                                EnhancedIconButton(
-                                    onClick = {
-                                        component.updateImageFrames(ImageFrames.All)
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.SelectAll,
-                                        contentDescription = "Select All"
-                                    )
-                                }
-                            }
-
-                            AnimatedVisibility(
-                                modifier = Modifier
-                                    .padding(8.dp)
-                                    .container(
-                                        shape = ShapeDefaults.circle,
-                                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                        resultPadding = 0.dp
-                                    ),
-                                visible = isCanClear
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(start = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = selectedUris.size.toString(),
-                                        fontSize = 20.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    EnhancedIconButton(
-                                        onClick = {
-                                            component.updateImageFrames(
-                                                ImageFrames.ManualSelection(emptyList())
-                                            )
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = stringResource(R.string.close)
-                                        )
-                                    }
-                                }
+                            )
+                        }
+                        if (hasSources && component.uris?.size != selectedUris.size) {
+                            IconButton(onClick = { component.updateImageFrames(ImageFrames.All) }) {
+                                Icon(Icons.Outlined.SelectAll, stringResource(R.string.select_all))
                             }
                         }
-                    )
-                },
-                contentWindowInsets = WindowInsets()
-            ) { contentPadding ->
-                AnimatedContent(
-                    targetState = !component.uris.isNullOrEmpty() || isLoadingImages,
-                    transitionSpec = {
-                        fadeIn() togetherWith fadeOut()
+                        if (isSelection) {
+                            IconButton(onClick = { component.updateImageFrames(ImageFrames.ManualSelection(emptyList())) }) {
+                                Icon(Icons.Rounded.Close, stringResource(R.string.clear_selection))
+                            }
+                        }
                     },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding)
-                ) { canShowGrid ->
-                    if (canShowGrid) {
-                        Crossfade(gridInvalidations) { key ->
-                            key(key) {
-                                ImagePreviewGrid(
-                                    data = component.uris,
-                                    onAddImages = component::updateUris,
-                                    onShareImage = {
-                                        component.shareImages(
-                                            uriList = listOf(element = it)
-                                        )
-                                    },
-                                    onRemove = component::removeUri,
-                                    initialShowImagePreviewDialog = initialShowImagePreviewDialog,
-                                    onNavigate = component.onNavigate,
-                                    imageFrames = component.imageFrames,
-                                    onFrameSelectionChange = component::updateImageFrames,
-                                    isSelectable = true
-                                )
+                    below = if (hasSources || isLoadingImages) {
+                        {
+                            GlassPanel(Modifier.fillMaxWidth(), radius = 15.dp, surface = GlassSurface.Card) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(stringResource(R.string.studio_preview_count, sourceCount, selectedUris.size),
+                                        fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.studio_preview_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                         }
-                    } else {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .enhancedVerticalScroll(rememberScrollState()),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            ImageNotPickedWidget(
-                                onPickImage = pickImage,
-                                modifier = Modifier.padding(
-                                    PaddingValues(
-                                        bottom = 88.dp + WindowInsets
-                                            .navigationBars
-                                            .asPaddingValues()
-                                            .calculateBottomPadding(),
-                                        top = 12.dp,
-                                        end = 12.dp,
-                                        start = 12.dp
-                                    )
-                                )
+                    } else null
+                )
+            },
+            bottomBar = {
+                if (hasSources) {
+                    GlassPanel(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp),
+                        radius = 21.dp, surface = GlassSurface.Navigation) {
+                        Row(Modifier.fillMaxWidth().padding(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (isSelection) {
+                                Button(onClick = { wantToEdit = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                                    Icon(Icons.Outlined.ImageEdit, null, Modifier.size(20.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(stringResource(R.string.edit))
+                                }
+                                OutlinedButton(onClick = { component.shareImages(uriList = null) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                                    Icon(Icons.Rounded.Share, null, Modifier.size(20.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(stringResource(R.string.share))
+                                }
+                            } else {
+                                Button(onClick = pickImage, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                                    Text(stringResource(R.string.pick_images))
+                                }
+                                OutlinedButton(onClick = openFolder, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                                    Text(stringResource(R.string.studio_preview_open_folder))
+                                }
+                                IconButton(onClick = { showOneTimeImagePickingDialog = true }) {
+                                    Icon(Icons.Rounded.AddPhotoAlt, stringResource(R.string.studio_editor_sources))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        ) { contentPadding ->
+            Box(Modifier.fillMaxSize().padding(contentPadding)
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+                contentAlignment = Alignment.Center) {
+                if (hasSources || isLoadingImages) {
+                    Crossfade(gridInvalidations) { generation ->
+                        key(generation) {
+                            ImagePreviewGrid(
+                                data = component.uris,
+                                onAddImages = component::updateUris,
+                                onShareImage = { component.shareImages(listOf(it)) },
+                                onRemove = component::removeUri,
+                                initialShowImagePreviewDialog = initialShowImagePreviewDialog,
+                                onNavigate = component.onNavigate,
+                                imageFrames = component.imageFrames,
+                                onFrameSelectionChange = component::updateImageFrames,
+                                contentPadding = PaddingValues(12.dp),
+                                verticalCellSize = 150.dp,
+                                horizontalCellSize = 150.dp,
+                                isSelectable = true
                             )
                         }
                     }
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(16.dp)
-                    .align(settingsState.fabAlignment)
-            ) {
-                AnimatedContent(targetState = selectedUris.isNotEmpty()) { isFramesSelected ->
-                    if (isFramesSelected) {
-                        EnhancedFloatingActionButton(
-                            onClick = {
-                                wantToEdit = true
-                            },
-                            content = {
-                                Spacer(Modifier.width(16.dp))
-                                Icon(
-                                    imageVector = Icons.Outlined.ImageEdit,
-                                    contentDescription = stringResource(R.string.edit)
-                                )
-                                Spacer(Modifier.width(16.dp))
-                                Text(stringResource(R.string.edit))
-                                Spacer(Modifier.width(16.dp))
-                            }
-                        )
-                    } else {
-                        EnhancedFloatingActionButton(
-                            onClick = pickImage,
-                            onLongClick = {
-                                showOneTimeImagePickingDialog = true
-                            },
-                            content = {
-                                Spacer(Modifier.width(16.dp))
-                                Icon(
-                                    imageVector = Icons.Rounded.AddPhotoAlt,
-                                    contentDescription = stringResource(R.string.pick_image_alt)
-                                )
-                                Spacer(Modifier.width(16.dp))
-                                Text(stringResource(R.string.pick_image_alt))
-                                Spacer(Modifier.width(16.dp))
-                            }
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                AnimatedContent(targetState = selectedUris.isNotEmpty()) { isFramesSelected ->
-                    if (isFramesSelected) {
-                        EnhancedFloatingActionButton(
-                            onClick = {
-                                component.shareImages(
-                                    uriList = null
-                                )
-                            },
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            type = EnhancedFloatingActionButtonType.SecondaryHorizontal,
-                            content = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Share,
-                                    contentDescription = stringResource(R.string.share)
-                                )
-                            }
-                        )
-                    } else {
-                        EnhancedFloatingActionButton(
-                            onClick = {
-                                openDirectoryLauncher.pickFolder(previousFolder)
-                            },
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            type = EnhancedFloatingActionButtonType.SecondaryHorizontal,
-                            content = {
-                                Icon(
-                                    imageVector = Icons.Rounded.FolderOpen,
-                                    contentDescription = stringResource(R.string.folder)
-                                )
-                            }
-                        )
+                } else {
+                    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)
+                        .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ImageNotPickedWidget(onPickImage = pickImage, workspaceEntry = true)
+                        OutlinedButton(onClick = openFolder) { Text(stringResource(R.string.studio_preview_open_folder)) }
+                        TextButton(onClick = { showOneTimeImagePickingDialog = true }) { Text(stringResource(R.string.studio_editor_sources)) }
                     }
                 }
             }
-
-            OneTimeImagePickingDialog(
-                onDismiss = { showOneTimeImagePickingDialog = false },
-                picker = Picker.Multiple,
-                imagePicker = imagePicker,
-                visible = showOneTimeImagePickingDialog
-            )
-
-            ProcessImagesPreferenceSheet(
-                uris = selectedUris,
-                visible = wantToEdit,
-                onDismiss = {
-                    wantToEdit = false
-                },
-                onNavigate = component.onNavigate
-            )
-
-            ExitBackHandler(
-                enabled = !component.uris.isNullOrEmpty(),
-                onBack = onBack
-            )
         }
+        OneTimeImagePickingDialog(
+            onDismiss = { showOneTimeImagePickingDialog = false },
+            picker = Picker.Multiple, imagePicker = imagePicker, visible = showOneTimeImagePickingDialog
+        )
+        ProcessImagesPreferenceSheet(
+            uris = selectedUris,
+            visible = wantToEdit,
+            onDismiss = { wantToEdit = false },
+            onNavigate = component.onNavigate
+        )
+        ExitBackHandler(enabled = hasSources, onBack = onBack)
+        FolderImagePickerLoadingDialog(
+            visible = isLoadingImages, count = component.folderLoadingCount ?: 0,
+            onCancelLoading = component::cancelLoading
+        )
+        ExitWithoutSavingDialog(
+            onExit = component.onGoBack, onDismiss = { showExitDialog = false },
+            visible = showExitDialog, title = stringResource(R.string.image_preview),
+            text = stringResource(R.string.preview_closing), icon = Icons.Outlined.ImageSearch
+        )
     }
-
-    FolderImagePickerLoadingDialog(
-        visible = isLoadingImages,
-        count = component.folderLoadingCount ?: 0,
-        onCancelLoading = component::cancelLoading
-    )
-
-    ExitWithoutSavingDialog(
-        onExit = component.onGoBack,
-        onDismiss = { showExitDialog = false },
-        visible = showExitDialog,
-        title = stringResource(id = R.string.image_preview),
-        text = stringResource(id = R.string.preview_closing),
-        icon = Icons.Outlined.ImageSearch
-    )
 }

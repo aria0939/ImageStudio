@@ -54,6 +54,7 @@ import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -138,6 +139,7 @@ internal fun CompareScreenContent(
     createPixelByPixelTransformation: () -> Transformation,
     contentPadding: PaddingValues
 ) {
+    var showOneTimeImagePickingDialog by rememberSaveable { mutableStateOf(false) }
     AnimatedContent(
         targetState = bitmapData == null,
         modifier = Modifier
@@ -145,10 +147,6 @@ internal fun CompareScreenContent(
             .padding(contentPadding)
     ) { noData ->
         bitmapData.takeIf { !noData }?.let { bitmapPair ->
-            var showOneTimeImagePickingDialog by rememberSaveable {
-                mutableStateOf(false)
-            }
-
             val progressState = remember { mutableFloatStateOf(compareProgress()) }
             LaunchedEffect(compareProgress) {
                 snapshotFlow { compareProgress() }.collect { value ->
@@ -597,25 +595,26 @@ internal fun CompareScreenContent(
                 }
             }
 
-            OneTimeImagePickingDialog(
-                onDismiss = { showOneTimeImagePickingDialog = false },
-                picker = Picker.Multiple,
-                imagePicker = imagePicker,
-                visible = showOneTimeImagePickingDialog
-            )
-        } ?: Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .enhancedVerticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            ImageNotPickedWidget(
-                onPickImage = imagePicker::pickImage,
-                modifier = Modifier
-                    .padding(bottom = 88.dp, top = 20.dp, start = 20.dp, end = 20.dp)
-                    .navigationBarsPadding(),
-                text = stringResource(R.string.pick_two_images)
-            )
+        } ?: Box(Modifier.fillMaxSize().navigationBarsPadding().padding(16.dp),
+            contentAlignment = Alignment.Center) {
+            Column(Modifier.fillMaxWidth().enhancedVerticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ImageNotPickedWidget(
+                    onPickImage = imagePicker::pickImage,
+                    text = stringResource(R.string.pick_two_images),
+                    workspaceEntry = true
+                )
+                TextButton(onClick = { showOneTimeImagePickingDialog = true }) {
+                    Text(stringResource(R.string.studio_editor_sources))
+                }
+            }
         }
     }
+    OneTimeImagePickingDialog(
+        onDismiss = { showOneTimeImagePickingDialog = false },
+        picker = Picker.Multiple,
+        imagePicker = imagePicker,
+        visible = showOneTimeImagePickingDialog
+    )
 }

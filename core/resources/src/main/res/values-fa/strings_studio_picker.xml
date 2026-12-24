@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_picker_title">انتخاب تصاویر</string>
+    <string name="studio_picker_review">بازبینی ترتیب</string>
+    <string name="studio_picker_actions">عملیات را انتخاب کنید</string>
+    <string name="studio_picker_back">بازگشت</string>
+    <string name="studio_picker_sources">منابع</string>
+    <string name="studio_picker_private">حریم خصوصی</string>
+    <string name="studio_picker_private_description">فقط تصاویر موردنیاز خود را انتخاب کنید.</string>
+    <string name="studio_picker_browse">مرور عکس‌ها</string>
+    <string name="studio_picker_folder">مرور پوشه</string>
+    <string name="studio_picker_preferred">منبع انتخابی پیش‌فرض</string>
+    <string name="studio_picker_search">جستجو بر اساس نام فایل</string>
+    <string name="studio_picker_sort_name">مرتب‌سازی بر اساس نام</string>
+    <string name="studio_picker_empty">تصاویر موردنظر را انتخاب کنید.</string>
+    <string name="studio_picker_image">تصویر</string>
+    <string name="studio_picker_preview">پیش‌نمایش تصویر</string>
+    <string name="studio_picker_preview_file">پیش‌نمایش %1$s</string>
+    <string name="studio_picker_position">%1$d. %2$s</string>
+    <string name="studio_picker_unreadable">فایل در دسترس نیست یا خالی است. آن را حذف یا دوباره انتخاب کنید.</string>
+    <string name="studio_picker_size_unknown">حجم فایل نامشخص است</string>
+    <string name="studio_picker_move_up">انتقال به بالا</string>
+    <string name="studio_picker_move_down">انتقال به پایین</string>
+    <string name="studio_picker_continue">ادامه</string>
+    <string name="studio_picker_checking">در حال بررسی تصاویر…</string>
+    <string name="studio_picker_discard">انتخاب‌ها لغو شوند؟</string>
+    <string name="studio_picker_discard_description">فایل‌های اصلی روی دستگاه شما باقی می‌مانند.</string>
+    <string name="studio_picker_discard_action">لغو انتخاب</string>
+    <string name="studio_picker_select">انتخاب تصویر</string>
+    <string name="studio_picker_deselect">لغو انتخاب تصویر</string>
+    <string name="studio_picker_no_actions">ابزار سازگار با این انتخاب وجود ندارد.</string>
+    <string name="studio_picker_incompatible">این ابزار نمی‌تواند انتخاب فعلی را باز کند.</string>
+    <plurals name="studio_picker_selected">
+        <item quantity="one">%d تصویر انتخاب شده</item>
+        <item quantity="other">%d تصویر انتخاب شده</item>
+    </plurals>
+    <string name="studio_media_album">آلبوم</string>
+    <string name="studio_media_choose_multiple">تصاویر خود را انتخاب کنید</string>
+    <string name="studio_media_choose_single">یک تصویر انتخاب کنید</string>
+    <string name="studio_media_extra_types">فرمت‌های بیشتر (اختیاری)</string>
+    <string name="studio_media_extra_types_description">اکنون می‌توانید تصاویر معمولی را انتخاب کنید. دسترسی بیشتر فقط برای مرور فرمت‌هایی مانند JXL و QOI است که اندروید فهرست نمی‌کند.</string>
+    <string name="studio_media_learn_more">اطلاعات بیشتر</string>
+    <string name="studio_media_tap_to_select">برای افزودن روی عکس بزنید</string>
+    <string name="studio_media_selection_position">تصویر انتخاب‌شده %1$d</string>
+    <string name="studio_picker_preferred_title">منبع جایگزین پیش‌فرض</string>
+    <string name="studio_picker_preferred_description">ImageStudio ابتدا انتخابگر داخلی عکس را باز می‌کند. منبع جایگزین دلخواه را برای منوی منابع انتخاب کنید.</string>
+    <string name="studio_picker_embedded_title">انتخابگر ImageStudio</string>
+    <string name="studio_picker_embedded_description">مرور و انتخاب عکس‌ها در ImageStudio</string>
+    <string name="studio_file_intake_title">با یک فایل شروع کنید</string>
+    <string name="studio_file_intake_body">از مرورگر فایل دستگاه، فایل موردنظر را انتخاب کنید.</string>
+    <string name="studio_settings_item_count">%1$d تنظیم</string>
+</resources>

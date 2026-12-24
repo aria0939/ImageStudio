@@ -18,36 +18,12 @@
 package com.t8rin.imagetoolbox.feature.pick_color.presentation.components
 
 import android.graphics.Bitmap
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,24 +31,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.t8rin.colors.parser.ColorNameParser
-import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
-import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
-import com.t8rin.imagetoolbox.core.resources.utils.animation.animateColorAsState
-import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
-import com.t8rin.imagetoolbox.core.ui.theme.outlineVariant
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 import com.t8rin.imagetoolbox.core.ui.utils.helper.toHex
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedIconButton
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedTopAppBar
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedTopAppBarType
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.hapticsClickable
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.animateContentSizeNoClip
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.drawHorizontalStroke
-import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
-import com.t8rin.imagetoolbox.core.ui.widget.text.marquee
+import com.t8rin.imagetoolbox.core.ui.widget.StudioWorkspaceHeader
 
 @Composable
 internal fun PickColorFromImageTopAppBar(
@@ -84,221 +51,36 @@ internal fun PickColorFromImageTopAppBar(
     color: Color,
     onCopyColorRequest: () -> Unit,
 ) {
-    val settingsState = LocalSettingsState.current
-
-    AnimatedContent(
-        modifier = Modifier.drawHorizontalStroke(),
-        targetState = bitmap == null,
-        transitionSpec = { fadeIn() togetherWith fadeOut() }
-    ) { noBmp ->
-        if (noBmp) {
-            EnhancedTopAppBar(
-                type = EnhancedTopAppBarType.Large,
-                scrollBehavior = scrollBehavior,
-                drawHorizontalStroke = false,
-                navigationIcon = {
-                    EnhancedIconButton(
-                        onClick = onGoBack
+    val colorName = remember(color) { ColorNameParser.parseColorName(color) }
+    StudioWorkspaceHeader(
+        title = { Text(stringResource(R.string.pick_color)) },
+        onBack = onGoBack,
+        actions = { if (bitmap != null && isPortrait) magnifierButton() },
+        below = if (bitmap != null) {
+            {
+                GlassPanel(Modifier.fillMaxWidth(), radius = 18.dp, surface = GlassSurface.Hero) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.exit)
-                        )
-                    }
-                },
-                title = {
-                    Text(
-                        text = stringResource(R.string.pick_color),
-                        modifier = Modifier.marquee()
-                    )
-                },
-                actions = {
-                    if (bitmap == null) {
-                        TopAppBarEmoji()
-                    }
-                }
-            )
-        } else {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.animateContentSizeNoClip(),
-            ) {
-                Column {
-                    Column(
-                        modifier = Modifier.windowInsetsPadding(
-                            WindowInsets.navigationBars
-                                .only(WindowInsetsSides.End)
-                                .union(WindowInsets.displayCutout)
-                        )
-                    ) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row {
-                                EnhancedIconButton(
-                                    onClick = onGoBack,
-                                    modifier = Modifier.statusBarsPadding()
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.ArrowBack,
-                                        contentDescription = stringResource(R.string.exit)
-                                    )
-                                }
-                                if (isPortrait) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                    magnifierButton()
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                }
-                            }
-                            if (!isPortrait) {
-                                ProvideTextStyle(
-                                    value = LocalTextStyle.current.merge(
-                                        MaterialTheme.typography.headlineSmall
-                                    )
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier
-                                            .padding(
-                                                start = 16.dp,
-                                                end = 16.dp
-                                            )
-                                            .statusBarsPadding()
-                                    ) {
-                                        Text(stringResource(R.string.color))
-
-                                        Text(
-                                            modifier = Modifier
-                                                .padding(horizontal = 8.dp)
-                                                .clip(ShapeDefaults.mini)
-                                                .hapticsClickable(onClick = onCopyColorRequest)
-                                                .background(MaterialTheme.colorScheme.secondaryContainer)
-                                                .border(
-                                                    width = settingsState.borderWidth,
-                                                    color = MaterialTheme.colorScheme.outlineVariant(
-                                                        onTopOf = MaterialTheme.colorScheme.secondaryContainer
-                                                    ),
-                                                    shape = ShapeDefaults.mini
-                                                )
-                                                .padding(horizontal = 6.dp),
-                                            text = color.toHex(),
-                                            style = LocalTextStyle.current.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                                            )
-                                        )
-
-                                        Text(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .padding(2.dp),
-                                            text = remember(color) {
-                                                derivedStateOf {
-                                                    ColorNameParser.parseColorName(color)
-                                                }
-                                            }.value
-                                        )
-
-                                        Box(
-                                            Modifier
-                                                .padding(
-                                                    vertical = 4.dp,
-                                                    horizontal = 16.dp
-                                                )
-                                                .background(
-                                                    color = animateColorAsState(color).value,
-                                                    shape = ShapeDefaults.small
-                                                )
-                                                .height(40.dp)
-                                                .width(72.dp)
-                                                .border(
-                                                    width = settingsState.borderWidth,
-                                                    color = MaterialTheme.colorScheme.outlineVariant(
-                                                        onTopOf = animateColorAsState(color).value
-                                                    ),
-                                                    shape = ShapeDefaults.small
-                                                )
-                                                .clip(ShapeDefaults.small)
-                                                .hapticsClickable(onClick = onCopyColorRequest)
-                                        )
-                                    }
-                                }
-                            }
-                            Spacer(
-                                Modifier
-                                    .weight(1f)
-                                    .padding(start = 8.dp)
-                            )
+                        val shape = RoundedCornerShape(12.dp)
+                        Box(Modifier.size(54.dp).clip(shape).background(color)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, shape))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(stringResource(R.string.studio_sampled_color), style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(color.toHex(), style = MaterialTheme.typography.titleLarge.copy(textDirection = TextDirection.Ltr),
+                                fontWeight = FontWeight.Bold)
+                            Text(colorName, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (isPortrait) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            ProvideTextStyle(
-                                value = LocalTextStyle.current.merge(
-                                    MaterialTheme.typography.headlineSmall
-                                )
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                                ) {
-                                    Text(stringResource(R.string.color))
-
-                                    Text(
-                                        modifier = Modifier
-                                            .padding(horizontal = 8.dp)
-                                            .clip(ShapeDefaults.mini)
-                                            .hapticsClickable(onClick = onCopyColorRequest)
-                                            .background(MaterialTheme.colorScheme.secondaryContainer)
-                                            .border(
-                                                width = settingsState.borderWidth,
-                                                color = MaterialTheme.colorScheme.outlineVariant(
-                                                    onTopOf = MaterialTheme.colorScheme.secondaryContainer
-                                                ),
-                                                shape = ShapeDefaults.mini
-                                            )
-                                            .padding(horizontal = 6.dp),
-                                        text = color.toHex(),
-                                        style = LocalTextStyle.current.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                                        )
-                                    )
-
-                                    Spacer(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(2.dp)
-                                    )
-
-                                    Box(
-                                        Modifier
-                                            .padding(vertical = 4.dp)
-                                            .background(
-                                                color = animateColorAsState(color).value,
-                                                shape = ShapeDefaults.small
-                                            )
-                                            .height(40.dp)
-                                            .width(72.dp)
-                                            .border(
-                                                width = settingsState.borderWidth,
-                                                color = MaterialTheme.colorScheme.outlineVariant(
-                                                    onTopOf = animateColorAsState(color).value
-                                                ),
-                                                shape = ShapeDefaults.small
-                                            )
-                                            .clip(ShapeDefaults.small)
-                                            .hapticsClickable(onClick = onCopyColorRequest)
-                                    )
-                                }
-                            }
-                        } else {
-                            Spacer(modifier = Modifier.height(8.dp))
+                        Button(onClick = onCopyColorRequest, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.copy))
                         }
                     }
                 }
             }
-        }
-    }
+        } else null
+    )
 }

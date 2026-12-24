@@ -51,6 +51,7 @@ import com.t8rin.imagetoolbox.core.resources.icons.ZoomIn
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSimpleSettingsInteractor
 import com.t8rin.imagetoolbox.core.ui.theme.takeColorFromScheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
@@ -128,7 +129,7 @@ fun PickColorFromImageContent(
                     settingsInteractor.toggleMagnifierEnabled()
                 }
             },
-            modifier = Modifier.statusBarsPadding()
+            modifier = Modifier
         ) {
             Icon(
                 imageVector = Icons.Outlined.ZoomIn,
@@ -144,11 +145,9 @@ fun PickColorFromImageContent(
         mutableStateOf(false)
     }
 
-    Box {
+    GlassNoirTheme {
         Scaffold(
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            modifier = Modifier.fillMaxSize(),
             topBar = {
                 PickColorFromImageTopAppBar(
                     bitmap = component.bitmap,
@@ -188,27 +187,6 @@ fun PickColorFromImageContent(
             )
         }
 
-        if (component.bitmap == null) {
-            EnhancedFloatingActionButton(
-                onClick = pickImage,
-                onLongClick = {
-                    showOneTimeImagePickingDialog = true
-                },
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(16.dp)
-                    .align(settingsState.fabAlignment)
-            ) {
-                Spacer(Modifier.width(16.dp))
-                Icon(
-                    imageVector = Icons.Rounded.AddPhotoAlt,
-                    contentDescription = stringResource(R.string.pick_image_alt)
-                )
-                Spacer(Modifier.width(16.dp))
-                Text(stringResource(R.string.pick_image_alt))
-                Spacer(Modifier.width(16.dp))
-            }
-        }
     }
 
     OneTimeImagePickingDialog(
