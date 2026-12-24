@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -126,7 +127,8 @@ fun AdaptiveLayoutScreen(
     placeControlsSeparately: Boolean = false,
     portraitTopPadding: Dp = 0.dp,
     isLoading: Boolean = false,
-    centerEmptyIntake: Boolean = false
+    centerEmptyIntake: Boolean = false,
+    fixedControlsWorkspace: Boolean = false
 ) {
     val isPortrait by isPortraitOrientationAsState()
     val useFloatingButtons = shouldUseFloatingButtons()
@@ -202,6 +204,21 @@ fun AdaptiveLayoutScreen(
                     if (!canShowScreenData && !enableNoDataScroll) {
                         Box(Modifier.fillMaxSize()) {
                             noDataControls()
+                        }
+                        return@AnimatedContent
+                    }
+                    // Opt-in loaded workspaces keep their controls and action dock
+                    // in the actual measured layout, never underneath floating buttons.
+                    if (canShowScreenData && fixedControlsWorkspace && controls != null) {
+                        Column(
+                            Modifier.fillMaxSize()
+                                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                                .imePadding()
+                        ) {
+                            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
+                                controls(listState)
+                            }
+                            if (showButtons) buttons(actions)
                         }
                         return@AnimatedContent
                     }
@@ -347,7 +364,7 @@ fun AdaptiveLayoutScreen(
             }
 
             AnimatedVisibility(
-                visible = showButtons && (isPortrait || useFloatingButtons || !canShowScreenData),
+                visible = showButtons && !(canShowScreenData && fixedControlsWorkspace) && (isPortrait || useFloatingButtons || !canShowScreenData),
                 modifier = Modifier
                     .align(
                         if (useFloatingButtons && canShowScreenData) Alignment.BottomEnd

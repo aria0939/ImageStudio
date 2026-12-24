@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import com.t8rin.imagetoolbox.core.ui.widget.StudioAnimationSection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -54,161 +55,170 @@ import kotlin.math.roundToInt
 @Composable
 fun GifParamsSelector(
     value: GifParams,
+    section: StudioAnimationSection,
     rifeModel: DownloadableModelHolder,
     onValueChange: (GifParams) -> Unit
 ) {
     Column {
-        val size = value.size ?: IntegerSize.Undefined
-        AnimatedVisibility(size.isDefined()) {
-            ResizeImageField(
-                imageInfo = ImageInfo(size.width, size.height),
-                originalSize = null,
-                onWidthChange = {
-                    onValueChange(
-                        value.copy(
-                            size = size.copy(width = it)
+        when (section) {
+            StudioAnimationSection.Frames -> {
+                PreferenceRowSwitch(
+                    title = stringResource(id = R.string.dont_stack_frames),
+                    subtitle = stringResource(id = R.string.dont_stack_frames_sub),
+                    checked = value.dontStack,
+                    onClick = {
+                        onValueChange(
+                            value.copy(dontStack = it)
                         )
-                    )
-                },
-                onHeightChange = {
-                    onValueChange(
-                        value.copy(
-                            size = size.copy(height = it)
-                        )
+                    },
+                    startIcon = Icons.Outlined.Stacks,
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = Color.Unspecified,
+                    shape = ShapeDefaults.extraLarge
+                )
+            }
+            StudioAnimationSection.Size -> {
+                val size = value.size ?: IntegerSize.Undefined
+                AnimatedVisibility(size.isDefined()) {
+                    ResizeImageField(
+                        imageInfo = ImageInfo(size.width, size.height),
+                        originalSize = null,
+                        onWidthChange = {
+                            onValueChange(
+                                value.copy(
+                                    size = size.copy(width = it)
+                                )
+                            )
+                        },
+                        onHeightChange = {
+                            onValueChange(
+                                value.copy(
+                                    size = size.copy(height = it)
+                                )
+                            )
+                        }
                     )
                 }
-            )
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        PreferenceRowSwitch(
-            title = stringResource(id = R.string.use_size_of_first_frame),
-            subtitle = stringResource(id = R.string.use_size_of_first_frame_sub),
-            checked = value.size == null,
-            onClick = {
-                onValueChange(
-                    value.copy(size = if (it) null else IntegerSize(1000, 1000))
-                )
-            },
-            startIcon = Icons.Outlined.PhotoSizeSelectLarge,
-            modifier = Modifier.fillMaxWidth(),
-            containerColor = Color.Unspecified,
-            shape = ShapeDefaults.extraLarge
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        PreferenceRowSwitch(
-            title = stringResource(id = R.string.dont_stack_frames),
-            subtitle = stringResource(id = R.string.dont_stack_frames_sub),
-            checked = value.dontStack,
-            onClick = {
-                onValueChange(
-                    value.copy(dontStack = it)
-                )
-            },
-            startIcon = Icons.Outlined.Stacks,
-            modifier = Modifier.fillMaxWidth(),
-            containerColor = Color.Unspecified,
-            shape = ShapeDefaults.extraLarge
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        QualitySelector(
-            imageFormat = ImageFormat.Jpeg,
-            quality = value.quality,
-            onQualityChange = {
-                onValueChange(
-                    value.copy(
-                        quality = it
-                    )
-                )
-            }
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        EnhancedSliderItem(
-            value = value.repeatCount,
-            icon = Icons.Rounded.RepeatOne,
-            title = stringResource(id = R.string.repeat_count),
-            valueRange = 0f..10f,
-            steps = 10,
-            valuesPreviewMapping = remember {
-                persistentMapOf(
-                    0f to "∞"
-                )
-            },
-            internalStateTransformation = { it.roundToInt() },
-            onValueChange = {
-                onValueChange(
-                    value.copy(
-                        repeatCount = it.roundToInt()
-                    )
-                )
-            },
-            shape = ShapeDefaults.extraLarge
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        val maxFps = if (value.interpolateFrames) 50 else 120
-        EnhancedSliderItem(
-            value = value.fps,
-            icon = Icons.Outlined.FilterFrames,
-            title = stringResource(id = R.string.fps),
-            valueRange = 1f..maxFps.toFloat(),
-            steps = maxFps - 1,
-            internalStateTransformation = { it.roundToInt() },
-            onValueChange = {
-                onValueChange(
-                    value.copy(
-                        fps = it.roundToInt()
-                    )
-                )
-            },
-            shape = ShapeDefaults.extraLarge
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        AnimationInterpolationSwitch(
-            model = rifeModel,
-            checked = value.interpolateFrames,
-            onCheckedChange = {
-                onValueChange(
-                    value.copy(
-                        interpolateFrames = it,
-                        fps = if (it) value.fps.coerceAtMost(50) else value.fps
-                    )
-                )
-            }
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        PreferenceRowSwitch(
-            title = stringResource(id = R.string.crossfade),
-            subtitle = stringResource(id = R.string.crossfade_sub),
-            checked = value.crossfadeCount > 1,
-            onClick = {
-                onValueChange(
-                    value.copy(
-                        crossfadeCount = if (it) 2 else 0
-                    )
-                )
-            },
-            startIcon = Icons.Rounded.Opacity,
-            modifier = Modifier.fillMaxWidth(),
-            containerColor = Color.Unspecified,
-            shape = ShapeDefaults.extraLarge
-        )
-        AnimatedVisibility(value.crossfadeCount > 1) {
-            EnhancedSliderItem(
-                value = value.crossfadeCount,
-                icon = Icons.Outlined.Counter,
-                title = stringResource(id = R.string.crossfade_count),
-                valueRange = 2f..20f,
-                steps = 18,
-                internalStateTransformation = { it.roundToInt() },
-                onValueChange = {
-                    onValueChange(
-                        value.copy(
-                            crossfadeCount = it.roundToInt()
+                Spacer(modifier = Modifier.height(8.dp))
+                PreferenceRowSwitch(
+                    title = stringResource(id = R.string.use_size_of_first_frame),
+                    subtitle = stringResource(id = R.string.use_size_of_first_frame_sub),
+                    checked = value.size == null,
+                    onClick = {
+                        onValueChange(
+                            value.copy(size = if (it) null else IntegerSize(1000, 1000))
                         )
+                    },
+                    startIcon = Icons.Outlined.PhotoSizeSelectLarge,
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = Color.Unspecified,
+                    shape = ShapeDefaults.extraLarge
+                )
+            }
+            StudioAnimationSection.Timing -> {
+                EnhancedSliderItem(
+                    value = value.repeatCount,
+                    icon = Icons.Rounded.RepeatOne,
+                    title = stringResource(id = R.string.repeat_count),
+                    valueRange = 0f..10f,
+                    steps = 10,
+                    valuesPreviewMapping = remember {
+                        persistentMapOf(
+                            0f to "∞"
+                        )
+                    },
+                    internalStateTransformation = { it.roundToInt() },
+                    onValueChange = {
+                        onValueChange(
+                            value.copy(
+                                repeatCount = it.roundToInt()
+                            )
+                        )
+                    },
+                    shape = ShapeDefaults.extraLarge
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                val maxFps = if (value.interpolateFrames) 50 else 120
+                EnhancedSliderItem(
+                    value = value.fps,
+                    icon = Icons.Outlined.FilterFrames,
+                    title = stringResource(id = R.string.fps),
+                    valueRange = 1f..maxFps.toFloat(),
+                    steps = maxFps - 1,
+                    internalStateTransformation = { it.roundToInt() },
+                    onValueChange = {
+                        onValueChange(
+                            value.copy(
+                                fps = it.roundToInt()
+                            )
+                        )
+                    },
+                    shape = ShapeDefaults.extraLarge
+                )
+            }
+            StudioAnimationSection.Quality -> {
+                QualitySelector(
+                    imageFormat = ImageFormat.Jpeg,
+                    quality = value.quality,
+                    onQualityChange = {
+                        onValueChange(
+                            value.copy(
+                                quality = it
+                            )
+                        )
+                    }
+                )
+            }
+            StudioAnimationSection.Effects -> {
+                AnimationInterpolationSwitch(
+                    model = rifeModel,
+                    checked = value.interpolateFrames,
+                    onCheckedChange = {
+                        onValueChange(
+                            value.copy(
+                                interpolateFrames = it,
+                                fps = if (it) value.fps.coerceAtMost(50) else value.fps
+                            )
+                        )
+                    }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                PreferenceRowSwitch(
+                    title = stringResource(id = R.string.crossfade),
+                    subtitle = stringResource(id = R.string.crossfade_sub),
+                    checked = value.crossfadeCount > 1,
+                    onClick = {
+                        onValueChange(
+                            value.copy(
+                                crossfadeCount = if (it) 2 else 0
+                            )
+                        )
+                    },
+                    startIcon = Icons.Rounded.Opacity,
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = Color.Unspecified,
+                    shape = ShapeDefaults.extraLarge
+                )
+                AnimatedVisibility(value.crossfadeCount > 1) {
+                    EnhancedSliderItem(
+                        value = value.crossfadeCount,
+                        icon = Icons.Outlined.Counter,
+                        title = stringResource(id = R.string.crossfade_count),
+                        valueRange = 2f..20f,
+                        steps = 18,
+                        internalStateTransformation = { it.roundToInt() },
+                        onValueChange = {
+                            onValueChange(
+                                value.copy(
+                                    crossfadeCount = it.roundToInt()
+                                )
+                            )
+                        },
+                        shape = ShapeDefaults.extraLarge,
+                        modifier = Modifier.padding(top = 8.dp)
                     )
-                },
-                shape = ShapeDefaults.extraLarge,
-                modifier = Modifier.padding(top = 8.dp)
-            )
+                }
+            }
         }
     }
 }

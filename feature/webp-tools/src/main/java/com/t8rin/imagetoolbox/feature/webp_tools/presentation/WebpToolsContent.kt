@@ -80,6 +80,7 @@ import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.controls.AnimationMergeControls
+import com.t8rin.imagetoolbox.core.ui.widget.StudioAnimationWorkbench
 import com.t8rin.imagetoolbox.core.ui.widget.controls.ImageReorderCarousel
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.ImageFormatSelector
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.QualitySelector
@@ -440,6 +441,7 @@ fun WebpToolsContent(
         placeImagePreview = component.type !is Screen.WebpTools.Type.ImageToWebp &&
                 component.type !is Screen.WebpTools.Type.MergeWebp,
         showImagePreviewAsStickyHeader = false,
+        fixedControlsWorkspace = component.type is Screen.WebpTools.Type.ImageToWebp,
         autoClearFocus = false,
         controls = {
             when (val type = component.type) {
@@ -463,20 +465,27 @@ fun WebpToolsContent(
                     val addImagesToPdfPicker =
                         rememberImagePicker(onSuccess = component::addImageToUris)
 
-                    Spacer(modifier = Modifier.height(16.dp))
-                    ImageReorderCarousel(
-                        images = type.imageUris,
-                        onReorder = component::reorderImageUris,
-                        onNeedToAddImage = addImagesToPdfPicker::pickImage,
-                        onNeedToRemoveImageAt = component::removeImageAt,
-                        onNavigate = component.onNavigate
+                    StudioAnimationWorkbench(
+                        hasEffects = false,
+                        frameCount = type.imageUris.orEmpty().size,
+                        frames = {
+                            ImageReorderCarousel(
+                                images = type.imageUris,
+                                modifier = Modifier.fillMaxWidth(),
+                                onReorder = component::reorderImageUris,
+                                onNeedToAddImage = addImagesToPdfPicker::pickImage,
+                                onNeedToRemoveImageAt = component::removeImageAt,
+                                onNavigate = component.onNavigate
+                            )
+                        },
+                        controls = { section ->
+                            WebpParamsSelector(
+                                value = component.params,
+                                section = section,
+                                onValueChange = component::updateParams
+                            )
+                        }
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    WebpParamsSelector(
-                        value = component.params,
-                        onValueChange = component::updateParams
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
                 }
 
                 is Screen.WebpTools.Type.WebpToGif -> {
@@ -546,6 +555,8 @@ fun WebpToolsContent(
             }
             BottomButtonsBlock(
                 emptyIntakeInContent = true,
+                forceHorizontalDock = component.type is Screen.WebpTools.Type.ImageToWebp,
+                primaryButtonText = if (component.type is Screen.WebpTools.Type.ImageToWebp) stringResource(R.string.save) else "",
                 isNoData = component.type == null,
                 onSecondaryButtonClick = {
                     when (component.type) {

@@ -282,6 +282,7 @@ fun GifToolsContent(
         placeImagePreview = component.type !is Screen.GifTools.Type.ImageToGif &&
                 component.type !is Screen.GifTools.Type.MergeGif,
         showImagePreviewAsStickyHeader = false,
+        fixedControlsWorkspace = component.type is Screen.GifTools.Type.ImageToGif,
         autoClearFocus = false,
         controls = {
             GifToolsControls(component)
@@ -317,6 +318,8 @@ fun GifToolsContent(
 
             BottomButtonsBlock(
                 emptyIntakeInContent = true,
+                forceHorizontalDock = component.type is Screen.GifTools.Type.ImageToGif,
+                primaryButtonText = if (component.type is Screen.GifTools.Type.ImageToGif) stringResource(R.string.save) else "",
                 isNoData = component.type == null,
                 onSecondaryButtonClick = {
                     when (component.type) {
