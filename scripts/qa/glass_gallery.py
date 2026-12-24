@@ -92,6 +92,12 @@ def launch_home():
             # Close only the observed promotional dialog; do not open external links.
             adb("shell","input","tap","172","527")
             time.sleep(1)
+    # Upstream periodically offers optional support. Close this observed modal, never open its links.
+    time.sleep(1)
+    raw=read_ui()
+    if find(raw,"Donation") and find(raw,"Close"):
+        tap("Close",bottom=True)
+    assert not (find(read_ui(),"Donation") and find(read_ui(),"Close")), "Donation prompt not dismissed"
     assert not find(read_ui(),"Image Toolbox in Telegram 🎉"), "Promotional dialog still open"
 
 def snapshot(name):
@@ -218,7 +224,9 @@ def compress_and_export():
     assert not find(read_ui(),"Image Format"), "Format settings leaked onto target tab"
     tap("Format",bottom=True)
     capture("04-compress-format","Image Format")
+    # Match the format selector's actual JPG chip; the summary is no longer a clickable JPG label.
     tap("JPG")
+    assert not find(read_ui(),"Close"), "Format control unexpectedly opened a modal"
     assert not find(read_ui(),"Max size in KB"), "Target leaked onto Format tab"
     tap("Options",bottom=True)
     capture("04-compress-options","Save if smaller")

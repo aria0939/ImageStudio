@@ -474,20 +474,41 @@ private fun WeightResizeBody(
         val wide = maxWidth >= 700.dp
         val previewContent: @Composable () -> Unit = {
             PreviewCard(component, displayedPreview, imageCount, previewModifier, onRepick,
-                onZoom, onShare, onCopy, onEdit)
+                onZoom, onShare, onCopy, onEdit,
+                canvasHeight = (maxHeight * 0.43f).coerceIn(150.dp, 380.dp))
         }
         val inspector: @Composable () -> Unit = {
             key(section) {
-                Column(
-                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (section == CompressSection.Preview) {
-                        if (!wide) previewContent()
-                        OutputStats(component)
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    if (!wide && section == CompressSection.Target) {
+                        // The image occupies the available canvas; target controls sit immediately above the dock.
+                        // A shorter screen/visible IME switches to a bounded, scrollable inspector.
+                        val showCanvas = maxHeight >= 400.dp
+                        val settingsMaxHeight = if (showCanvas) maxHeight * 0.54f else maxHeight
+                        Column(Modifier.fillMaxSize().padding(vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (showCanvas) CompressTargetCanvas(
+                                component = component, bitmap = displayedPreview,
+                                modifier = Modifier.weight(1f).fillMaxWidth().then(previewModifier)
+                            )
+                            Column(Modifier.fillMaxWidth().heightIn(max = settingsMaxHeight)
+                                .verticalScroll(rememberScrollState())) {
+                                OutputSettings(component, section)
+                            }
+                        }
                     } else {
-                        if (!wide) CompressMiniSummary(component, displayedPreview, onZoom)
-                        OutputSettings(component, section)
+                        Column(
+                            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (section == CompressSection.Preview) {
+                                if (!wide) previewContent()
+                                OutputStats(component)
+                            } else {
+                                if (!wide) CompressMiniSummary(component, displayedPreview, onZoom)
+                                OutputSettings(component, section)
+                            }
+                        }
                     }
                 }
             }
@@ -544,7 +565,7 @@ private enum class CompressSection(
 
 @Composable
 private fun CompressMiniSummary(component: WeightResizeComponent, bitmap: Bitmap?, onZoom: () -> Unit) {
-    GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp, onClick = onZoom) {
+    GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
         Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.size(70.dp).clip(RoundedCornerShape(12.dp)).transparencyChecker(),
@@ -553,7 +574,8 @@ private fun CompressMiniSummary(component: WeightResizeComponent, bitmap: Bitmap
                 else EnhancedLoadingIndicator(modifier = Modifier.size(32.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(component.imageFormat.title, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(stringResource(R.string.studio_compress_format_summary, component.imageFormat.title),
+                    fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 Text(compressSubtitle(component), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 val target = when {
                     component.handMode && component.maxBytes > 0L -> humanFileSize(component.maxBytes)
@@ -562,7 +584,33 @@ private fun CompressMiniSummary(component: WeightResizeComponent, bitmap: Bitmap
                 }
                 Text(target, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             }
-            Icon(Icons.Outlined.ZoomIn, stringResource(R.string.zoom), tint = MaterialTheme.colorScheme.primary)
+            IconButton(onClick = onZoom, modifier = Modifier.size(GlassNoir.Touch)) {
+                Icon(Icons.Outlined.ZoomIn, stringResource(R.string.zoom), tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompressTargetCanvas(component: WeightResizeComponent, bitmap: Bitmap?, modifier: Modifier) {
+    GlassPanel(modifier, radius = GlassNoir.CardRadius) {
+        Box(Modifier.fillMaxSize().padding(8.dp).clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow), contentAlignment = Alignment.Center) {
+            if (bitmap != null) {
+                Image(bitmap.asImageBitmap(), stringResource(R.string.studio_compress_preview_original),
+                    Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit)
+            } else EnhancedLoadingIndicator(modifier = Modifier.size(56.dp))
+            if (component.isImageLoading && bitmap != null) EnhancedLoadingIndicator(modifier = Modifier.size(40.dp))
+            Text(stringResource(R.string.original), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
+                    .clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp))
+            Text(stringResource(R.string.studio_compress_format_summary, component.imageFormat.title),
+                fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+                    .clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp))
         }
     }
 }
@@ -612,7 +660,8 @@ private fun PreviewCard(
     onZoom: () -> Unit,
     onShare: () -> Unit,
     onCopy: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    canvasHeight: androidx.compose.ui.unit.Dp = 195.dp
 ) {
     GlassPanel(
         modifier = Modifier.fillMaxWidth(),
@@ -628,7 +677,7 @@ private fun PreviewCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 150.dp, max = 195.dp)
+                    .heightIn(min = 150.dp, max = canvasHeight)
                     .clip(mediaShape)
                     .transparencyChecker()
                     .then(previewModifier),

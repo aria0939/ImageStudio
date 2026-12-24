@@ -48,4 +48,5 @@
     <string name="studio_compress_empty_step_1">Choose one or more images</string>
     <string name="studio_compress_empty_step_2">Set file size or percentage, then choose a format</string>
     <string name="studio_compress_empty_step_3">Save a new compressed copy</string>
+    <string name="studio_compress_format_summary">Current format: %1$s</string>
 </resources>
