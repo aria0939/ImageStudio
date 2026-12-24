@@ -71,11 +71,14 @@ def direct_workspaces():
     adb("shell","input","keyevent","KEYCODE_BACK")
     assert original == adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"),"Preview actions changed an original"
 
-def fa_open(query, title):
+def fa_home():
     adb("shell","am","force-stop","com.google.android.documentsui")
     adb("shell","am","force-stop",PKG)
     adb("shell","am","start","-W","-n",PKG+"/com.t8rin.imagetoolbox.app.presentation.AppActivity")
     wait_for("با یک تصویر شروع کنید")
+
+def fa_open(query, title):
+    fa_home()
     tap("ابزارها",bottom=True)
     wait_for("همه ابزارها")
     tap("جستجوی ابزار")
@@ -91,6 +94,16 @@ def persian_rtl():
     adb("shell","settings","put","system","font_scale","1.3")
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     try:
+        # Settings is a real fourth navigation tab even in RTL and larger fonts.
+        fa_home()
+        tap("تنظیمات", bottom=True)
+        capture("23-fa-settings-tab", "ظاهر")
+        raw = read_ui()
+        for label in ("خانه", "ابزارها", "موارد دلخواه", "تنظیمات"):
+            assert find(raw, label), f"Missing main tab in Persian Settings: {label}"
+        tap("خانه", bottom=True)
+        capture("23-fa-settings-home", "با یک تصویر شروع کنید")
+
         # Run before seeding images, so Gallery's actual empty state is tested.
         fa_open("Gallery","آلبوم عکس")
         capture("22-fa-gallery-empty","عکسی برای نمایش نیست")

@@ -34,4 +34,11 @@
         <item quantity="one">%d match</item>
         <item quantity="other">%d matches</item>
     </plurals>
+    <string name="studio_settings_tab_help_title">Settings workspace</string>
+    <string name="studio_settings_tab_help_subtitle">Open settings from the main navigation</string>
+    <string name="studio_settings_tab_help_page_title">Use the Settings tab</string>
+    <string name="studio_settings_tab_help_description">Settings has its own workspace in the main navigation. Categories and search help you find each option without leaving the tab.</string>
+    <string name="studio_settings_tab_help_step_1">Select Settings in the bottom navigation, or on the navigation rail in a wide window.</string>
+    <string name="studio_settings_tab_help_step_2">Open a category or use the search icon. The Back action returns to the categories and keeps the navigation visible.</string>
+    <string name="studio_settings_tab_help_step_3">Fast settings inside editing tools remain independent. Choose their placement only if you use that shortcut.</string>
 </resources>

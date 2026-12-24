@@ -148,7 +148,8 @@ fun SettingsContent(
     gridState: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
     appBarNavigationIcon: (@Composable (Boolean, () -> Unit) -> Unit)? = null,
     isActive: Boolean = true,
-    category: SettingsGroup? = null
+    category: SettingsGroup? = null,
+    studioTab: Boolean = false
 ) {
     GlassNoirTheme {
     val isStandaloneScreen = appBarNavigationIcon == null
@@ -235,12 +236,13 @@ fun SettingsContent(
     }
 
     val contentSpacing = when {
+        studioTab -> 8.dp
         !isStandaloneScreen -> 12.dp
         useCategorizedSettings -> 16.dp
         else -> 8.dp
     }
-    val padding = WindowInsets.navigationBars
-        .union(WindowInsets.displayCutout)
+    val padding = (if (studioTab) WindowInsets(0) else WindowInsets.navigationBars
+        .union(WindowInsets.displayCutout))
         .let { insets ->
             if (disableBottomInsets) {
                 insets.only(
@@ -323,7 +325,7 @@ fun SettingsContent(
                 .nestedScroll(
                     scrollBehavior.nestedScrollConnection
                 )
-        } else Modifier,
+        } else if (studioTab) Modifier.fillMaxSize() else Modifier,
         topBar = {
             EnhancedTopAppBar(
                 type = if (isStandaloneScreen) EnhancedTopAppBarType.Large
@@ -408,7 +410,7 @@ fun SettingsContent(
                         }
                     }
                 },
-                windowInsets = if (isStandaloneScreen) {
+                windowInsets = if (studioTab) WindowInsets(0) else if (isStandaloneScreen) {
                     EnhancedTopAppBarDefaults.windowInsets
                 } else {
                     EnhancedTopAppBarDefaults.windowInsets.only(
@@ -443,7 +445,7 @@ fun SettingsContent(
             ) { haveSettings ->
                 val oneColumn = LocalScreenSize.current.width < 600.dp
                 val spacing = if (searchKeyword.isNotEmpty()) 4.dp
-                else if (isStandaloneScreen) 8.dp
+                else if (isStandaloneScreen || studioTab) 8.dp
                 else 2.dp
 
                 if (haveSettings == null && useCategorizedSettings) {
@@ -481,7 +483,7 @@ fun SettingsContent(
                             BoxAnimatedVisibility(
                                 visible = group !is SettingsGroup.Shadows || settingsState.borderWidth <= 0.dp
                             ) {
-                                if (isStandaloneScreen) {
+                                if (isStandaloneScreen || studioTab) {
                                     val groupTitle = stringResource(group.titleId)
                                     val initialState = targetSetting in group.settingsList
                                             || (settingsState.settingGroupsInitialVisibility[group.id]

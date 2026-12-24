@@ -419,8 +419,6 @@ sealed class SettingsGroup(
             Setting.ToolsHiddenForShare,
             Setting.EnableToolExitConfirmation,
             Setting.EnableBackgroundColorForAlphaFormats,
-            Setting.ShowSettingsInLandscape,
-            Setting.UseFullscreenSettings,
             Setting.UseCategorizedSettings,
             Setting.UseCompactSettings,
             Setting.AllowCollapsingSettingsGroups,

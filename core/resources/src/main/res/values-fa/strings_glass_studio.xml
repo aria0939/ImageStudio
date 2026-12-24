@@ -32,4 +32,11 @@
         <item quantity="one">%d نتیجه</item>
         <item quantity="other">%d نتیجه</item>
     </plurals>
+    <string name="studio_settings_tab_help_title">فضای تنظیمات</string>
+    <string name="studio_settings_tab_help_subtitle">تنظیمات را از نوار اصلی باز کنید</string>
+    <string name="studio_settings_tab_help_page_title">استفاده از تب تنظیمات</string>
+    <string name="studio_settings_tab_help_description">تنظیمات فضای مستقلی در نوار اصلی برنامه دارد. با دسته‌ها و جستجو می‌توانید بدون خروج از تب، گزینه‌ها را پیدا کنید.</string>
+    <string name="studio_settings_tab_help_step_1">تنظیمات را از نوار پایین یا نوار ناوبری در صفحه عریض انتخاب کنید.</string>
+    <string name="studio_settings_tab_help_step_2">یک دسته را باز کنید یا از دکمه جستجو استفاده کنید. دکمه بازگشت شما را به دسته‌ها برمی‌گرداند و نوار اصلی باقی می‌ماند.</string>
+    <string name="studio_settings_tab_help_step_3">تنظیمات سریع در ابزارهای ویرایش مستقل است. فقط اگر از این میانبر استفاده می‌کنید، محل آن را انتخاب کنید.</string>
 </resources>

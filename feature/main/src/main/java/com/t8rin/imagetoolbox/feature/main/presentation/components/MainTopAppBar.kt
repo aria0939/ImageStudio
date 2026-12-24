@@ -40,7 +40,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.DrawerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -113,8 +112,7 @@ internal fun MainTopAppBar(
     scrollBehavior: TopAppBarScrollBehavior,
     onShowFeaturesFall: () -> Unit,
     onNavigate: (Screen) -> Unit,
-    sideSheetState: DrawerState,
-    isSheetSlideable: Boolean,
+    onOpenSettings: () -> Unit,
     type: EnhancedTopAppBarType = EnhancedTopAppBarType.Large,
     modifier: Modifier = Modifier
 ) {
@@ -134,11 +132,7 @@ internal fun MainTopAppBar(
                 onNavigate = onNavigate
             )
 
-            SettingsButton(
-                onNavigate = onNavigate,
-                sideSheetState = sideSheetState,
-                isSheetSlideable = isSheetSlideable
-            )
+            SettingsButton(onOpenSettings = onOpenSettings)
         },
         scrollBehavior = scrollBehavior,
         modifier = modifier
@@ -400,37 +394,16 @@ internal fun MainImageIntake(
 }
 
 @Composable
-private fun SettingsButton(
-    onNavigate: (Screen) -> Unit,
-    sideSheetState: DrawerState,
-    isSheetSlideable: Boolean
-) {
-    val scope = rememberCoroutineScope()
+private fun SettingsButton(onOpenSettings: () -> Unit) {
     val settingsState = LocalSettingsState.current
-
-    if (isSheetSlideable || settingsState.useFullscreenSettings) {
-        EnhancedIconButton(
-            onClick = {
-                if (settingsState.useFullscreenSettings) {
-                    onNavigate(Screen.Settings())
-                } else {
-                    scope.launch {
-                        sideSheetState.open()
-                    }
-                }
-            },
-            modifier = Modifier
-                .pulsate(
-                    range = 0.95f..1.2f,
-                    enabled = settingsState.isFirstLaunch()
-                )
-                .rotateAnimation(enabled = settingsState.isFirstLaunch())
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Settings,
-                contentDescription = stringResource(R.string.settings)
-            )
-        }
+    EnhancedIconButton(
+        onClick = onOpenSettings,
+        modifier = Modifier.pulsate(
+            range = 0.95f..1.2f,
+            enabled = settingsState.isFirstLaunch()
+        ).rotateAnimation(enabled = settingsState.isFirstLaunch())
+    ) {
+        Icon(Icons.Rounded.Settings, stringResource(R.string.settings))
     }
 }
 
