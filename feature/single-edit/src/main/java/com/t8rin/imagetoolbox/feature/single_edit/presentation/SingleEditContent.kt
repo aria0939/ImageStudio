@@ -318,6 +318,7 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
         .padding(horizontal = GlassNoir.CompactPadding)) {
         val wide = maxWidth >= 700.dp || (!isPortrait && maxWidth >= 550.dp)
         val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        val compactCanvasHeight = (maxHeight * 0.38f).coerceIn(120.dp, 350.dp)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 GlassPanel(radius = GlassNoir.TileRadius) {
@@ -346,8 +347,7 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
                 }
             } else {
                 if (!imeVisible) {
-                    val canvasHeight = (maxHeight * 0.38f).coerceIn(120.dp, 350.dp)
-                    workspaceCanvas(Modifier.fillMaxWidth().height(canvasHeight))
+                    workspaceCanvas(Modifier.fillMaxWidth().height(compactCanvasHeight))
                     GlassProcessingTabs(showingOriginal = showOriginal || !canPreview, outputAvailable = canPreview,
                         onOriginal = { showOriginal = true }, onOutput = { showOriginal = false })
                 }

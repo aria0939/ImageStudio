@@ -37,6 +37,7 @@ import com.t8rin.imagetoolbox.core.data.image.toMetadata
 import com.t8rin.imagetoolbox.core.data.saving.io.StreamWriteable
 import com.t8rin.imagetoolbox.core.data.saving.io.UriReadable
 import com.t8rin.imagetoolbox.core.data.saving.io.UriWriteable
+import com.t8rin.imagetoolbox.core.data.saving.io.matchesReviewedBytes
 import com.t8rin.imagetoolbox.core.data.utils.cacheSize
 import com.t8rin.imagetoolbox.core.data.utils.clearCache
 import com.t8rin.imagetoolbox.core.data.utils.computeFromReadable
@@ -814,6 +815,37 @@ internal class AndroidFileController @Inject constructor(
             uri.makeLog("File Controller read")
             it.makeLog("File Controller read")
         }.getOrNull() ?: ByteArray(0)
+    }
+
+    override suspend fun writeVerifiedBytes(
+        uri: String,
+        bytes: ByteArray,
+        format: String
+    ): SaveResult = withContext(ioDispatcher) {
+        // A CreateDocument URI is a capability to this exact document, not a MediaStore ID.
+        // Never translate it through tryExtractOriginal/UriReplacements. Provider size metadata
+        // can be missing or stale immediately after writing; exact bounded readback is authoritative.
+        runSuspendCatching {
+            require(bytes.isNotEmpty())
+            val document = uri.toUri()
+            check(document.scheme == "content")
+            checkNotNull(context.contentResolver.openOutputStream(document, "wt")).use {
+                it.write(bytes)
+                it.flush()
+            }
+            checkNotNull(context.contentResolver.openInputStream(document)).buffered().use { input ->
+                check(input.matchesReviewedBytes(bytes)) { "New document does not match reviewed bytes" }
+            }
+        }.fold(onSuccess = {
+            // Record only after actual verification; history failure must not invalidate a good file.
+            runSuspendCatching {
+                appHistoryRepository.registerSuccessfulSave(bytes.size.toLong(), format)
+            }.onFailure { it.makeLog("Verified export history") }
+            SaveResult.Success(savingPath = "", savedBytes = bytes.size.toLong())
+        }, onFailure = {
+            it.makeLog("Verified document export")
+            SaveResult.Error.Exception(it)
+        })
     }
 
     override suspend fun writeBytes(

@@ -55,6 +55,9 @@ interface FileController : ObjectSaver, MetadataProvider {
         block: suspend (Writeable) -> Unit,
     ): SaveResult
 
+    /** Write the exact reviewed bytes to a newly created document and verify its contents. */
+    suspend fun writeVerifiedBytes(uri: String, bytes: ByteArray, format: String): SaveResult
+
     suspend fun transferBytes(
         fromUri: String,
         toUri: String

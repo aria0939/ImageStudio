@@ -285,7 +285,11 @@ def batch_studio():
     import zipfile
     import struct
     open_picker(2)
-    find_action("Batch processing")
+    # Target the distinct banner subtitle, not the matching text in the search field.
+    if not find(read_ui(),"One workflow. Many images."):
+        scroll_dialog_to("One workflow. Many images.")
+    tap("One workflow. Many images.")
+    scroll_dialog_to("Workflow steps")
     capture("14-batch-workflow","Workflow steps")
     scroll_dialog_to("+ Rotate 90°")
     tap("+ Rotate 90°")

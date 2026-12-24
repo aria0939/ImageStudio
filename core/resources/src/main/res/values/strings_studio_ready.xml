@@ -14,6 +14,7 @@
     <string name="studio_ready_processing">Preparing and checking actual output…</string>
     <string name="studio_ready_saving">Writing and checking the new file…</string>
     <string name="studio_ready_failed">Could not create or verify an output that meets the requirements. Change the limits or try again.</string>
+    <string name="studio_ready_save_failed">The prepared image is still valid, but the new file could not be verified. Choose another destination and try saving again.</string>
     <string name="studio_ready_saved">Saved and verified</string>
     <string name="studio_ready_verified">Meets your requirements</string>
     <string name="studio_ready_actual">%1$d × %2$d px · %3$s · %4$s</string>

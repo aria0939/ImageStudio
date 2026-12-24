@@ -39,7 +39,6 @@ import com.t8rin.imagetoolbox.core.domain.image.model.Preset
 import com.t8rin.imagetoolbox.core.domain.model.ColorModel
 import com.t8rin.imagetoolbox.core.domain.saving.FileController
 import com.t8rin.imagetoolbox.core.domain.saving.FilenameCreator
-import com.t8rin.imagetoolbox.core.domain.saving.io.use
 import com.t8rin.imagetoolbox.core.domain.saving.model.ImageSaveTarget
 import com.t8rin.imagetoolbox.core.domain.saving.model.SaveResult
 import com.t8rin.imagetoolbox.core.domain.saving.model.onSuccess
@@ -199,14 +198,7 @@ class WeightResizeComponent @AssistedInject internal constructor(
         readyJob = componentScope.launch {
             try {
                 val verified = withContext(defaultDispatcher) {
-                    val save = fileController.writeBytes(uri.toString()) { output ->
-                        output.use { it.writeBytes(result.bytes) }
-                    }
-                    if (save !is SaveResult.Success || fileController.getSize(uri.toString()) != result.bytes.size.toLong()) {
-                        false
-                    } else {
-                        fileController.readBytes(uri.toString()).contentEquals(result.bytes)
-                    }
+                    fileController.writeVerifiedBytes(uri.toString(), result.bytes, result.request.format.label) is SaveResult.Success
                 }
                 _readyStatus.value = if (verified) ReadyStatus.Saved else ReadyStatus.Failed
                 if (verified) registerSave()

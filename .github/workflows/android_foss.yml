@@ -57,6 +57,7 @@ jobs:
         run: |
           bash ./gradlew :app:assembleFossDebug :feature:weight-resize:testFossDebugUnitTest --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
           bash ./gradlew :core:ui:testFossDebugUnitTest --tests "*StudioExportReviewTest" --no-daemon --build-cache --max-workers=3
+          bash ./gradlew :core:data:testFossDebugUnitTest --tests "*VerifiedReadbackTest" --no-daemon --build-cache --max-workers=3
 
       - name: Upload Ready to Upload unit test reports
         if: always()
@@ -66,6 +67,7 @@ jobs:
           path: |
             feature/weight-resize/build/test-results/
             core/ui/build/test-results/
+            core/data/build/test-results/
           if-no-files-found: warn
           retention-days: 7
 

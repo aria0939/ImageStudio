@@ -144,6 +144,7 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                         LinearProgressIndicator(progress = { 1f }, modifier = Modifier.fillMaxWidth())
                     }
                 )
+                if (status == Status.SaveFailed) Text(stringResource(R.string.studio_ready_save_failed), color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = { exportReview = false }, enabled = !busy) {
                     Text(stringResource(R.string.studio_batch_queue))
                 }
@@ -314,7 +315,7 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                             }
                         }
                         if (component.archiveSaved) Text(stringResource(R.string.studio_batch_archive_verified), color = MaterialTheme.colorScheme.primary)
-                        if (status == Status.SaveFailed) Text(stringResource(R.string.studio_ready_failed), color = MaterialTheme.colorScheme.error)
+                        if (status == Status.SaveFailed) Text(stringResource(R.string.studio_ready_save_failed), color = MaterialTheme.colorScheme.error)
                         if (status == Status.Cancelled) Text(stringResource(R.string.studio_batch_cancelled_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

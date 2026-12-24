@@ -163,7 +163,7 @@ internal fun ReadyToUploadContent(component: WeightResizeComponent) = GlassNoirT
                 Text(stringResource(if (status == ReadyStatus.Working) R.string.studio_ready_processing else R.string.studio_ready_saving))
             }
             if (status == ReadyStatus.Failed) {
-                Text(stringResource(R.string.studio_ready_failed), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(if (output != null) R.string.studio_ready_save_failed else R.string.studio_ready_failed), color = MaterialTheme.colorScheme.error)
             }
             if (review) output?.let { result ->
                 Text(stringResource(if (status == ReadyStatus.Saved) R.string.studio_ready_saved else R.string.studio_ready_verified),

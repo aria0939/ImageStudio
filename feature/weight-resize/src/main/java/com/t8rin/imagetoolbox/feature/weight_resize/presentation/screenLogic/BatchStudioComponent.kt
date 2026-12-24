@@ -11,7 +11,6 @@ import com.t8rin.imagetoolbox.core.domain.image.ImageGetter
 import com.t8rin.imagetoolbox.core.domain.image.ImageTransformer
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageScaleMode
 import com.t8rin.imagetoolbox.core.domain.saving.FileController
-import com.t8rin.imagetoolbox.core.domain.saving.io.use
 import com.t8rin.imagetoolbox.core.domain.saving.model.SaveResult
 import com.t8rin.imagetoolbox.core.filters.domain.FilterProvider
 import com.t8rin.imagetoolbox.core.filters.domain.model.Filter
@@ -246,12 +245,7 @@ class BatchStudioComponent @AssistedInject internal constructor(
             try {
                 val verified = withContext(defaultDispatcher) {
                     // Preserve the exact bytes that were reviewed, never re-encode or re-zip.
-                    val saved = fileController.writeBytes(uri.toString()) { output ->
-                        output.use { it.writeBytes(archive) }
-                    }
-                    saved is SaveResult.Success &&
-                        fileController.getSize(uri.toString()) == archive.size.toLong() &&
-                        fileController.readBytes(uri.toString()).contentEquals(archive)
+                    fileController.writeVerifiedBytes(uri.toString(), archive, "ZIP") is SaveResult.Success
                 }
                 _status.value = if (verified) Status.Saved else Status.SaveFailed
                 if (verified) {
@@ -282,12 +276,7 @@ class BatchStudioComponent @AssistedInject internal constructor(
         work = componentScope.launch {
             try {
                 val verified = withContext(defaultDispatcher) {
-                    val saved = fileController.writeBytes(uri.toString()) { output ->
-                        output.use { it.writeBytes(bytes) }
-                    }
-                    saved is SaveResult.Success &&
-                        fileController.getSize(uri.toString()) == bytes.size.toLong() &&
-                        fileController.readBytes(uri.toString()).contentEquals(bytes)
+                    fileController.writeVerifiedBytes(uri.toString(), bytes, recipe?.requirements?.format?.label.orEmpty()) is SaveResult.Success
                 }
                 _status.value = if (verified) previousStatus else Status.SaveFailed
                 if (verified) {
