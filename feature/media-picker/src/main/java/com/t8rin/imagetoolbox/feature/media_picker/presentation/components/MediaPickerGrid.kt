@@ -21,6 +21,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -94,7 +98,8 @@ internal fun BoxScope.MediaPickerGrid(
     isManagePermissionAllowed: Boolean,
     onMediaAction: ((MediaAction, Media) -> Unit)? = null,
     loadRecognizedText: (suspend (Media) -> String?)? = null,
-    bottomContentPadding: Dp = 0.dp
+    bottomContentPadding: Dp = 0.dp,
+    topContentPadding: Dp = 0.dp
 ) {
     val settingsState = LocalSettingsState.current
     val useGalleryStyleSelection = isGalleryMode || settingsState.useGalleryStyleSelection
@@ -159,9 +164,9 @@ internal fun BoxScope.MediaPickerGrid(
         state.mappedMedia.any { it is MediaItem.Header }
     }
     val adaptiveCellSize = 100.dp
-    val spacing = 1.dp
+    val spacing = if (isGalleryMode) 1.dp else 5.dp
     val density = LocalDensity.current
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(top = topContentPadding)) {
         val gridWidth = constraints.maxWidth - with(density) {
             (cutout.calculateStartPadding(layoutDirection) +
                     cutout.calculateEndPadding(layoutDirection)).roundToPx()
@@ -285,7 +290,7 @@ internal fun BoxScope.MediaPickerGrid(
                     shouldHandleLongTap = useGalleryStyleSelection || selectedMedia.isNotEmpty()
                 ),
             columns = MediaGridCells(animatedColumns),
-            horizontalArrangement = MediaGridArrangement,
+            horizontalArrangement = MediaGridArrangement(spacing),
             verticalArrangement = Arrangement.spacedBy(spacing),
             contentPadding = PaddingValues(bottom = bottomPadding),
             flingBehavior = enhancedFlingBehavior()
@@ -297,7 +302,8 @@ internal fun BoxScope.MediaPickerGrid(
                     }
                 ) {
                     Box(headerModifier) {
-                        ManageExternalStorageWarning(onRequestManagePermission)
+                        if (isGalleryMode) ManageExternalStorageWarning(onRequestManagePermission)
+                        else StudioExtraFilesNotice(onRequestManagePermission)
                     }
                 }
             }
@@ -341,6 +347,8 @@ internal fun BoxScope.MediaPickerGrid(
 
                         MediaImage(
                             modifier = Modifier
+                                .then(if (isGalleryMode) Modifier else Modifier.clip(RoundedCornerShape(10.dp))
+                                    .semantics { contentDescription = item.media.label })
                                 .animateItem(
                                     fadeInSpec = null,
                                     placementSpec = if (isZooming) null else tween(180),
@@ -410,8 +418,7 @@ private data class MediaGridCells(val columns: Float) : GridCells {
     }
 }
 
-private object MediaGridArrangement : Arrangement.Horizontal {
-    override val spacing = 1.dp
+private class MediaGridArrangement(override val spacing: Dp) : Arrangement.Horizontal {
 
     override fun Density.arrange(
         totalSize: Int,

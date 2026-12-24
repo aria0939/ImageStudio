@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -42,13 +41,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +58,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -90,6 +92,9 @@ import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.AddPhotoAlt
 import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
+import com.t8rin.imagetoolbox.core.resources.icons.Image
+import com.t8rin.imagetoolbox.core.resources.icons.Tune
+import com.t8rin.imagetoolbox.core.resources.icons.File
 import com.t8rin.imagetoolbox.core.resources.icons.PhotoLibrary
 import com.t8rin.imagetoolbox.core.resources.icons.PhotoSizeSelectSmall
 import com.t8rin.imagetoolbox.core.resources.icons.Save
@@ -116,12 +121,10 @@ import com.t8rin.imagetoolbox.core.ui.widget.dialogs.OneTimeImagePickingDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.OneTimeSaveLocationSelectionDialog
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedLoadingIndicator
 import com.t8rin.imagetoolbox.core.ui.widget.image.AutoFilePicker
-import com.t8rin.imagetoolbox.core.ui.widget.image.ImageNotPickedWidget
 import com.t8rin.imagetoolbox.core.ui.widget.image.Picture
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.detectSwipes
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.transparencyChecker
-import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
 import com.t8rin.imagetoolbox.core.ui.widget.preferences.PreferenceRowSwitch
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.PickImageFromUrisSheet
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ProcessImagesPreferenceSheet
@@ -290,7 +293,7 @@ fun WeightResizeContent(
                                 .padding(GlassNoir.ScreenPadding),
                             contentAlignment = Alignment.Center
                         ) {
-                            ImageNotPickedWidget(onPickImage = pickImage)
+                            CompressEmptyWorkspace(onPick = pickImage, onSources = { showOneTimeImagePickingDialog = true })
                         }
                     }
                 }
@@ -422,8 +425,6 @@ private fun CompressHeader(
                     )
                 }
             }
-        } else {
-            TopAppBarEmoji()
         }
     }
 }
@@ -467,70 +468,135 @@ private fun WeightResizeBody(
     onEdit: () -> Unit,
     previewModifier: Modifier
 ) {
+    var section by rememberSaveable { mutableStateOf(CompressSection.Target) }
     BoxWithConstraints(modifier) {
-        val horizontalPadding = if (maxWidth < 360.dp) {
-            GlassNoir.CompactPadding
-        } else {
-            GlassNoir.ScreenPadding
-        }
+        val horizontalPadding = if (maxWidth < 360.dp) GlassNoir.CompactPadding else GlassNoir.ScreenPadding
         val wide = maxWidth >= 700.dp
         val previewContent: @Composable () -> Unit = {
-            PreviewCard(
-                component = component,
-                displayedPreview = displayedPreview,
-                imageCount = imageCount,
-                previewModifier = previewModifier,
-                onRepick = onRepick,
-                onZoom = onZoom,
-                onShare = onShare,
-                onCopy = onCopy,
-                onEdit = onEdit
-            )
+            PreviewCard(component, displayedPreview, imageCount, previewModifier, onRepick,
+                onZoom, onShare, onCopy, onEdit)
         }
-        val statsContent: @Composable () -> Unit = {
-            OutputStats(component)
-        }
-        val settingsContent: @Composable () -> Unit = {
-            OutputSettings(component)
-        }
-
-        if (wide) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = horizontalPadding),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+        val inspector: @Composable () -> Unit = {
+            key(section) {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    item { previewContent() }
-                    item { statsContent() }
-                }
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item { settingsContent() }
+                    if (section == CompressSection.Preview) {
+                        if (!wide) previewContent()
+                        OutputStats(component)
+                    } else {
+                        if (!wide) CompressMiniSummary(component, displayedPreview, onZoom)
+                        OutputSettings(component, section)
+                    }
                 }
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = horizontalPadding,
-                    end = horizontalPadding,
-                    top = 4.dp,
-                    bottom = 16.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item { previewContent() }
-                item { statsContent() }
-                item { settingsContent() }
+        }
+        Column(Modifier.fillMaxSize().padding(horizontal = horizontalPadding)) {
+            if (wide) {
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        previewContent()
+                        if (section != CompressSection.Preview) OutputStats(component)
+                    }
+                    Box(Modifier.weight(1f).fillMaxSize()) { inspector() }
+                }
+            } else {
+                Box(Modifier.weight(1f).fillMaxWidth()) { inspector() }
+            }
+            GlassPanel(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                surface = GlassSurface.Navigation, radius = GlassNoir.NavigationRadius) {
+                Row(Modifier.fillMaxWidth().padding(4.dp).selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    CompressSection.entries.forEach { item ->
+                        val active = item == section
+                        Column(
+                            Modifier.weight(1f).heightIn(min = 60.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .then(if (active) Modifier.background(GlassNoir.Action) else Modifier)
+                                .selectable(active, role = Role.Tab, onClick = { section = item })
+                                .padding(vertical = 6.dp, horizontal = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            val color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                            Icon(item.icon, null, tint = color, modifier = Modifier.size(22.dp))
+                            Text(stringResource(item.label), color = color, fontSize = 11.sp,
+                                lineHeight = 14.sp, textAlign = TextAlign.Center,
+                                fontWeight = FontWeight.SemiBold, maxLines = 2)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private enum class CompressSection(
+    val label: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector
+) {
+    Preview(R.string.studio_compress_section_preview, Icons.Outlined.Image),
+    Target(R.string.studio_compress_section_target, Icons.Outlined.PhotoSizeSelectSmall),
+    Format(R.string.studio_compress_section_format, Icons.Outlined.File),
+    Options(R.string.studio_compress_section_options, Icons.Rounded.Tune)
+}
+
+@Composable
+private fun CompressMiniSummary(component: WeightResizeComponent, bitmap: Bitmap?, onZoom: () -> Unit) {
+    GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp, onClick = onZoom) {
+        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(70.dp).clip(RoundedCornerShape(12.dp)).transparencyChecker(),
+                contentAlignment = Alignment.Center) {
+                if (bitmap != null) Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                else EnhancedLoadingIndicator(modifier = Modifier.size(32.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(component.imageFormat.title, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(compressSubtitle(component), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                val target = when {
+                    component.handMode && component.maxBytes > 0L -> humanFileSize(component.maxBytes)
+                    !component.handMode && component.presetSelected > 0 -> stringResource(R.string.studio_compress_percent_value, component.presetSelected)
+                    else -> stringResource(R.string.studio_compress_set_target)
+                }
+                Text(target, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            }
+            Icon(Icons.Outlined.ZoomIn, stringResource(R.string.zoom), tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun CompressEmptyWorkspace(onPick: () -> Unit, onSources: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        GlassPanel(Modifier.fillMaxWidth(), surface = GlassSurface.Hero, radius = 24.dp) {
+            Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(76.dp).clip(RoundedCornerShape(24.dp)).background(GlassNoir.Action),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.AddPhotoAlt, null, tint = Color.White, modifier = Modifier.size(40.dp))
+                }
+                Text(stringResource(R.string.studio_compress_empty_title), fontSize = 26.sp,
+                    lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.studio_compress_empty_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = onPick, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.studio_compress_pick_images))
+                }
+                TextButton(onClick = onSources, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.studio_editor_sources))
+                }
+            }
+        }
+        listOf(R.string.studio_compress_empty_step_1, R.string.studio_compress_empty_step_2,
+            R.string.studio_compress_empty_step_3).forEachIndexed { index, label ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(34.dp).clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                    Text((index + 1).toString(), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                }
+                Text(stringResource(label), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             }
         }
     }
@@ -864,8 +930,7 @@ private fun OutputStatCard(
 }
 
 @Composable
-private fun OutputSettings(component: WeightResizeComponent) {
-    var advancedExpanded by rememberSaveable { mutableStateOf(false) }
+private fun OutputSettings(component: WeightResizeComponent, section: CompressSection) {
     GlassPanel(
         modifier = Modifier.fillMaxWidth(),
         radius = GlassNoir.TileRadius
@@ -877,104 +942,93 @@ private fun OutputSettings(component: WeightResizeComponent) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = stringResource(R.string.studio_compress_output_settings),
+                text = stringResource(section.label),
                 fontSize = 19.sp,
                 lineHeight = 24.sp,
                 fontWeight = FontWeight.Bold
             )
 
-            ImageFormatSelector(
-                value = component.imageFormat,
-                onValueChange = component::setImageFormat,
-                entries = remember {
-                    ImageFormatGroup.entries
-                        .minus(ImageFormatGroup.Png)
-                        .plus(
-                            ImageFormatGroup.Custom(
-                                title = ImageFormat.Png.Lossless.title,
-                                formats = listOf(
-                                    ImageFormat.Png.Lossless
+            if (section == CompressSection.Format) {
+                ImageFormatSelector(
+                    value = component.imageFormat,
+                    onValueChange = component::setImageFormat,
+                    entries = remember {
+                        ImageFormatGroup.entries
+                            .minus(ImageFormatGroup.Png)
+                            .plus(
+                                ImageFormatGroup.Custom(
+                                    title = ImageFormat.Png.Lossless.title,
+                                    formats = listOf(
+                                        ImageFormat.Png.Lossless
+                                    )
                                 )
                             )
-                        )
-                }
-            )
+                    }
+                )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                TargetModeTab(
-                    label = stringResource(R.string.studio_compress_target_bytes),
-                    selected = component.handMode,
-                    onClick = {
-                        if (!component.handMode) component.updateHandMode()
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                TargetModeTab(
-                    label = stringResource(R.string.studio_compress_target_percent),
-                    selected = !component.handMode,
-                    onClick = {
-                        if (component.handMode) component.updateHandMode()
-                    },
-                    modifier = Modifier.weight(1f)
-                )
+                ImageFormatAlert(format = component.imageFormat, modifier = Modifier.fillMaxWidth())
             }
-
-            if (component.handMode) {
-                RoundedTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = component.bitmap != null,
-                    value = (component.maxBytes / 1024).toString()
-                        .takeIf { it != "0" } ?: "",
-                    onValueChange = {
-                        component.updateMaxBytes(
-                            it.restrict(1_000_000)
-                        )
-                    },
-                    shape = RoundedCornerShape(GlassNoir.ActionRadius),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number
-                    ),
-                    label = stringResource(R.string.max_bytes)
-                )
-                Text(
-                    text = stringResource(R.string.studio_compress_kb_note),
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                PresetSelector(
-                    value = component.presetSelected.takeIf { it > 0 }?.let {
-                        Preset.Percentage(it)
-                    } ?: Preset.None,
-                    includeTelegramOption = false,
-                    onValueChange = component::selectPreset,
-                    isBytesResize = true
-                )
-            }
-
-            ImageFormatAlert(
-                format = component.imageFormat,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            TextButton(
-                onClick = { advancedExpanded = !advancedExpanded },
-                modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)
-            ) {
-                Text(
-                    text = stringResource(
-                        if (advancedExpanded) R.string.studio_compress_hide_advanced
-                        else R.string.studio_compress_show_advanced
+            if (section == CompressSection.Target) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TargetModeTab(
+                        label = stringResource(R.string.studio_compress_target_bytes),
+                        selected = component.handMode,
+                        onClick = {
+                            if (!component.handMode) component.updateHandMode()
+                        },
+                        modifier = Modifier.weight(1f)
                     )
-                )
+                    TargetModeTab(
+                        label = stringResource(R.string.studio_compress_target_percent),
+                        selected = !component.handMode,
+                        onClick = {
+                            if (component.handMode) component.updateHandMode()
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                if (component.handMode) {
+                    RoundedTextField(
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = component.bitmap != null,
+                        value = (component.maxBytes / 1024).toString()
+                            .takeIf { it != "0" } ?: "",
+                        onValueChange = {
+                            component.updateMaxBytes(
+                                it.restrict(1_000_000)
+                            )
+                        },
+                        shape = RoundedCornerShape(GlassNoir.ActionRadius),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number
+                        ),
+                        label = stringResource(R.string.max_bytes)
+                    )
+                    Text(
+                        text = stringResource(R.string.studio_compress_kb_note),
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    PresetSelector(
+                        value = component.presetSelected.takeIf { it > 0 }?.let {
+                            Preset.Percentage(it)
+                        } ?: Preset.None,
+                        includeTelegramOption = false,
+                        onValueChange = component::selectPreset,
+                        isBytesResize = true
+                    )
+                }
+
             }
-            if (advancedExpanded) {
+            if (section == CompressSection.Options) {
                 PreferenceRowSwitch(
                     title = stringResource(R.string.save_if_smaller),
                     subtitle = stringResource(R.string.save_if_smaller_sub),
@@ -996,7 +1050,7 @@ private fun OutputSettings(component: WeightResizeComponent) {
                 )
             }
 
-            Text(
+            if (section == CompressSection.Options || section == CompressSection.Format) Text(
                 text = stringResource(R.string.studio_compress_note),
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
@@ -1081,7 +1135,7 @@ private fun CompressBottomBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             BarActionButton(
-                modifier = Modifier.weight(if (canSave) 0.85f else 1f),
+                modifier = Modifier.weight(0.85f),
                 label = stringResource(
                     if (hasMultipleImages) R.string.studio_compress_change_images
                     else R.string.studio_compress_pick_images
@@ -1093,18 +1147,16 @@ private fun CompressBottomBar(
                 onLongClick = onPickLongClick,
                 onLongClickLabel = stringResource(R.string.studio_compress_pick_multiple)
             )
-            if (canSave) {
-                BarActionButton(
+            BarActionButton(
                     modifier = Modifier.weight(1.2f),
                     label = stringResource(R.string.studio_compress_save_output),
                     icon = Icons.Rounded.Save,
                     primary = true,
-                    enabled = !isSaving,
+                    enabled = canSave && !isSaving,
                     onClick = onSave,
                     onLongClick = onSaveLongClick,
                     onLongClickLabel = stringResource(R.string.studio_compress_save_folder)
                 )
-            }
         }
     }
 }
@@ -1122,7 +1174,7 @@ private fun BarActionButton(
 ) {
     val shape = RoundedCornerShape(GlassNoir.ActionRadius)
     val contentColor = when {
-        primary -> Color.White
+        primary && enabled -> Color.White
         enabled -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
     }
@@ -1131,12 +1183,12 @@ private fun BarActionButton(
             .heightIn(min = 52.dp)
             .clip(shape)
             .background(
-                if (primary) GlassNoir.Action
+                if (primary && enabled) GlassNoir.Action
                 else SolidColor(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
             )
             .border(
                 width = 1.dp,
-                color = if (primary) Color.Transparent else MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+                color = if (primary && enabled) Color.Transparent else MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
                 shape = shape
             )
             .combinedClickable(

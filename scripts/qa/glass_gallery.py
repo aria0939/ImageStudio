@@ -172,6 +172,23 @@ def open_picker(number):
         tap("Continue")
     wait_for("Choose an action")
 
+def native_multi_picker():
+    launch_home()
+    # This is the app-owned picker activity used by existing native workflows, not the Android system picker.
+    adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
+    adb("shell","am","start","-W","-n",PKG+"/com.t8rin.imagetoolbox.feature.media_picker.presentation.MediaPickerActivity",
+        "-a","android.intent.action.GET_CONTENT","-t","image/*","--ez","android.intent.extra.ALLOW_MULTIPLE","true")
+    capture("03-native-picker","Choose your images")
+    tap("StudioQA-1.png")
+    capture("03-native-picker-one","1 image selected")
+    tap("StudioQA-2.png")
+    capture("03-native-picker-two","2 images selected")
+    tap("Selected image 1")
+    capture("03-native-picker-removed","1 image selected")
+    tap("Pick",bottom=True)
+    time.sleep(2)
+
+
 def find_action(label):
     raw=read_ui()
     if not find(raw,label):
@@ -187,7 +204,10 @@ def find_action(label):
 def tools():
     launch_home()
     capture("01-home-reference-size","Start with an image")
-    tap("Tools",bottom=True)
+    raw=wait_for("Tools")
+    x,y=bounds(find(raw,"Tools")[-1])
+    adb("shell","input","tap",str(x),str(y))
+    (OUT/"02-jelly-transition.png").write_bytes(adb("exec-out","screencap","-p"))
     capture("02-all-tools","All tools")
     assert not find(read_ui(),"Start with an image"), "Tools route did not open"
 
@@ -195,7 +215,16 @@ def compress_and_export():
     open_picker(1)
     find_action("Resize by Weight")
     capture("04-compress","Compress image")
+    assert not find(read_ui(),"Image Format"), "Format settings leaked onto target tab"
+    tap("Format",bottom=True)
+    capture("04-compress-format","Image Format")
     tap("JPG")
+    assert not find(read_ui(),"Max size in KB"), "Target leaked onto Format tab"
+    tap("Options",bottom=True)
+    capture("04-compress-options","Save if smaller")
+    tap("Preview",bottom=True)
+    capture("04-compress-preview","Original image preview")
+    tap("Target",bottom=True)
     scroll_dialog_to("File size")
     tap("File size")
     scroll_dialog_to("Max size in KB")
@@ -208,7 +237,7 @@ def compress_and_export():
     # Long press the actual save-output button to select a native destination.
     labels=["Save output","Save"]
     matches=[n for l in labels for n in find(raw,l)]
-    assert matches,"Save output control unavailable"
+    assert matches and any(n.get("enabled")=="true" for n in matches),"Save output control unavailable"
     x,y=bounds(matches[-1])
     adb("shell","input","swipe",str(x),str(y),str(x),str(y),"900")
     capture("09-native-save","Output folder")
@@ -357,7 +386,7 @@ def batch_studio():
 
 seed_photos()
 failed=[]
-for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("compress-export",compress_and_export),("editor",editor),("pdf-workspace",pdf_create),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("native-batch-rename",batch)]:
+for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("compress-export",compress_and_export),("editor",editor),("pdf-workspace",pdf_create),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("native-batch-rename",batch)]:
     try:
         fn()
     except Exception as e:

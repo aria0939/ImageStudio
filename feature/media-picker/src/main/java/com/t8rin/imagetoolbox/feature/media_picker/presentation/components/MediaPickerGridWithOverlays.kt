@@ -31,6 +31,20 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.pluralStringResource
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.feature.media_picker.domain.model.Media
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -136,6 +150,7 @@ internal fun MediaPickerGridWithOverlays(
 ) {
     val selectedMedia = component.selectedMedia
     val inTrash = selectedAlbumIndex == Album.TRASH_ID
+    val studioPick = !isGalleryMode && !inTrash
     val hasTrash = albumsState.albums.any { it.id == Album.TRASH_ID && it.count > 0 }
     val isSemanticSearchEnabled by component.isSemanticSearchEnabled.collectAsStateWithLifecycle()
     val isSearchingContent by component.isSearchingContent.collectAsStateWithLifecycle()
@@ -238,12 +253,29 @@ internal fun MediaPickerGridWithOverlays(
                 onRequestManagePermission = onRequestManagePermission,
                 onMediaAction = component::requestMediaAction.takeIf { component.areMediaActionsAvailable },
                 loadRecognizedText = component::getRecognizedText.takeIf { ocrEnabled },
-                bottomContentPadding = maxOf(
+                bottomContentPadding = if (studioPick) {
+                    if (isSearching) 16.dp else selectionActionsSize.height + 16.dp
+                } else maxOf(
                     if (isSearching) searchPanelHeight else controlsHeight,
                     if (selectedMedia.isNotEmpty()) selectionActionsSize.height else 0.dp
-                ) + 32.dp
+                ) + 32.dp,
+                topContentPadding = if (studioPick) {
+                    if (isSearching) searchPanelHeight + 20.dp else controlsHeight + 20.dp
+                } else 0.dp
             )
-            BoxAnimatedVisibility(
+            if (studioPick) {
+                if (!isSearching) StudioSelectionDock(
+                    selection = selectedMedia.toList(),
+                    onRemove = { item -> selectedMedia.removeAll { it.uri == item.uri } },
+                    onClear = selectedMedia::clear,
+                    onPick = { onPicked(selectedMedia.map { it.uri.toUri() }) },
+                    modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding()
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .onSizeChanged {
+                            selectionActionsSize = with(density) { DpSize(it.width.toDp(), it.height.toDp()) }
+                        }
+                )
+            } else BoxAnimatedVisibility(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(16.dp)
@@ -531,7 +563,7 @@ internal fun MediaPickerGridWithOverlays(
             ) { searchMode ->
                 BoxWithConstraints(
                     modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.BottomStart
+                    contentAlignment = if (studioPick) Alignment.TopStart else Alignment.BottomStart
                 ) {
                     if (searchMode) {
                         Column(
@@ -646,7 +678,7 @@ internal fun MediaPickerGridWithOverlays(
                             modifier = Modifier
                                 .widthIn(
                                     max = if (
-                                        !inTrash && (
+                                        !studioPick && !inTrash && (
                                                 selectedMedia.isNotEmpty() || selectionActionsVisibility.currentState ||
                                                         !selectionActionsVisibility.isIdle
                                                 )
@@ -662,6 +694,51 @@ internal fun MediaPickerGridWithOverlays(
                                 .padding(bottom = 6.dp)
                         )
                     }
+                }
+            }
+        }
+    }
+}
+/** A persistent selection tray, not floating controls over the grid. Order follows the native selection list. */
+@Composable
+private fun StudioSelectionDock(
+    selection: List<Media>,
+    onRemove: (Media) -> Unit,
+    onClear: () -> Unit,
+    onPick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    GlassPanel(modifier.fillMaxWidth(), radius = 23.dp, surface = GlassSurface.Navigation) {
+        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (selection.isNotEmpty()) {
+                LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    itemsIndexed(selection, key = { _, media -> media.uri }) { index, media ->
+                        Box(Modifier.size(52.dp).clip(RoundedCornerShape(11.dp))
+                            .clickable(onClickLabel = stringResource(R.string.studio_picker_deselect)) { onRemove(media) }) {
+                            Picture(model = media.uri, contentDescription = stringResource(R.string.studio_media_selection_position, index + 1),
+                                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            Box(Modifier.align(Alignment.BottomEnd).background(MaterialTheme.colorScheme.primary,
+                                RoundedCornerShape(topStart = 8.dp)).padding(horizontal = 5.dp, vertical = 2.dp)) {
+                                Text((index + 1).toString(), color = MaterialTheme.colorScheme.onPrimary, fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(pluralStringResource(R.plurals.studio_picker_selected, selection.size, selection.size),
+                        fontWeight = FontWeight.Bold, maxLines = 2)
+                    if (selection.isNotEmpty()) TextButton(onClick = onClear, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.clear))
+                    } else Text(stringResource(R.string.studio_media_tap_to_select), fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Button(onClick = onPick, enabled = selection.isNotEmpty(),
+                    modifier = Modifier.heightIn(min = GlassNoir.Touch).weight(0.85f)) {
+                    Text(stringResource(R.string.pick), fontWeight = FontWeight.Bold)
                 }
             }
         }

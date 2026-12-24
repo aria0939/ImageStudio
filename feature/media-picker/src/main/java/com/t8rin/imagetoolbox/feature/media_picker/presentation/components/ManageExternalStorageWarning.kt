@@ -24,6 +24,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -95,4 +103,25 @@ internal fun ManageExternalStorageWarning(
             Text(text = stringResource(R.string.request))
         }
     }
+}
+@Composable
+internal fun StudioExtraFilesNotice(onRequestManagePermission: () -> Unit) {
+    var showInfo by rememberSaveable { mutableStateOf(false) }
+    GlassPanel(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), radius = 14.dp) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.studio_media_extra_types), modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = { showInfo = true }) { Text(stringResource(R.string.studio_media_learn_more)) }
+        }
+    }
+    if (showInfo) AlertDialog(
+        onDismissRequest = { showInfo = false },
+        title = { Text(stringResource(R.string.studio_media_extra_types)) },
+        text = { Text(stringResource(R.string.studio_media_extra_types_description)) },
+        confirmButton = { TextButton(onClick = { showInfo = false; onRequestManagePermission() }) {
+            Text(stringResource(R.string.request))
+        } },
+        dismissButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.close)) } }
+    )
 }

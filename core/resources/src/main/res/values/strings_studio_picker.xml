@@ -34,4 +34,12 @@
         <item quantity="one">%d image selected</item>
         <item quantity="other">%d images selected</item>
     </plurals>
+    <string name="studio_media_album">Album</string>
+    <string name="studio_media_choose_multiple">Choose your images</string>
+    <string name="studio_media_choose_single">Choose an image</string>
+    <string name="studio_media_extra_types">More file types (optional)</string>
+    <string name="studio_media_extra_types_description">Regular images can be selected now. Extra file access is only needed to browse formats Android does not index, such as JXL and QOI.</string>
+    <string name="studio_media_learn_more">Learn more</string>
+    <string name="studio_media_tap_to_select">Tap a photo to add it</string>
+    <string name="studio_media_selection_position">Selected image %1$d</string>
 </resources>

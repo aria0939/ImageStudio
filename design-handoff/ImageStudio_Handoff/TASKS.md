@@ -27,3 +27,4 @@
 - [ ] P2.2 Shared export and local library persistence, successful-save activity only, migrations, sharing/SAF.
 - [ ] P3.1 Native build + full route/flavor tests, device tests, accessibility, RTL, regression, data preservation, performance.
 - [ ] P3.2 License/dependency/asset audit, product identity and store policy review; release signing, ads/consent and publishing require separate approval.
+- [ ] B25: compile and run real emulator gallery for separated Compress tabs, app-owned multi-picker selection/removal, elastic Home navigation and existing regression routes; inspect screenshots before signing.

@@ -19,6 +19,7 @@ package com.t8rin.imagetoolbox.feature.media_picker.presentation.components
 
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.settings.presentation.model.toUiState
 import com.t8rin.imagetoolbox.core.ui.utils.provider.ImageToolboxCompositionLocals
 import com.t8rin.imagetoolbox.core.ui.utils.provider.LocalComponentActivity
@@ -32,15 +33,16 @@ internal fun MediaPickerRootContent(component: MediaPickerComponent) {
     ImageToolboxCompositionLocals(
         settingsState = component.settingsState.toUiState()
     ) {
-        MediaPickerRootContentEmbeddable(
-            component = component,
-            allowedMedia = context.intent.type.allowedMedia,
-            allowMultiple = context.intent.allowMultiple,
-            onPicked = context::sendMediaAsResult,
-            onBack = context::finish
-        )
-
-        ObserveColorSchemeExtra()
+        GlassNoirTheme {
+            MediaPickerRootContentEmbeddable(
+                component = component,
+                allowedMedia = context.intent.type.allowedMedia,
+                allowMultiple = context.intent.allowMultiple,
+                onPicked = context::sendMediaAsResult,
+                onBack = context::finish
+            )
+            ObserveColorSchemeExtra()
+        }
     }
 }
 

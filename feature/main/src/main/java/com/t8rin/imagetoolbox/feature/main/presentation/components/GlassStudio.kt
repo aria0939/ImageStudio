@@ -21,6 +21,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +53,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -805,11 +812,12 @@ private fun StudioNavigation(
     onFavorites: () -> Unit,
     onSettings: () -> Unit
 ) {
+    val jelly = !rail && LocalDensity.current.fontScale <= 1.25f
     val content: @Composable (Modifier) -> Unit = { itemModifier ->
-        StudioNavItem(Icons.Outlined.Home, R.string.studio_home, page == StudioPage.Home, rail, onHome, itemModifier)
-        StudioNavItem(Icons.Outlined.ServiceToolbox, R.string.tools, page == StudioPage.Tools, rail, onTools, itemModifier)
-        StudioNavItem(Icons.Outlined.Favorite, R.string.gallery_favorites, page == StudioPage.Favorites, rail, onFavorites, itemModifier)
-        StudioNavItem(Icons.Outlined.Settings, R.string.settings, null, rail, onSettings, itemModifier)
+        StudioNavItem(Icons.Outlined.Home, R.string.studio_home, page == StudioPage.Home, rail, onHome, itemModifier, !jelly)
+        StudioNavItem(Icons.Outlined.ServiceToolbox, R.string.tools, page == StudioPage.Tools, rail, onTools, itemModifier, !jelly)
+        StudioNavItem(Icons.Outlined.Favorite, R.string.gallery_favorites, page == StudioPage.Favorites, rail, onFavorites, itemModifier, !jelly)
+        StudioNavItem(Icons.Outlined.Settings, R.string.settings, null, rail, onSettings, itemModifier, !jelly)
     }
 
     GlassPanel(
@@ -819,9 +827,12 @@ private fun StudioNavigation(
     ) {
         if (rail) {
             Column(Modifier.padding(5.dp).selectableGroup(), content = { content(Modifier) })
-        } else if (LocalDensity.current.fontScale <= 1.25f) {
-            Row(Modifier.fillMaxWidth().padding(5.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                content(Modifier.weight(1f))
+        } else if (jelly) {
+            Box(Modifier.fillMaxWidth().padding(5.dp)) {
+                StudioJellySelection(page.ordinal, Modifier.matchParentSize())
+                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    content(Modifier.weight(1f))
+                }
             }
         } else {
             // Flow allows labels and targets to stay readable at large font scales.
@@ -834,7 +845,7 @@ private fun StudioNavigation(
 }
 
 @Composable
-private fun StudioNavItem(icon: ImageVector, label: Int, selected: Boolean?, rail: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun StudioNavItem(icon: ImageVector, label: Int, selected: Boolean?, rail: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, paintSelection: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     val active = selected == true
     val color = if (active) Color.White else colors.onSurfaceVariant
@@ -842,7 +853,7 @@ private fun StudioNavItem(icon: ImageVector, label: Int, selected: Boolean?, rai
         modifier.widthIn(min = if (rail) 68.dp else GlassNoir.Touch)
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(GlassNoir.TileRadius))
-            .then(if (active) Modifier.background(GlassNoir.Action) else Modifier)
+            .then(if (active && paintSelection) Modifier.background(GlassNoir.Action) else Modifier)
             .then(
                 if (selected == null) Modifier.combinedClickable(role = Role.Button, onClick = onClick)
                 else Modifier.selectable(selected = active, role = Role.Tab, onClick = onClick)
@@ -853,6 +864,34 @@ private fun StudioNavItem(icon: ImageVector, label: Int, selected: Boolean?, rai
     ) {
         Icon(icon, null, tint = color, modifier = Modifier.size(22.dp))
         Text(stringResource(label), color = color, fontSize = 11.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** One moving elastic indicator; both edges settle independently. Relative coordinates honor RTL. */
+@Composable
+private fun StudioJellySelection(selectedIndex: Int, modifier: Modifier = Modifier) {
+    val target = selectedIndex.coerceIn(0, 3).toFloat()
+    val leading by animateFloatAsState(targetValue = target,
+        animationSpec = spring(dampingRatio = 0.74f, stiffness = Spring.StiffnessMedium), label = "studio-jelly-front")
+    val trailing by animateFloatAsState(targetValue = target,
+        animationSpec = spring(dampingRatio = 0.69f, stiffness = Spring.StiffnessLow), label = "studio-jelly-back")
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Canvas(modifier) {
+        val gap = 3.dp.toPx()
+        val cell = ((size.width - 3 * gap) / 4).coerceAtLeast(1f)
+        val pitch = cell + gap
+        val center = (leading * 0.65f + trailing * 0.35f).coerceIn(0f, 3f) * pitch + cell / 2f
+        val stretch = kotlin.math.abs(leading - trailing).coerceIn(0f, 0.65f)
+        val width = (cell + stretch * cell * 0.9f).coerceAtMost(size.width)
+        val height = size.height * (1f - stretch * 0.14f)
+        val logicalLeft = (center - width / 2f).coerceIn(0f, (size.width - width).coerceAtLeast(0f))
+        val x = if (rtl) size.width - logicalLeft - width else logicalLeft
+        val radius = minOf(19.dp.toPx() + stretch * 5.dp.toPx(), height / 2)
+        drawRoundRect(
+            brush = GlassNoir.Action,
+            topLeft = Offset(x, (size.height - height) / 2f),
+            size = Size(width, height), cornerRadius = CornerRadius(radius, radius)
+        )
     }
 }
 

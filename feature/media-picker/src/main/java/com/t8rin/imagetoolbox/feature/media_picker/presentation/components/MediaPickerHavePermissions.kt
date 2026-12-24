@@ -43,6 +43,17 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -165,9 +176,48 @@ internal fun MediaPickerHavePermissions(
                     )
                     .then(if (backdrop == Modifier) Modifier.background(containerColor) else backdrop)
             ) {
+                if (!isGalleryMode && hasAlbums) {
+                    var expanded by rememberSaveable { mutableStateOf(false) }
+                    val current = albums.firstOrNull { it.id == selectedAlbumIndex }
+                    val title = when (current?.id) {
+                        null, Album.ALL_ID -> stringResource(R.string.all)
+                        Album.FAVORITES_ID -> stringResource(R.string.gallery_favorites)
+                        else -> current?.label.orEmpty()
+                    }
+                    GlassPanel(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        Box(Modifier.fillMaxWidth().padding(8.dp)) {
+                            Button(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(stringResource(R.string.studio_media_album), fontWeight = FontWeight.Medium)
+                                    Text(title, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        fontWeight = FontWeight.Bold)
+                                    Icon(Icons.Rounded.KeyboardArrowDown, null, modifier = Modifier.size(20.dp))
+                                }
+                            }
+                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                albums.forEach { album ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            MediaPickerChipContent(
+                                                title = when (album.id) {
+                                                    Album.ALL_ID -> stringResource(R.string.all)
+                                                    Album.FAVORITES_ID -> stringResource(R.string.gallery_favorites)
+                                                    else -> album.label
+                                                },
+                                                previewUri = album.uri, count = album.count, showThumbnail = false, showInlineCount = true
+                                            )
+                                        },
+                                        onClick = { expanded = false; component.getAlbum(album.id) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 AnimatedVisibility(
                     modifier = Modifier.fillMaxWidth(),
-                    visible = hasAlbums
+                    visible = hasAlbums && isGalleryMode
                 ) {
                     val layoutDirection = LocalLayoutDirection.current
                     var showAlbumThumbnail by rememberSaveable {

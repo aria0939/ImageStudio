@@ -39,4 +39,13 @@
     <string name="studio_compress_target_not_result">Target, not actual saved size</string>
     <string name="studio_compress_show_advanced">Show advanced settings</string>
     <string name="studio_compress_hide_advanced">Hide advanced settings</string>
+    <string name="studio_compress_section_preview">Preview</string>
+    <string name="studio_compress_section_target">Target</string>
+    <string name="studio_compress_section_format">Format</string>
+    <string name="studio_compress_section_options">Options</string>
+    <string name="studio_compress_empty_title">Smaller files, same memories</string>
+    <string name="studio_compress_empty_body">Choose your images, set the target size and export without changing your originals.</string>
+    <string name="studio_compress_empty_step_1">Choose one or more images</string>
+    <string name="studio_compress_empty_step_2">Set file size or percentage, then choose a format</string>
+    <string name="studio_compress_empty_step_3">Save a new compressed copy</string>
 </resources>

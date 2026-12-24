@@ -285,8 +285,8 @@ fun MediaPickerRootContentEmbeddable(
                                 text = when {
                                     component.selectedAlbumId == Album.TRASH_ID -> stringResource(R.string.gallery_trash)
                                     isGalleryMode -> stringResource(R.string.gallery_picker)
-                                    allowMultiple -> stringResource(R.string.pick_multiple_media)
-                                    else -> stringResource(R.string.pick_single_media)
+                                    allowMultiple -> stringResource(R.string.studio_media_choose_multiple)
+                                    else -> stringResource(R.string.studio_media_choose_single)
                                 },
                                 modifier = Modifier.marquee()
                             )
@@ -308,7 +308,7 @@ fun MediaPickerRootContentEmbeddable(
                             }
                         },
                         actions = {
-                            TopAppBarEmoji()
+                            if (isGalleryMode) TopAppBarEmoji()
                         },
                         drawHorizontalStroke = !showCategories && !hasAlbumChips && !mediaState.isRefreshing
                     )
