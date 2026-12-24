@@ -111,9 +111,11 @@ def persian_rtl():
         capture("22-fa-gallery-retry","عکسی برای نمایش نیست")
         fa_open("Crop","برش")
         raw=wait_for("منبع تصویر را انتخاب کنید")
-        back=find(raw,"خروج")
-        assert back and bounds(back[0])[0]>196, "RTL back action did not mirror"
-        capture("22-fa-crop","منبع تصویر را انتخاب کنید")
+        # B33 gives the back button its localized semantic label "بازگشت".
+        # Keep the physical-side assertion; capture evidence even if it fails.
+        snapshot("22-fa-crop")
+        back=find(raw,"بازگشت")
+        assert back and bounds(back[0])[0]>196, "RTL Crop back action did not mirror"
         tap("انتخاب منبع تصویر")
         capture("22-fa-crop-source","منبع تصویر")
         tap("بستن",bottom=True)

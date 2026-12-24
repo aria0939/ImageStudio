@@ -162,14 +162,22 @@ jobs:
           adb kill-server
           adb start-server
           boot_emulator "$RUNNER_TEMP/imagestudio-emulator-regression.log"
+          # Reapply locale after emulator process restart (no snapshot). A failed
+          # Persian scenario must not strand the entire English regression suite.
+          adb shell cmd locale set-app-locales "$pkg" --user 0 --locales en
+          adb shell am force-stop "$pkg"
+          sleep 2
           adb shell wm size 393x873
           adb shell wm density 160
           regression_status=0
           python3 scripts/qa/glass_gallery.py "$qa" || regression_status=$?
+          crop_assist_status=0
+          python3 scripts/qa/glass_crop_assist.py "$qa" || crop_assist_status=$?
           adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors-regression.txt" || regression_status=1
           cat "$qa/runtime-errors-direct.txt" "$qa/runtime-errors-regression.txt" > "$qa/runtime-errors.txt"
           test "$b30_status" -eq 0
           test "$regression_status" -eq 0
+          test "$crop_assist_status" -eq 0
           if grep -Fq "Process: $pkg," "$qa/runtime-errors.txt"; then
             cat "$qa/runtime-errors.txt"
             exit 1
