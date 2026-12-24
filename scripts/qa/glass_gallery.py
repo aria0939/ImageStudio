@@ -239,15 +239,14 @@ def batch():
     find_action("Batch Rename")
     capture("08-native-batch-rename","Batch Rename")
 
-def conversion_workspaces():
-    for route,tag in [("Resize and Convert","resize-convert"),("Resize by Limits","limits"),("Format Conversion","format")]:
-        open_picker(1)
-        find_action(route)
-        capture("17-"+tag,"Adjust & export")
-        tap("Focus preview")
-        capture("17-"+tag+"-canvas",route)
-        tap("Adjust & export")
-        capture("17-"+tag+"-adjust","Adjust & export")
+def conversion_workspace(route,tag):
+    open_picker(1)
+    find_action(route)
+    capture("17-"+tag,"Adjust & export")
+    tap("Focus preview")
+    capture("17-"+tag+"-canvas",route)
+    tap("Adjust & export")
+    capture("17-"+tag+"-adjust","Adjust & export")
 
 def pdf_create():
     launch_home()
@@ -358,12 +357,18 @@ def batch_studio():
 
 seed_photos()
 failed=[]
-for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("compress-export",compress_and_export),("editor",editor),("pdf-workspace",pdf_create),("conversion-workspaces",conversion_workspaces),("native-batch-rename",batch)]:
+for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("compress-export",compress_and_export),("editor",editor),("pdf-workspace",pdf_create),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("native-batch-rename",batch)]:
     try:
         fn()
     except Exception as e:
         print(f"FAILED {name}: {e}",flush=True)
-        try: snapshot("failure-"+name)
+        try:
+            snapshot("failure-"+name)
+            raw=read_ui()
+            if find(raw,"Oops… Something went wrong") and find(raw,"Expand"):
+                tap("Expand")
+                snapshot("crash-details-"+name)
+                (OUT/f"crash-logcat-{name}.txt").write_bytes(adb("logcat","-d","-t","1500"))
         except Exception: pass
         failed.append(name)
 assert not failed, "Incomplete visual routes: "+", ".join(failed)

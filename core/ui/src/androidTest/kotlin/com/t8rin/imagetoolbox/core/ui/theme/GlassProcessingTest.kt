@@ -17,6 +17,10 @@
 
 package com.t8rin.imagetoolbox.core.ui.theme
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
@@ -65,5 +69,35 @@ class GlassProcessingTest {
         compose.onNodeWithText("Native advanced control").assertIsDisplayed()
         compose.onNodeWithText("Hide advanced settings").performClick()
         compose.onNodeWithText("Native advanced control").assertDoesNotExist()
+    }
+
+    @Test
+    fun processingActionsBoundExistingScrollableStrip() {
+        var saves = 0
+        var sources = 0
+        compose.setContent {
+            MaterialTheme {
+                StudioProcessingActions(
+                    isNoData = false,
+                    primaryButtonText = "Save",
+                    onSecondaryButtonClick = {},
+                    onPrimaryButtonClick = { saves++ },
+                    onPrimaryButtonLongClick = {},
+                    onSecondaryButtonLongClick = { sources++ },
+                    actions = {
+                        Row(Modifier.horizontalScroll(rememberScrollState())) {
+                            repeat(12) { Text("Native action $it") }
+                        }
+                    }
+                )
+            }
+        }
+        compose.onNodeWithText("Save").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Options").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Choose image source").performClick()
+        compose.runOnIdle {
+            check(saves == 1)
+            check(sources == 1)
+        }
     }
 }

@@ -3,7 +3,6 @@ package com.t8rin.imagetoolbox.core.ui.theme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -122,12 +121,22 @@ fun StudioProcessingActions(
     GlassPanel(Modifier.fillMaxWidth().padding(bottom = 4.dp), surface = GlassSurface.Navigation) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp)) {
             if (!isNoData) {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    actions()
-                    TextButton(onClick = onSecondaryButtonLongClick) { Text(stringResource(R.string.studio_editor_sources)) }
-                    if (isPrimaryButtonVisible) TextButton(onClick = onPrimaryButtonLongClick) {
-                        Text(stringResource(R.string.studio_editor_save_options))
+                // Each supplied tool action strip already has its own horizontal scroll.
+                // Keep it width-bounded rather than nesting two scroll containers on the same axis.
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { actions() }
+                    }
+                    var showOptions by remember { mutableStateOf(false) }
+                    Box {
+                        TextButton(onClick = { showOptions = true }) { Text(stringResource(R.string.studio_processing_options)) }
+                        DropdownMenu(expanded = showOptions, onDismissRequest = { showOptions = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.studio_editor_sources)) },
+                                onClick = { showOptions = false; onSecondaryButtonLongClick() })
+                            if (isPrimaryButtonVisible) DropdownMenuItem(
+                                text = { Text(stringResource(R.string.studio_editor_save_options)) },
+                                onClick = { showOptions = false; onPrimaryButtonLongClick() })
+                        }
                     }
                 }
             }
