@@ -258,6 +258,21 @@ def legacy_tool_picker():
     assert not find(read_ui(),"Pick image to start"),"Crop never received its image"
     capture("18-crop-ratio","Apply crop")
     assert find(read_ui(),"Smart crop") and find(read_ui(),"Auto level"), "Crop workspace missing assist actions"
+    # Check actual grid visibility choice and custom ratio dialog before native crop.
+    tap("Grid")
+    tap("Off")
+    capture("18-crop-grid-off","Off")
+    tap("Grid")
+    tap("3 × 3")
+    capture("18-crop-grid-on","3 × 3")
+    tap("Lock ratio")
+    capture("18-crop-unlocked","Unlock ratio")
+    tap("Unlock ratio")
+    capture("18-crop-locked","Lock ratio")
+    tap("Custom")
+    capture("18-crop-custom-dialog","Custom ratio")
+    tap("Apply",bottom=True)
+    capture("18-crop-custom-applied","Custom")
     # Real native crop workflow: choose an aspect, switch tabs, then apply and undo/redo.
     tap("4:5")
     capture("18-crop-four-five","4:5")
@@ -273,6 +288,9 @@ def legacy_tool_picker():
     # The original-size badge reads the actual updated image dimensions after cropping.
     node_texts=[n.get("text") for n in ET.fromstring(raw).iter("node")]
     assert "3:2" not in node_texts, "Crop output retained the original rectangular geometry"
+    ratios = [n.get("text") for n in ET.fromstring(raw).iter("node")
+              if re.fullmatch(r"\d+:\d+", n.get("text") or "") and bounds(n)[1]<160]
+    assert ratios and abs(int(ratios[0].split(":")[0])/int(ratios[0].split(":")[1])-1)<0.02, f"Actual output aspect not square: {ratios}"
     capture("18-crop-applied","Save")
     tap("Undo")
     capture("18-crop-undone","3:2")

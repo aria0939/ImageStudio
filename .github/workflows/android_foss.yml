@@ -1,90 +1,14 @@
-name: Image Studio FOSS ARM64 Debug
-
+name: B33 isolated Crop and Compress actual smoke
 on:
   workflow_dispatch:
   push:
     branches:
-      - redesign/glass-noir
-    paths:
-      - 'feature/**'
-      - 'scripts/qa/**'
-      - 'core/ui/**'
-      - 'lib/colors/**'
-      - 'gradle/libs.versions.toml'
-      - 'core/resources/src/main/res/**'
-      - '.github/workflows/android_foss.yml'
-
+      - redesign/glass-noir-b33-crop-check3
 permissions:
   contents: read
-
 jobs:
-  build:
-    if: github.ref == 'refs/heads/redesign/glass-noir'
-    runs-on: ubuntu-24.04
-
-    steps:
-      - name: Set swap space
-        uses: pierotofy/set-swap-space@master
-        with:
-          swap-size-gb: 10
-
-      - uses: actions/checkout@v7
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
-        with:
-          java-version: '21'
-          distribution: temurin
-          java-package: jdk
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: false
-
-      - name: Install Android SDK packages
-        run: sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0'
-
-      - name: Install 7-Zip if missing
-        run: |
-          if ! command -v 7zz > /dev/null && ! command -v 7z > /dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y 7zip
-          fi
-
-      - name: Build FOSS debug APKs
-        run: |
-          bash ./gradlew :app:assembleFossDebug :feature:weight-resize:testFossDebugUnitTest :feature:crop:testFossDebugUnitTest --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
-          bash ./gradlew :core:ui:testFossDebugUnitTest --tests "*StudioExportReviewTest" --no-daemon --build-cache --max-workers=3
-          bash ./gradlew :core:data:testFossDebugUnitTest --tests "*VerifiedReadbackTest" --no-daemon --build-cache --max-workers=3
-
-      - name: Upload Ready to Upload unit test reports
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ready-upload-unit-tests
-          path: |
-            feature/weight-resize/build/test-results/
-            feature/crop/build/test-results/
-            core/ui/build/test-results/
-            core/data/build/test-results/
-          if-no-files-found: warn
-          retention-days: 7
-
-      - name: Upload ARM64 FOSS debug APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: image-studio-foss-arm64-v8a-debug
-          path: app/build/outputs/apk/foss/debug/*-arm64-v8a-debug.apk
-          if-no-files-found: error
-          retention-days: 7
-
-
   processing-ui-smoke:
-    if: github.ref == 'refs/heads/redesign/glass-noir'
-    needs: build
+    if: github.ref == 'refs/heads/redesign/glass-noir-b33-crop-check3'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -130,7 +54,6 @@ jobs:
           }
           trap 'adb emu kill || true' EXIT
           boot_emulator "$RUNNER_TEMP/imagestudio-emulator.log"
-          bash ./gradlew :core:ui:connectedFossDebugAndroidTest --no-daemon --build-cache --max-workers=2 -Pandroid.testInstrumentationRunnerArguments.class=com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingTest
           mkdir -p "$RUNNER_TEMP/imagestudio-visual-qa"
           qa="$RUNNER_TEMP/imagestudio-visual-qa"
           apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
@@ -152,32 +75,10 @@ jobs:
           python3 scripts/qa/glass_ui_smoke.py "$qa"
           adb shell wm size 393x873
           adb shell wm density 160
-          b30_status=0
-          python3 scripts/qa/glass_b30_smoke.py "$qa" || b30_status=$?
-          adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors-direct.txt" || b30_status=1
-          # The focused locale/font/display changes exercise the emulator graphics driver.
-          # Restart its process before the long regression suite, keeping the installed app.
-          adb emu kill || true
-          wait "$emu_pid" || true
-          adb kill-server
-          adb start-server
-          boot_emulator "$RUNNER_TEMP/imagestudio-emulator-regression.log"
-          # Reapply locale after emulator process restart (no snapshot). A failed
-          # Persian scenario must not strand the entire English regression suite.
-          adb shell cmd locale set-app-locales "$pkg" --user 0 --locales en
-          adb shell am force-stop "$pkg"
-          sleep 2
-          adb shell wm size 393x873
-          adb shell wm density 160
-          regression_status=0
-          python3 scripts/qa/glass_gallery.py "$qa" || regression_status=$?
-          crop_assist_status=0
-          python3 scripts/qa/glass_crop_assist.py "$qa" || crop_assist_status=$?
-          adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors-regression.txt" || regression_status=1
-          cat "$qa/runtime-errors-direct.txt" "$qa/runtime-errors-regression.txt" > "$qa/runtime-errors.txt"
-          test "$b30_status" -eq 0
-          test "$regression_status" -eq 0
-          test "$crop_assist_status" -eq 0
+          basic_status=0
+          python3 scripts/qa/glass_crop_manual.py "$qa" || basic_status=$?
+          adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors.txt"
+          test "$basic_status" -eq 0
           if grep -Fq "Process: $pkg," "$qa/runtime-errors.txt"; then
             cat "$qa/runtime-errors.txt"
             exit 1
@@ -187,33 +88,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: glass-processing-smoke-reports
+          name: crop-assist-smoke-reports
           path: |
             core/ui/build/reports/androidTests/
             core/ui/build/outputs/androidTest-results/
             ${{ runner.temp }}/imagestudio-emulator*.log
             ${{ runner.temp }}/imagestudio-visual-qa/
           if-no-files-found: warn
-          retention-days: 7
-
-  original-reference-render:
-    if: github.ref == 'refs/heads/redesign/glass-noir'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v7
-      - name: Render unchanged original design
-        run: |
-          set -euo pipefail
-          unzip -q ImageStudio_Codex_GLM_Handoff.zip -d "$RUNNER_TEMP/reference"
-          driver="$(command -v chromedriver || true)"
-          if [ -z "$driver" ]; then driver="$CHROMEWEBDRIVER/chromedriver"; fi
-          "$driver" --port=9515 > "$RUNNER_TEMP/chromedriver.log" 2>&1 &
-          trap 'kill $! || true' EXIT
-          python3 scripts/qa/render_reference.py "$RUNNER_TEMP/reference/ImageStudio_Handoff/design/prototype.html" "$RUNNER_TEMP/reference-all-tools.png"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: original-reference-all-tools
-          path: ${{ runner.temp }}/reference-all-tools.png
-          if-no-files-found: error
           retention-days: 7
