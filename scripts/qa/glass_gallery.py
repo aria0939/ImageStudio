@@ -387,8 +387,18 @@ def pdf_remove_pages():
     scroll_dialog_to("Page 2")
     tap("Page 2")
     capture("19-remove-pdf-marked","Page 2")
-    marked=find(read_ui(),"Page 2")
-    assert any(n.get("checked")=="true" for n in marked),"Page 2 checkbox was not marked"
+    # Android UIAutomator exposes the Compose page card as a plain View
+    # (checkable=false even after selection). The actual UI changes its
+    # keep/remove counts to 2/1 and enables Save, as observed in the device
+    # screenshot. Verify those concrete state transitions, then verify the
+    # exact retained page identities from the exported document below.
+    marked=read_ui()
+    for label, expected in [("Pages to keep","2"),("Pages to remove","1")]:
+        label_node=find(marked,label)[0]
+        lx,ly=bounds(label_node)
+        values=find(marked,expected)
+        assert any(abs(bounds(n)[0]-lx)<95 and 0<ly-bounds(n)[1]<70 for n in values), f"{label} did not update to {expected}"
+    assert any(n.get("enabled")=="true" for n in find(marked,"Save")), "Save not enabled after marking page 2"
     original=adb("shell","sha256sum","/sdcard/Download/StudioQA-remove.pdf")
     tap("Save",bottom=True)
     capture("19-remove-pdf-destination","SAVE")
