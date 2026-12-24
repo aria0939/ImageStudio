@@ -35,8 +35,6 @@ import com.t8rin.imagetoolbox.feature.root.presentation.components.utils.HandleL
 import com.t8rin.imagetoolbox.feature.root.presentation.components.utils.SuccessRestoreBackupToastHandler
 import com.t8rin.imagetoolbox.feature.root.presentation.screenLogic.RootComponent
 import com.t8rin.imagetoolbox.feature.settings.presentation.components.BackupProgressDialog
-import com.t8rin.imagetoolbox.feature.settings.presentation.components.additional.DonateDialog
-import com.t8rin.imagetoolbox.feature.settings.presentation.components.additional.WeblateInfoDialog
 
 @Composable
 internal fun RootDialogs(component: RootComponent) {
@@ -83,15 +81,8 @@ internal fun RootDialogs(component: RootComponent) {
         onApplyNightMode = component::setOnboardingNightMode
     )
 
-    DonateDialog(
-        onRegisterDonateDialogOpen = component::registerDonateDialogOpen,
-        onNotShowDonateDialogAgain = component::notShowDonateDialogAgain
-    )
-
-    WeblateInfoDialog(
-        onRegisterWeblateInfoDialogOpen = component::registerWeblateInfoDialogOpen,
-        onNotShowWeblateInfoDialogAgain = component::notShowWeblateInfoDialogAgain
-    )
+    // Contribution and translation links remain available in Settings.
+    // Do not interrupt editing or navigation with periodic unsolicited prompts.
 
     PermissionDialog()
 
