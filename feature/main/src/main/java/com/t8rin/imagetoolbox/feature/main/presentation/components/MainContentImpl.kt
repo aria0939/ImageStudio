@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.DrawerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
@@ -50,7 +49,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -73,21 +71,18 @@ import com.t8rin.imagetoolbox.core.ui.utils.provider.rememberCurrentLifecycleEve
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedTopAppBarType
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.realisticSnowfall
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import com.t8rin.imagetoolbox.feature.settings.presentation.screenLogic.SettingsComponent
 import java.time.LocalDate
 
 @Composable
 internal fun MainContentImpl(
     layoutDirection: LayoutDirection,
-    isSheetSlideable: Boolean,
-    sideSheetState: DrawerState,
-    sheetExpanded: Boolean,
+    settingsComponent: SettingsComponent,
     isGrid: Boolean,
     onGetClipList: (List<Uri>) -> Unit,
     onNavigate: (Screen) -> Unit,
     onToggleFavorite: (Screen) -> Unit,
     onReorderScreens: (List<Screen>, Boolean) -> Unit,
-    onReorderDragStateChange: (Boolean) -> Unit,
     onShowFeaturesFall: () -> Unit,
     onTryGetUpdate: () -> Unit,
     isUpdateAvailable: Boolean,
@@ -95,26 +90,20 @@ internal fun MainContentImpl(
     studioLibraryStats: Pair<Int, Long>
 ) {
     val settingsState = LocalSettingsState.current
-    val scope = rememberCoroutineScope()
+    val currentPage = rememberSaveable { mutableStateOf(StudioPage.Home) }
     var organizing by rememberSaveable { mutableStateOf(false) }
 
     if (!organizing) {
         LocalLayoutDirection.ProvidesValue(layoutDirection) {
             GlassStudio(
                 onNavigate = onNavigate,
-                onSettings = {
-                    if (settingsState.useFullscreenSettings || !isSheetSlideable) {
-                        onNavigate(Screen.Settings())
-                    } else {
-                        scope.launch { sideSheetState.open() }
-                    }
-                },
+                pageState = currentPage,
+                settingsComponent = settingsComponent,
                 onOrganize = { organizing = true },
                 onToggleFavorite = onToggleFavorite,
                 onGetClipList = onGetClipList,
                 onUpdate = onTryGetUpdate,
                 isUpdateAvailable = isUpdateAvailable,
-                drawerOpen = sideSheetState.isOpen,
                 lastUsedTools = lastUsedTools,
                 studioLibraryStats = studioLibraryStats
             )
@@ -122,7 +111,7 @@ internal fun MainContentImpl(
         return
     }
 
-    BackHandler(enabled = !sideSheetState.isOpen) { organizing = false }
+    BackHandler { organizing = false }
 
     var selectedNavigationItem by rememberSaveable { mutableIntStateOf(0) }
     val showFavoriteTabInGroupedMode =
@@ -205,8 +194,10 @@ internal fun MainContentImpl(
             MainTopAppBar(
                 scrollBehavior = scrollBehavior,
                 onShowFeaturesFall = onShowFeaturesFall,
-                sideSheetState = sideSheetState,
-                isSheetSlideable = isSheetSlideable,
+                onOpenSettings = {
+                    currentPage.value = StudioPage.Settings
+                    organizing = false
+                },
                 onNavigate = onNavigate,
                 type = if (showSnowfall) {
                     EnhancedTopAppBarType.Medium
@@ -258,7 +249,7 @@ internal fun MainContentImpl(
             },
             bottomBar = {
                 AnimatedVisibility(
-                    visible = !isGrid || sheetExpanded || (showScreenSearch && canSearchScreens),
+                    visible = !isGrid || (showScreenSearch && canSearchScreens),
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically()
                 ) {
@@ -315,7 +306,7 @@ internal fun MainContentImpl(
                     .padding(contentPadding)
             ) {
                 val showNavRail =
-                    isGrid && screenSearchKeyword.isEmpty() && !sheetExpanded
+                    isGrid && screenSearchKeyword.isEmpty()
 
                 AnimatedVisibility(
                     visible = showNavRail,
@@ -364,7 +355,7 @@ internal fun MainContentImpl(
                     showScreenSearch = showScreenSearch,
                     screenSearchKeyword = screenSearchKeyword,
                     isGrid = isGrid,
-                    isSheetSlideable = isSheetSlideable,
+                    isSheetSlideable = true,
                     showNavRail = showNavRail,
                     onChangeShowScreenSearch = {
                         showScreenSearch = it
@@ -378,7 +369,6 @@ internal fun MainContentImpl(
                     },
                     onReorderDragStateChange = {
                         if (it) blockTopBarScroll = true
-                        onReorderDragStateChange(it)
                     },
                     lastUsedTools = if (screenSearchKeyword.isEmpty()) lastUsedTools else emptyList()
                 )

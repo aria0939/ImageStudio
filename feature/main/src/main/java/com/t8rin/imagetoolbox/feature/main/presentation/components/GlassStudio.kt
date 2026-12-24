@@ -49,6 +49,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,20 +96,22 @@ import com.t8rin.imagetoolbox.core.ui.utils.helper.clipList
 import com.t8rin.imagetoolbox.core.ui.utils.helper.rememberClipboardData
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.matchesSearchQuery
+import com.t8rin.imagetoolbox.feature.settings.presentation.SettingsContent
+import com.t8rin.imagetoolbox.feature.settings.presentation.screenLogic.SettingsComponent
 
-private enum class StudioPage { Home, Tools, Favorites }
+internal enum class StudioPage { Home, Tools, Favorites, Settings }
 private enum class StudioLibraryTab(val label: Int) { Saved(R.string.studio_library_saved), Recent(R.string.studio_library_recent), Workflows(R.string.studio_library_workflows), Activity(R.string.studio_library_activity) }
 
 @Composable
 internal fun GlassStudio(
     onNavigate: (Screen) -> Unit,
-    onSettings: () -> Unit,
+    pageState: MutableState<StudioPage>,
+    settingsComponent: SettingsComponent,
     onOrganize: () -> Unit,
     onToggleFavorite: (Screen) -> Unit,
     onGetClipList: (List<Uri>) -> Unit,
     onUpdate: () -> Unit,
     isUpdateAvailable: Boolean,
-    drawerOpen: Boolean,
     lastUsedTools: List<UiLastUsedTool>,
     studioLibraryStats: Pair<Int, Long>
 ) {
@@ -116,7 +119,8 @@ internal fun GlassStudio(
     val settings = LocalSettingsState.current
     val preferences = remember(context) { context.getSharedPreferences("glass_studio", Context.MODE_PRIVATE) }
     var listMode by remember { mutableStateOf(preferences.getBoolean("catalogue_list", false)) }
-    var page by rememberSaveable { mutableStateOf(StudioPage.Home) }
+    var page by pageState
+    val tabStateHolder = rememberSaveableStateHolder()
     var libraryTab by rememberSaveable { mutableStateOf(StudioLibraryTab.Saved) }
     var category by rememberSaveable { mutableIntStateOf(R.string.all) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -142,7 +146,13 @@ internal fun GlassStudio(
         if (query.isNotEmpty()) query = "" else page = StudioPage.Home
     }
 
-    BackHandler(enabled = page != StudioPage.Home && !drawerOpen && !pickerOpen) { goBack() }
+    fun openSettings() {
+        pageFocus.clearFocus(force = true)
+        query = ""
+        page = StudioPage.Settings
+    }
+
+    BackHandler(enabled = page != StudioPage.Home && !pickerOpen) { goBack() }
 
     GlassNoirTheme {
         val colors = MaterialTheme.colorScheme
@@ -185,7 +195,7 @@ internal fun GlassStudio(
                             page = StudioPage.Favorites
                         }
                     },
-                    onSettings = onSettings
+                    onSettings = ::openSettings
                 )
             }
 
@@ -196,11 +206,31 @@ internal fun GlassStudio(
                         StudioHome(
                             modifier = Modifier.weight(1f),
                             lastUsedTools = lastUsedTools,
-                            onSettings = onSettings,
+                            onSettings = ::openSettings,
                             onPickPhotos = { openPicker() },
                             onNavigate = onNavigate,
                             onTools = ::openTools
                         )
+                    } else if (page == StudioPage.Settings) {
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            tabStateHolder.SaveableStateProvider("studio-settings-tab") {
+                                SettingsContent(
+                                    component = settingsComponent,
+                                    studioTab = true,
+                                    disableBottomInsets = true,
+                                    appBarNavigationIcon = { hasInnerPage, onInnerBack ->
+                                        GlassIconButton(
+                                            Icons.Rounded.ArrowBack,
+                                            stringResource(if (hasInnerPage) R.string.exit else R.string.studio_home),
+                                            onClick = {
+                                                if (hasInnerPage) onInnerBack() else goBack()
+                                            },
+                                            mirror = LocalLayoutDirection.current == LayoutDirection.Rtl
+                                        )
+                                    }
+                                )
+                            }
+                        }
                     } else {
                         Row(
                             Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -871,7 +901,7 @@ private fun StudioNavigation(
         StudioNavItem(Icons.Outlined.Home, R.string.studio_home, page == StudioPage.Home, rail, onHome, itemModifier, !jelly)
         StudioNavItem(Icons.Outlined.ServiceToolbox, R.string.tools, page == StudioPage.Tools, rail, onTools, itemModifier, !jelly)
         StudioNavItem(Icons.Outlined.Favorite, R.string.gallery_favorites, page == StudioPage.Favorites, rail, onFavorites, itemModifier, !jelly)
-        StudioNavItem(Icons.Outlined.Settings, R.string.settings, null, rail, onSettings, itemModifier, !jelly)
+        StudioNavItem(Icons.Outlined.Settings, R.string.settings, page == StudioPage.Settings, rail, onSettings, itemModifier, !jelly)
     }
 
     GlassPanel(

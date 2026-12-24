@@ -90,12 +90,46 @@ tap("Favorites", bottom=True)
 capture("06-library", "Your library")
 tap("Recent")
 capture("07-library-recent", "Your library")
+def assert_main_tabs():
+    raw = read_ui()
+    nodes = [max(find(raw, label), key=lambda n: bounds(n)[1])
+             for label in ("Home", "Tools", "Favorites", "Settings")]
+    centers = [bounds(n) for n in nodes]
+    assert max(y for _,y in centers)-min(y for _,y in centers) <= 24, "Main tabs are not on the same bottom row"
+    assert len(set(x for x,_ in centers)) == 4, "Main tabs overlap"
+
 tap("Settings", bottom=True)
-capture("08-settings", "Settings")
+capture("08-settings", "Appearance")
 assert not find(read_ui(), "Your library"), "Settings route did not open"
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
+assert_main_tabs()
+tap("Appearance")
+capture("08-settings-category", "Exit")
+assert find(read_ui(), "Appearance"), "Settings category did not open"
+assert_main_tabs()
+tap("Search here")
+time.sleep(2)
+adb("shell", "input", "text", "Compact")
+capture("08-settings-search", "Compact settings")
+tap("Exit")
+capture("08-settings-category-return", "Appearance")
+wait_for("Exit")
+assert_main_tabs()
+# Direct tab switching, no intermediate Back or drawer dismissal.
+tap("Tools", bottom=True)
+capture("08-settings-to-tools", "All tools")
+tap("Favorites", bottom=True)
+capture("08-settings-to-library", "Your library")
+tap("Settings", bottom=True)
+assert_main_tabs()
+capture("08-settings-reopen", "Appearance")
 tap("Home", bottom=True)
 capture("09-home-return", "Start with an image")
+# Home's settings icon enters the same tab, not a separate settings route.
+tap("Settings")
+capture("09-home-gear-settings", "Appearance")
+assert_main_tabs()
+tap("Home", bottom=True)
+capture("09-settings-home-return", "Start with an image")
 tap("PDF Studio")
 capture("10-pdf-studio", "Your document workspace")
 assert not find(read_ui(), "Start with an image"), "PDF route did not open"

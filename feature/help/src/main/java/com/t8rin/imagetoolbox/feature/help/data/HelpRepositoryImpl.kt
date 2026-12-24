@@ -646,17 +646,17 @@ internal class HelpRepositoryImpl @Inject constructor() : HelpRepository {
         ),
         tip(
             id = TipIds.SettingsPanels,
-            title = R.string.help_tip_settings_panels_title,
-            subtitle = R.string.help_tip_settings_panels_subtitle,
+            title = R.string.studio_settings_tab_help_title,
+            subtitle = R.string.studio_settings_tab_help_subtitle,
             icon = Icons.Rounded.Fullscreen,
             category = customization,
-            deepLink = Screen.Settings(targetSetting = Setting.UseFullscreenSettings),
-            pageTitle = R.string.help_tip_settings_panels_page_title,
-            description = R.string.help_tip_settings_panels_description,
+            deepLink = Screen.Settings(targetSetting = Setting.UseCategorizedSettings),
+            pageTitle = R.string.studio_settings_tab_help_page_title,
+            description = R.string.studio_settings_tab_help_description,
             steps = listOf(
-                R.string.help_tip_settings_panels_step_1,
-                R.string.help_tip_settings_panels_step_2,
-                R.string.help_tip_settings_panels_step_3
+                R.string.studio_settings_tab_help_step_1,
+                R.string.studio_settings_tab_help_step_2,
+                R.string.studio_settings_tab_help_step_3
             )
         ),
         tip(
@@ -6036,19 +6036,6 @@ internal class HelpRepositoryImpl @Inject constructor() : HelpRepository {
             category = customization,
             deepLink = Screen.Settings(targetSetting = Setting.RememberImageHeaderState),
             steps = listOf(R.string.help_tip_setting_remember_preview_layout_step)
-        ),
-        tip(
-            id = "setting-show-settings-in-landscape",
-            title = R.string.show_settings_in_landscape,
-            subtitle = R.string.show_settings_in_landscape_sub,
-            icon = Icons.Outlined.MobileLandscape,
-            category = customization,
-            deepLink = Screen.Settings(targetSetting = Setting.ShowSettingsInLandscape),
-            description = R.string.help_tip_setting_show_settings_in_landscape_description,
-            steps = listOf(
-                R.string.help_tip_setting_show_settings_in_landscape_step_1,
-                R.string.help_tip_setting_show_settings_in_landscape_step_2
-            )
         ),
         tip(
             id = "setting-fast-settings-side",
