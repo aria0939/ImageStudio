@@ -1,0 +1,66 @@
+name: ImageStudio B30 targeted PDF verification
+on:
+  push:
+    branches:
+      - redesign/glass-noir-b30-pdf-check
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/redesign/glass-noir-b30-pdf-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: Install Android SDK and media tooling
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force --name imagestudio-pdf-check --package 'system-images;android-35;google_apis;x86_64'
+          if ! command -v 7zz >/dev/null && ! command -v 7z >/dev/null; then sudo apt-get update && sudo apt-get install -y 7zip; fi
+          python3 -c 'import PIL' || python3 -m pip install Pillow
+      - name: Build exact B30-derived x86_64 application
+        run: |
+          bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+      - name: Verify actual PDF Studio workspace
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/imagestudio-pdf-check"
+          mkdir -p "$out"
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-pdf-check -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$out/emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell wm size 393x873
+          adb shell wm density 160
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          adb install -r -g "$apk"
+          pkg=ru.tech.imageresizershrinker.debug
+          adb shell am start -W -n "$pkg/com.t8rin.imagetoolbox.app.presentation.AppActivity"
+          python3 scripts/qa/glass_ui_smoke.py "$out"
+          python3 scripts/qa/b30_pdf_only.py "$out"
+          adb logcat -d -s AndroidRuntime:E > "$out/runtime-errors.txt"
+          if grep -Fq "Process: $pkg," "$out/runtime-errors.txt"; then exit 1; fi
+      - name: Upload PDF workspace evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: imagestudio-pdf-check-live-capture
+          path: ${{ runner.temp }}/imagestudio-pdf-check/
+          if-no-files-found: warn
+          retention-days: 7
