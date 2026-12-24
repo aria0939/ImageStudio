@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_crop_back">Back</string>
+    <string name="studio_crop_adjust">Adjust framing</string>
+    <string name="studio_crop_smart">Smart crop</string>
+    <string name="studio_crop_center">Center the subject</string>
+    <string name="studio_crop_level">Auto level</string>
+    <string name="studio_crop_horizon">Straighten horizon</string>
+    <string name="studio_crop_ratio">Ratio</string>
+    <string name="studio_crop_rotate">Rotate</string>
+    <string name="studio_crop_flip">Flip</string>
+    <string name="studio_crop_aspect">Aspect ratio</string>
+    <string name="studio_crop_lock">Lock ratio</string>
+    <string name="studio_crop_unlock">Unlock ratio</string>
+    <string name="studio_crop_hint">Drag the corners or choose an exact ratio.</string>
+    <string name="studio_crop_more">More</string>
+    <string name="studio_crop_replace">Replace</string>
+    <string name="studio_crop_undo">Undo</string>
+    <string name="studio_crop_redo">Redo</string>
+    <string name="studio_crop_apply">Apply crop</string>
+    <string name="studio_crop_grid">Grid</string>
+    <string name="studio_crop_grid_on">3 × 3</string>
+    <string name="studio_crop_grid_off">Off</string>
+    <string name="studio_crop_rotate_hint">Adjust the dial or rotate by 90°.</string>
+    <string name="studio_crop_flip_hint">Use the mirror control to flip horizontally.</string>
+    <string name="studio_crop_width">Width ratio</string>
+    <string name="studio_crop_height">Height ratio</string>
+    <string name="studio_crop_custom">Custom ratio</string>
+    <string name="studio_crop_assist_failed">Could not analyze this image. You can still crop manually.</string>
+    <string name="studio_crop_no_subject">No reliable tighter subject crop found. Try a different ratio or crop manually.</string>
+    <string name="studio_crop_no_horizon">No reliable horizon detected. Adjust rotation manually.</string>
+    <string name="studio_crop_advanced_hint">Adjust the crop type in More.</string>
+</resources>

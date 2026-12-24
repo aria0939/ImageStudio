@@ -19,6 +19,15 @@ package com.t8rin.imagetoolbox.feature.crop.presentation
 
 
 import android.net.Uri
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import com.t8rin.imagetoolbox.core.domain.model.DomainAspectRatio
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.widget.dialogs.ExitBackHandler
+import com.t8rin.imagetoolbox.feature.crop.presentation.components.CropStudioLayout
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,9 +39,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -43,26 +49,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t8rin.cropper.model.AspectRatio
 import com.t8rin.cropper.model.OutlineType
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageFormatGroup
-import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
-import com.t8rin.imagetoolbox.core.resources.icons.AddPhotoAlt
-import com.t8rin.imagetoolbox.core.resources.icons.CropSmall
-import com.t8rin.imagetoolbox.core.resources.icons.ImageReset
-import com.t8rin.imagetoolbox.core.resources.icons.Tune
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
-import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveBottomScaffoldLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.controls.SaveExifWidget
-import com.t8rin.imagetoolbox.core.ui.widget.controls.UndoRedoButtons
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.CropOverlayDraggableSelector
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.ImageFormatSelector
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.MagnifierEnabledSelector
@@ -71,16 +67,12 @@ import com.t8rin.imagetoolbox.core.ui.widget.dialogs.LoadingDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.OneTimeImagePickingDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.OneTimeSaveLocationSelectionDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.ResetDialog
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedFloatingActionButton
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedIconButton
 import com.t8rin.imagetoolbox.core.ui.widget.image.AspectRatioSelector
 import com.t8rin.imagetoolbox.core.ui.widget.image.AutoFilePicker
 import com.t8rin.imagetoolbox.core.ui.widget.image.ImageNotPickedWidget
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
 import com.t8rin.imagetoolbox.core.ui.widget.other.BoxAnimatedVisibility
-import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ProcessImagesPreferenceSheet
-import com.t8rin.imagetoolbox.core.ui.widget.text.TopAppBarTitle
 import com.t8rin.imagetoolbox.core.ui.widget.utils.AutoContentBasedColors
 import com.t8rin.imagetoolbox.feature.crop.presentation.components.CoercePointsToImageBoundsToggle
 import com.t8rin.imagetoolbox.feature.crop.presentation.components.CropMaskSelection
@@ -93,6 +85,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CropContent(
     component: CropComponent
@@ -136,27 +129,14 @@ fun CropContent(
         )
     }
 
-    val isPortrait by isPortraitOrientationAsState()
-
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
 
     var crop by remember { mutableStateOf(false) }
-
-    val undoRedoButtons = @Composable {
-        UndoRedoButtons(
-            canUndo = cropperState.canUndo,
-            canRedo = cropperState.canRedo,
-            onUndo = cropperState::undo,
-            onRedo = cropperState::redo,
-            modifier = Modifier.padding(2.dp)
-        )
-    }
 
     val actions = @Composable {
         var editSheetData by remember {
             mutableStateOf(listOf<Uri>())
         }
-        if (!isPortrait) undoRedoButtons()
         ShareButton(
             enabled = component.bitmap != null,
             onShare = component::shareBitmap,
@@ -177,62 +157,71 @@ fun CropContent(
             },
             onNavigate = component.onNavigate
         )
-        if (isPortrait) undoRedoButtons()
     }
 
     val canShowScreenData = component.bitmap != null
 
-    AdaptiveBottomScaffoldLayoutScreen(
-        isLoading = component.isImageLoading,
-        title = {
-            TopAppBarTitle(
-                title = stringResource(R.string.crop),
-                input = component.bitmap,
-                isLoading = component.isImageLoading,
-                size = null,
-                originalSize = null
-            )
-        },
-        onGoBack = onBack,
-        shouldDisableBackHandler = component.bitmap == null,
-        actions = {
-            actions()
-        },
-        topAppBarPersistentActions = { scaffoldState ->
-            if (component.bitmap == null) TopAppBarEmoji()
-            else {
-                if (isPortrait) {
-                    EnhancedIconButton(
-                        onClick = {
-                            scope.launch {
-                                if (scaffoldState.bottomSheetState.currentValue == SheetValue.Expanded) {
-                                    scaffoldState.bottomSheetState.partialExpand()
-                                } else {
-                                    scaffoldState.bottomSheetState.expand()
-                                }
-                            }
-                        },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Tune,
-                            contentDescription = stringResource(R.string.properties)
-                        )
-                    }
-                }
-                EnhancedIconButton(
-                    onClick = { showResetDialog = true },
-                    enabled = component.bitmap != null && component.isBitmapChanged
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ImageReset,
-                        contentDescription = stringResource(R.string.reset_image)
-                    )
-                }
+    var showFolderSelectionDialog by rememberSaveable { mutableStateOf(false) }
+    var showOneTimeImagePickingDialog by rememberSaveable { mutableStateOf(false) }
+    var showAdvanced by rememberSaveable { mutableStateOf(false) }
+    var applyJob by remember { mutableStateOf<Job?>(null) }
 
-                if (!isPortrait) actions()
-            }
-        },
-        mainContent = {
+    val selectRatio: (DomainAspectRatio) -> Unit = { ratio ->
+        val aspect = if (ratio.value > 0) AspectRatio(ratio.value) else AspectRatio.Original
+        if (component.setCropAspectRatio(ratio, aspect)) {
+            val type = component.cropType
+            cropperState.recordExternalAction(
+                previousCropType = type, currentCropType = type,
+                undo = component::undo, redo = component::redo
+            )
+        }
+    }
+
+    ExitBackHandler(enabled = canShowScreenData, onBack = onBack)
+
+    GlassNoirTheme {
+        CropStudioLayout(
+            hasImage = canShowScreenData,
+            imageSize = component.imageSize,
+            selectedRatio = component.selectedAspectRatio,
+            ratioEnabled = component.cropType != CropType.FreeCorners,
+            advancedCrop = component.cropType == CropType.Default,
+            busy = component.isImageLoading || component.isSaving,
+            changed = component.isBitmapChanged,
+            canUndo = cropperState.canUndo,
+            canRedo = cropperState.canRedo,
+            onBack = onBack,
+            onReset = { showResetDialog = true },
+            onReplace = pickImage,
+            onReplaceLong = { showOneTimeImagePickingDialog = true },
+            onSave = { saveBitmap(null) },
+            onSaveLong = { showFolderSelectionDialog = true },
+            onUndo = cropperState::undo,
+            onRedo = cropperState::redo,
+            onApply = {
+                if (!crop && !component.isImageLoading) {
+                    applyJob?.cancel()
+                    applyJob = scope.launch { delay(100); crop = true }
+                }
+            },
+            onRatio = selectRatio,
+            onSmartCrop = {
+                component.smartCrop {
+                    cropperState.recordAppliedAction(undo = component::undo, redo = component::redo)
+                }
+            },
+            onAutoLevel = {
+                component.suggestLevel { angle ->
+                    rotationHistoryJob?.cancel()
+                    cropperState.beginRotation()
+                    rotationState.floatValue = angle
+                    rotationHistoryJob = scope.launch { delay(350); cropperState.endRotation() }
+                }
+            },
+            onAdvanced = { showAdvanced = true },
+            actions = actions,
+            emptyContent = { ImageNotPickedWidget(workspaceEntry = true, onPickImage = pickImage) },
+            canvas = { showNativeWheel, showGrid ->
             component.bitmap?.let { bitmap ->
                 component.currentUri?.let { imageUri ->
                     Cropper(
@@ -260,13 +249,19 @@ fun CropContent(
                         state = cropperState,
                         cropProperties = component.cropProperties,
                         cropType = component.cropType,
-                        addVerticalInsets = !isPortrait,
+                        addVerticalInsets = false,
+                        showNativeWheel = showNativeWheel,
+                        showGrid = showGrid,
                         coercePointsToImageArea = coercePointsToImageArea
                     )
                 }
             }
-        },
-        controls = {
+            }
+        )
+
+        if (showAdvanced && canShowScreenData) {
+            ModalBottomSheet(onDismissRequest = { showAdvanced = false }) {
+                Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -409,77 +404,22 @@ fun CropContent(
                     }
                 )
             }
-        },
-        buttons = {
-            var showFolderSelectionDialog by rememberSaveable {
-                mutableStateOf(false)
+                }
             }
-            var showOneTimeImagePickingDialog by rememberSaveable {
-                mutableStateOf(false)
-            }
-            var job by remember { mutableStateOf<Job?>(null) }
-            BottomButtonsBlock(
-                emptyIntakeInContent = true,
-                isNoData = component.bitmap == null,
-                onSecondaryButtonClick = {
-                    if (component.bitmap == null) {
-                        pickImage()
-                    } else {
-                        job?.cancel()
-                        job = scope.launch {
-                            delay(500)
-                            crop = true
-                        }
-                    }
-                },
-                onSecondaryButtonLongClick = if (component.bitmap == null) {
-                    { showOneTimeImagePickingDialog = true }
-                } else null,
-                secondaryButtonIcon = if (component.bitmap == null) Icons.Rounded.AddPhotoAlt else Icons.Rounded.CropSmall,
-                onPrimaryButtonClick = {
-                    saveBitmap(null)
-                },
-                isPrimaryButtonVisible = component.isBitmapChanged,
-                middleFab = {
-                    EnhancedFloatingActionButton(
-                        onClick = pickImage,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AddPhotoAlt,
-                            contentDescription = stringResource(R.string.add_image)
-                        )
-                    }
-                },
-                showMiddleFabInRow = component.bitmap != null,
-                onPrimaryButtonLongClick = {
-                    showFolderSelectionDialog = true
-                },
-                actions = {
-                    if (isPortrait) it()
-                },
-                drawBothStrokes = true
-            )
-            OneTimeSaveLocationSelectionDialog(
-                visible = showFolderSelectionDialog,
-                onDismiss = { showFolderSelectionDialog = false },
-                onSaveRequest = saveBitmap,
-                formatForFilenameSelection = component.getFormatForFilenameSelection()
-            )
-            OneTimeImagePickingDialog(
-                onDismiss = { showOneTimeImagePickingDialog = false },
-                picker = Picker.Single,
-                imagePicker = imagePicker,
-                visible = showOneTimeImagePickingDialog
-            )
-        },
-        centerEmptyIntake = true,
-        noDataControls = {
-            ImageNotPickedWidget(workspaceEntry = true, onPickImage = pickImage)
-        },
-        canShowScreenData = canShowScreenData,
-        showActionsInTopAppBar = false
-    )
+        }
+        OneTimeSaveLocationSelectionDialog(
+            visible = showFolderSelectionDialog,
+            onDismiss = { showFolderSelectionDialog = false },
+            onSaveRequest = saveBitmap,
+            formatForFilenameSelection = component.getFormatForFilenameSelection()
+        )
+        OneTimeImagePickingDialog(
+            onDismiss = { showOneTimeImagePickingDialog = false },
+            picker = Picker.Single,
+            imagePicker = imagePicker,
+            visible = showOneTimeImagePickingDialog
+        )
+    }
 
     ResetDialog(
         visible = showResetDialog,

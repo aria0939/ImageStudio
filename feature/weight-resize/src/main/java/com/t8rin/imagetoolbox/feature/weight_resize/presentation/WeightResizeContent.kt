@@ -23,6 +23,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,6 +35,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -875,6 +878,7 @@ private fun OutputStats(component: WeightResizeComponent) {
         stringResource(R.string.studio_compress_unavailable)
     }
     val originalDetail = stringResource(R.string.studio_compress_current_format, component.imageFormat.title)
+    val targetUnset = if (component.handMode) component.maxBytes <= 0L else component.presetSelected <= 0
     val outputValue = when {
         component.handMode && component.maxBytes > 0L -> humanFileSize(component.maxBytes)
         !component.handMode && component.presetSelected > 0 ->
@@ -900,25 +904,27 @@ private fun OutputStats(component: WeightResizeComponent) {
                     modifier = Modifier.fillMaxWidth(),
                     label = stringResource(R.string.studio_compress_requested_target),
                     value = outputValue,
-                    detail = outputDetail
+                    detail = outputDetail,
+                    compactValue = targetUnset
                 )
             }
         } else {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(GlassNoir.Gap)
             ) {
                 OutputStatCard(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     label = stringResource(R.string.studio_compress_before_target),
                     value = originalValue,
                     detail = originalDetail
                 )
                 OutputStatCard(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     label = stringResource(R.string.studio_compress_requested_target),
                     value = outputValue,
-                    detail = outputDetail
+                    detail = outputDetail,
+                    compactValue = targetUnset
                 )
             }
         }
@@ -931,7 +937,8 @@ private fun OutputStatCard(
     label: String,
     value: String,
     detail: String,
-    highlight: String? = null
+    highlight: String? = null,
+    compactValue: Boolean = false
 ) {
     GlassPanel(
         modifier = modifier.semantics(mergeDescendants = true) {},
@@ -951,9 +958,9 @@ private fun OutputStatCard(
             )
             Text(
                 text = value,
-                fontSize = 22.sp,
+                fontSize = if (compactValue) 15.sp else 22.sp,
                 lineHeight = 26.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = if (compactValue) FontWeight.SemiBold else FontWeight.ExtraBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )

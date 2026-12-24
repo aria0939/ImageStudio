@@ -23,7 +23,12 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -47,6 +52,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
@@ -82,7 +89,9 @@ fun Cropper(
     state: CropperState,
     rotationState: MutableFloatState,
     cropProperties: CropProperties,
-    addVerticalInsets: Boolean
+    addVerticalInsets: Boolean,
+    showNativeWheel: Boolean = true,
+    showGrid: Boolean = true
 ) {
     LaunchedEffect(crop) {
         if (crop) onImageCropStarted()
@@ -92,11 +101,12 @@ fun Cropper(
 
     AnimatedContent(
         targetState = cropType,
+        modifier = modifier.fillMaxSize(),
         transitionSpec = { fadeIn() togetherWith fadeOut() }
     ) { type ->
         when (type) {
             CropType.Default -> {
-                Box {
+                BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
                     var zoomLevel by remember {
                         mutableFloatStateOf(1f)
                     }
@@ -123,8 +133,12 @@ fun Cropper(
                         aspectRatio = if (cropProperties.aspectRatio != AspectRatio.Original) {
                             cropProperties.aspectRatio.value
                         } else null,
-                        modifier = Modifier.transparencyChecker(),
-                        containerModifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
+                        // The native wheel is retained (and continues to own flip/rotation state).
+                        // In the ratio workspace its reserved 80dp are placed below the viewport.
+                        containerModifier = if (showNativeWheel) Modifier.fillMaxSize()
+                        else Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
+                            .height(maxHeight + 80.dp),
                         croppingTrigger = crop,
                         onCropped = onImageCropFinished,
                         sliderConfig = remember {
@@ -148,7 +162,7 @@ fun Cropper(
                                 if (addVerticalInsets) it.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
                                 else it.only(WindowInsetsSides.Horizontal)
                             }.asPaddingValues() + PaddingValues(top = 16.dp),
-                        gridColor = MaterialTheme.colorScheme.primaryFixed.copy(0.5f),
+                        gridColor = if (showGrid) MaterialTheme.colorScheme.primaryFixed.copy(0.5f) else Color.Transparent,
                         handlesColor = MaterialTheme.colorScheme.primaryFixed
                     )
                     ZoomBadge(
@@ -252,7 +266,7 @@ fun Cropper(
                             magnifierDotColor = settingsState.activeMagnifierDotColor,
                             magnifierDotSize = settingsState.magnifierDotSize,
                             isOverlayDraggable = settingsState.cropOverlayDraggable,
-                            gridColor = MaterialTheme.colorScheme.primaryFixed.copy(0.5f),
+                            gridColor = if (showGrid) MaterialTheme.colorScheme.primaryFixed.copy(0.5f) else Color.Transparent,
                             handlesColor = MaterialTheme.colorScheme.primaryFixed
                         )
                         ZoomBadge(

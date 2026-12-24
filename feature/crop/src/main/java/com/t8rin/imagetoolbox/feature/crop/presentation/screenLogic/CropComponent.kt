@@ -52,6 +52,12 @@ import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
 import com.t8rin.imagetoolbox.core.ui.utils.state.update
 import com.t8rin.imagetoolbox.feature.crop.presentation.components.CropType
 import com.t8rin.imagetoolbox.feature.crop.presentation.components.CropperState
+import com.t8rin.imagetoolbox.feature.crop.presentation.components.CropAssistGeometry
+import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.neural_tools.bgremover.BgRemover
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
+import kotlin.math.roundToInt
 import com.t8rin.imagetoolbox.feature.crop.presentation.screenLogic.CropComponent.CropHistorySnapshot
 import com.t8rin.opencv_tools.free_corners_crop.compose.FreeCornersCropperState
 import dagger.assisted.Assisted
@@ -81,7 +87,7 @@ class CropComponent @AssistedInject internal constructor(
     }
 
     private val _selectedAspectRatio: MutableState<DomainAspectRatio> =
-        mutableStateOf(DomainAspectRatio.Free)
+        mutableStateOf(DomainAspectRatio.Original)
     val selectedAspectRatio by _selectedAspectRatio
 
     private val defaultOutline = CropOutlineProperty(
@@ -290,6 +296,11 @@ class CropComponent @AssistedInject internal constructor(
                 val size = IntSize(it.imageInfo.width, it.imageInfo.height)
                 _originalImageSize.value = size
                 _imageSize.value = size
+                _selectedAspectRatio.value = DomainAspectRatio.Original
+                _cropProperties.update { props ->
+                    props.copy(aspectRatio = AspectRatio(size.width.toFloat() / size.height.coerceAtLeast(1)),
+                        fixedAspectRatio = true)
+                }
                 updateBitmap(it.image, true)
                 setImageFormat(it.imageInfo.imageFormat)
                 resetHistory()
@@ -316,6 +327,92 @@ class CropComponent @AssistedInject internal constructor(
             },
             onFailure = AppToastHost::showFailureToast
         )
+    }
+
+    /** Local U2NetP mask, then crop the original pixels (the mask itself is never exported). */
+    fun smartCrop(onHistoryCommitted: () -> Unit) {
+        if (isImageLoading || isSaving || cropType != CropType.Default) return
+        val uri = currentUri ?: return
+        val targetRatio = selectedAspectRatio
+        componentScope.launch {
+            isBitmapLoading = true
+            updateImageLoadingState()
+            try {
+                val original = imageGetter.getImage(uri.toString(), originalSize = true)?.image
+                    ?: return@launch AppToastHost.showFailureToast(R.string.studio_crop_assist_failed)
+                val output = withContext(defaultDispatcher) {
+                    val factor = minOf(1f, 480f / maxOf(original.width, original.height))
+                    val small = Bitmap.createScaledBitmap(original,
+                        (original.width * factor).roundToInt().coerceAtLeast(1),
+                        (original.height * factor).roundToInt().coerceAtLeast(1), true)
+                    val mask = BgRemover.removeBackground(small, BgRemover.Type.U2NetP).getOrThrow()
+                    val pixels = IntArray(mask.width * mask.height)
+                    mask.getPixels(pixels, 0, mask.width, 0, 0, mask.width, mask.height)
+                    val bounds = CropAssistGeometry.subjectBounds(pixels, mask.width, mask.height)
+                        ?: return@withContext null
+                    val ratio = if (targetRatio == DomainAspectRatio.Free) null
+                        else if (targetRatio == DomainAspectRatio.Original) original.safeAspectRatio
+                        else targetRatio.value
+                    val fit = CropAssistGeometry.fitSubject(bounds, mask.width, mask.height, ratio)
+                        ?: return@withContext null
+                    val l = (fit.left.toFloat() / mask.width * original.width).roundToInt().coerceIn(0, original.width - 1)
+                    val t = (fit.top.toFloat() / mask.height * original.height).roundToInt().coerceIn(0, original.height - 1)
+                    val r = (fit.right.toFloat() / mask.width * original.width).roundToInt().coerceIn(l + 1, original.width)
+                    val b = (fit.bottom.toFloat() / mask.height * original.height).roundToInt().coerceIn(t + 1, original.height)
+                    if (l == 0 && t == 0 && r == original.width && b == original.height) return@withContext null
+                    val cropped = Bitmap.createBitmap(original, l, t, r - l, b - t)
+                    shareProvider.cacheImage(cropped, ImageInfo(
+                        originalUri = _uri.value.toString(), imageFormat = ImageFormat.Png.Lossless,
+                        width = cropped.width, height = cropped.height
+                    ))
+                }
+                if (currentUri != uri) return@launch
+                if (output == null) AppToastHost.showFailureToast(R.string.studio_crop_no_subject)
+                else updateImageUri(output.toUri(), onHistoryCommitted)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                AppToastHost.showFailureToast(R.string.studio_crop_assist_failed)
+            } finally {
+                isBitmapLoading = false
+                updateImageLoadingState()
+            }
+        }
+    }
+
+    fun suggestLevel(onAngle: (Float) -> Unit) {
+        if (cropType != CropType.Default || isImageLoading || isSaving) return
+        val image = bitmap ?: return
+        val requestUri = currentUri
+        componentScope.launch {
+            isBitmapLoading = true
+            updateImageLoadingState()
+            try {
+            val angle = withContext(defaultDispatcher) {
+                val f = minOf(1f, 224f / maxOf(image.width, image.height))
+                val w = (image.width * f).roundToInt().coerceAtLeast(3)
+                val h = (image.height * f).roundToInt().coerceAtLeast(3)
+                val small = Bitmap.createScaledBitmap(image, w, h, true)
+                val pixels = IntArray(w * h)
+                small.getPixels(pixels, 0, w, 0, 0, w, h)
+                val luma = FloatArray(pixels.size) { i ->
+                    val c = pixels[i]
+                    ((c shr 16 and 255) * .2126f + (c shr 8 and 255) * .7152f + (c and 255) * .0722f) / 255f
+                }
+                CropAssistGeometry.horizonAngle(luma, w, h)
+            }
+            if (currentUri != requestUri) return@launch
+            if (angle == null) AppToastHost.showFailureToast(R.string.studio_crop_no_horizon)
+            else onAngle(-angle)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                AppToastHost.showFailureToast(R.string.studio_crop_assist_failed)
+            } finally {
+                isBitmapLoading = false
+                updateImageLoadingState()
+            }
+        }
     }
 
     fun shareBitmap() {

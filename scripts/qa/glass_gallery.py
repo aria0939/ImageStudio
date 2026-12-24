@@ -256,6 +256,28 @@ def legacy_tool_picker():
     shared_media_pick(1, single=True, evidence="18-crop-shared-picker")
     capture("18-crop-loaded","Crop")
     assert not find(read_ui(),"Pick image to start"),"Crop never received its image"
+    capture("18-crop-ratio","Apply crop")
+    assert find(read_ui(),"Smart crop") and find(read_ui(),"Auto level"), "Crop workspace missing assist actions"
+    # Real native crop workflow: choose an aspect, switch tabs, then apply and undo/redo.
+    tap("4:5")
+    capture("18-crop-four-five","4:5")
+    tap("Rotate")
+    capture("18-crop-rotate","Adjust the dial or rotate by 90°.")
+    tap("Flip")
+    capture("18-crop-flip","Use the mirror control to flip horizontally.")
+    tap("Ratio")
+    tap("1:1")
+    capture("18-crop-square","1:1")
+    tap("Apply crop")
+    raw=wait_for("Save",timeout=60)
+    # The original-size badge reads the actual updated image dimensions after cropping.
+    node_texts=[n.get("text") for n in ET.fromstring(raw).iter("node")]
+    assert "3:2" not in node_texts, "Crop output retained the original rectangular geometry"
+    capture("18-crop-applied","Save")
+    tap("Undo")
+    capture("18-crop-undone","3:2")
+    tap("Redo")
+    capture("18-crop-redone","Save")
 
 def workflow_menu_and_gallery():
     launch_home()

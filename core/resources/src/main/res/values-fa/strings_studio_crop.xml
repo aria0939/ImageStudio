@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_crop_back">بازگشت</string>
+    <string name="studio_crop_adjust">تنظیم کادر</string>
+    <string name="studio_crop_smart">برش هوشمند</string>
+    <string name="studio_crop_center">مرکز کردن سوژه</string>
+    <string name="studio_crop_level">تراز خودکار</string>
+    <string name="studio_crop_horizon">صاف کردن افق</string>
+    <string name="studio_crop_ratio">نسبت</string>
+    <string name="studio_crop_rotate">چرخش</string>
+    <string name="studio_crop_flip">آینه‌ای</string>
+    <string name="studio_crop_aspect">نسبت تصویر</string>
+    <string name="studio_crop_lock">قفل نسبت</string>
+    <string name="studio_crop_unlock">نسبت آزاد</string>
+    <string name="studio_crop_hint">گوشه‌ها را بکشید یا نسبت دقیق را انتخاب کنید.</string>
+    <string name="studio_crop_more">بیشتر</string>
+    <string name="studio_crop_replace">جایگزین</string>
+    <string name="studio_crop_undo">واگرد</string>
+    <string name="studio_crop_redo">تکرار</string>
+    <string name="studio_crop_apply">اعمال برش</string>
+    <string name="studio_crop_grid">شبکه</string>
+    <string name="studio_crop_grid_on">۳ × ۳</string>
+    <string name="studio_crop_grid_off">خاموش</string>
+    <string name="studio_crop_rotate_hint">با چرخ تنظیم، زاویه را تغییر دهید یا ۹۰ درجه بچرخانید.</string>
+    <string name="studio_crop_flip_hint">با ابزار آینه، تصویر را افقی معکوس کنید.</string>
+    <string name="studio_crop_width">نسبت عرض</string>
+    <string name="studio_crop_height">نسبت ارتفاع</string>
+    <string name="studio_crop_custom">نسبت سفارشی</string>
+    <string name="studio_crop_assist_failed">تحلیل تصویر ممکن نبود. می‌توانید دستی برش دهید.</string>
+    <string name="studio_crop_no_subject">برش دقیق‌تری پیدا نشد. نسبت دیگری انتخاب کنید یا دستی برش دهید.</string>
+    <string name="studio_crop_no_horizon">خط افق مطمئنی پیدا نشد. زاویه را دستی تنظیم کنید.</string>
+    <string name="studio_crop_advanced_hint">نوع برش را از بخش بیشتر تغییر دهید.</string>
+</resources>
