@@ -4,6 +4,7 @@ import re
 import struct
 import zlib
 import math
+import hashlib
 import subprocess
 import sys
 import time
@@ -16,6 +17,27 @@ PKG = "ru.tech.imageresizershrinker.debug"
 
 def adb(*args):
     return subprocess.check_output(["adb", *args])
+
+def pull_verified_zip(remote, local):
+    # The app already verified the content URI. Independently retrieve the
+    # actual bytes from the emulator and compare against its device-side SHA.
+    expected = None
+    errors = []
+    for attempt in range(4):
+        try:
+            expected = adb("shell", "sha256sum", remote).decode().split()[0]
+            assert re.fullmatch(r"[a-f0-9]{64}", expected), expected
+            data = adb("exec-out", "cat", remote)
+            assert data and hashlib.sha256(data).hexdigest() == expected
+            Path(local).write_bytes(data)
+            return
+        except (subprocess.CalledProcessError, AssertionError, IndexError, OSError) as exc:
+            errors.append(str(exc))
+            time.sleep(2 + attempt)
+    # A transport error should never be mistaken for a successful file test.
+    adb("pull", remote, str(local))
+    expected = adb("shell", "sha256sum", remote).decode().split()[0]
+    assert hashlib.sha256(Path(local).read_bytes()).hexdigest() == expected, errors
 
 def read_ui():
     adb("shell", "uiautomator", "dump", "/sdcard/imagestudio-qa.xml")
@@ -683,7 +705,7 @@ def batch_studio():
     paths=[p.strip() for p in paths if p.strip().endswith("ImageStudio-batch.zip")]
     assert len(paths)==1,"Could not locate verified batch archive in isolated emulator"
     archive=OUT/"verified-batch.zip"
-    adb("pull",paths[0],str(archive))
+    pull_verified_zip(paths[0],archive)
     with zipfile.ZipFile(archive) as z:
         assert z.testzip() is None
         assert z.namelist()==["ImageStudio-001.jpg","ImageStudio-002.jpg"]
@@ -813,7 +835,7 @@ def batch_background():
     adb("shell","input","keyevent","KEYCODE_DEL","KEYCODE_DEL","KEYCODE_DEL")
     adb("shell","input","text","3000")
     adb("shell","input","keyevent","KEYCODE_BACK")
-    wait_for("3000")
+    capture("37-cap-enabled","3000")
     tap("Run workflow")
     wait_for("2 of 2 images ready",timeout=240)
     capture("36-batch-background-results","2 of 2 images ready")
@@ -825,7 +847,7 @@ def batch_background():
     paths=adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name ImageStudio-batch.zip 2>/dev/null || true").decode().splitlines()
     paths=[p.strip() for p in paths if p.strip().endswith("ImageStudio-batch.zip")]
     assert len(paths)==1,paths
-    f=OUT/"verified-background-solid.zip";adb("pull",paths[0],str(f))
+    f=OUT/"verified-background-solid.zip";pull_verified_zip(paths[0],f)
     with zipfile.ZipFile(f) as z:
         assert z.testzip() is None
         assert z.namelist()==["ImageStudio-001.png","ImageStudio-002.png"]
@@ -889,7 +911,7 @@ def batch_transparent():
     paths=adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name ImageStudio-batch-transparent.zip 2>/dev/null || true").decode().splitlines()
     paths=[p.strip() for p in paths if p.strip().endswith("ImageStudio-batch-transparent.zip")]
     assert len(paths)==1,paths
-    f=OUT/"verified-background-transparent.zip";adb("pull",paths[0],str(f))
+    f=OUT/"verified-background-transparent.zip";pull_verified_zip(paths[0],f)
     with zipfile.ZipFile(f) as z:
         assert z.testzip() is None
         assert z.namelist()==["ImageStudio-001.png","ImageStudio-002.png"]
@@ -939,7 +961,7 @@ def batch_transparent():
     paths=adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name ImageStudio-batch-transparent-position.zip 2>/dev/null || true").decode().splitlines()
     paths=[p.strip() for p in paths if p.strip().endswith("ImageStudio-batch-transparent-position.zip")]
     assert len(paths)==1,paths
-    result=OUT/"verified-position.zip";adb("pull",paths[0],str(result))
+    result=OUT/"verified-position.zip";pull_verified_zip(paths[0],result)
     def centroid(data):
         w,h,c,rows=decode_png(data)
         assert (w,h)==(1200,1200) and c in (2,4)
