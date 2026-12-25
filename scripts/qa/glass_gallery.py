@@ -226,7 +226,22 @@ def tools():
     capture("25-tools-no-games","All tools")
     raw=read_ui()
     assert not any(n.get("focused")=="true" for n in find(raw,"Find a tool")), "Opening Tools focused search"
-    assert not re.search(r"mInputShown=true",adb("shell","dumpsys","input_method").decode(errors="ignore")), "Opening Tools showed keyboard"
+    ime = subprocess.run(["adb","shell","dumpsys","input_method"],capture_output=True)
+    (OUT/"25-tools-ime-probe.txt").write_bytes(ime.stdout + ime.stderr)
+    if ime.returncode == 0:
+        assert not re.search(r"mInputShown=true",ime.stdout.decode(errors="ignore")), "Opening Tools showed keyboard"
+    else:
+        # Some fresh emulator images refuse dumpsys input_method (exit 255).
+        # Verify the actual screen instead: bottom app nav remains at the
+        # physical display bottom, and no input-method window is exposed.
+        viewport=adb("exec-out","screencap","-p")
+        width,height=struct.unpack(">II",viewport[16:24])
+        nav=find(raw,"Tools")
+        assert nav and max(bounds(n)[1] for n in nav)>height*.90, "Keyboard displaced the bottom nav"
+        assert not any("inputmethod" in n.get("package","").lower() or "keyboard" in n.get("package","").lower()
+                       for n in ET.fromstring(raw).iter("node")), "Keyboard UI exposed"
+        (OUT/"25-tools-ime-visual.png").write_bytes(viewport)
+        print("PASS: unfocused search and bottom navigation at display bottom; dumpsys unavailable",flush=True)
     tap("Tools",bottom=True)
     raw=read_ui()
     assert not any(n.get("focused")=="true" for n in find(raw,"Find a tool")), "Retapping Tools focused search"
