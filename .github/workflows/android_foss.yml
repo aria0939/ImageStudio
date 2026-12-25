@@ -7,6 +7,9 @@ on:
       - redesign/glass-noir
     paths:
       - 'feature/**'
+      - 'app/**'
+      - 'instrumentation-tests/**'
+      - 'settings.gradle.kts'
       - 'scripts/qa/**'
       - 'core/ui/**'
       - 'lib/colors/**'
