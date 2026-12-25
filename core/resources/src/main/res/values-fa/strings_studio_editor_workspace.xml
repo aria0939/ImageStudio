@@ -15,4 +15,8 @@
     <string name="studio_processing_adjust">تنظیم و خروجی گرفتن</string>
     <string name="studio_processing_canvas">پیش‌نمایش متمرکز</string>
     <string name="studio_processing_options">گزینه‌ها</string>
+    <string name="studio_editor_edited">ویرایش‌شده</string>
+    <string name="studio_editor_split">مقایسه دوطرفه</string>
+    <string name="studio_editor_divider">مرز مقایسه</string>
+    <string name="studio_editor_split_canvas">بوم پیش‌نمایش دوطرفه</string>
 </resources>

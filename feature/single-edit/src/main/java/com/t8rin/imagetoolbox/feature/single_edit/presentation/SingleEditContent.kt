@@ -20,6 +20,21 @@ package com.t8rin.imagetoolbox.feature.single_edit.presentation
 import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
 
 import android.net.Uri
+import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -27,6 +42,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
@@ -61,7 +78,7 @@ import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
 import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingAdvancedSection
 import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingPreview
-import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingTabs
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
 import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSummary
 import com.t8rin.imagetoolbox.core.resources.icons.*
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
@@ -113,11 +130,18 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
 
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
     var showOriginal by rememberSaveable { mutableStateOf(false) }
+    var splitCompare by rememberSaveable { mutableStateOf(false) }
+    var splitFraction by rememberSaveable { mutableStateOf(.5f) }
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
 
     val imageInfo = component.imageInfo
 
-    val imagePicker = rememberImagePicker(onSuccess = component::setUri)
+    val imagePicker = rememberImagePicker(onSuccess = { uri: Uri ->
+        showOriginal = false
+        splitCompare = false
+        splitFraction = .5f
+        component.setUri(uri)
+    })
     val pickImage = imagePicker::pickImage
 
     AutoFilePicker(
@@ -175,40 +199,99 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
     val canPreview = component.previewBitmap != null && component.shouldShowPreview
     BackHandler(onBack = onBack)
 
+    val canSplit = canPreview && component.initialBitmap != null && !component.isImageLoading
     val workspaceCanvas: @Composable (Modifier) -> Unit = { modifier ->
-        GlassPanel(modifier, radius = GlassNoir.HeroRadius) {
-            if (hasImage || component.isImageLoading) {
-                ImageContainer(
-                    imageInside = true,
-                    modifier = Modifier.fillMaxSize().padding(10.dp),
-                    showOriginal = showOriginal || !canPreview,
-                    previewBitmap = component.previewBitmap,
-                    originalBitmap = component.initialBitmap,
-                    isLoading = component.isImageLoading,
-                    shouldShowPreview = component.shouldShowPreview
-                )
-            } else {
-                Column(Modifier.align(Alignment.Center).padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.Rounded.AddPhotoAlt, null, tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(56.dp))
-                    Text(stringResource(R.string.studio_editor_empty), textAlign = TextAlign.Center,
-                        fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Button(onClick = pickImage) { Text(stringResource(R.string.studio_choose_photos)) }
+        GlassPanel(modifier, radius = 18.dp) {
+            Column(Modifier.fillMaxSize()) {
+                if (hasImage) {
+                    // One integrated header, like Crop; the preview modes never consume a separate panel.
+                    StudioJellyGrid(
+                        labels = listOf(
+                            stringResource(R.string.original),
+                            stringResource(R.string.studio_editor_edited),
+                            stringResource(R.string.studio_editor_split)
+                        ),
+                        selectedIndex = when {
+                            splitCompare && canSplit -> 2
+                            showOriginal || !canPreview -> 0
+                            else -> 1
+                        },
+                        columns = 3,
+                        onSelect = { index ->
+                            showOriginal = index == 0
+                            splitCompare = index == 2
+                        },
+                        enabled = { index -> index == 0 || (index == 1 && canPreview) || (index == 2 && canSplit) },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                    )
+                }
+                Box(
+                    Modifier.fillMaxWidth().weight(1f)
+                        .padding(horizontal = 7.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                        .clipToBounds(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (splitCompare && canSplit) {
+                        val original = component.initialBitmap
+                        val edited = component.previewBitmap
+                        if (original != null && edited != null) {
+                            val canvasLabel = stringResource(R.string.studio_editor_split_canvas)
+                            EditorSplitPreview(original, edited, splitFraction,
+                                Modifier.fillMaxSize().semantics { contentDescription = canvasLabel })
+                        }
+                    } else if (hasImage || component.isImageLoading) {
+                        ImageContainer(
+                            imageInside = true,
+                            modifier = Modifier.fillMaxSize().padding(4.dp),
+                            showOriginal = showOriginal || !canPreview,
+                            previewBitmap = component.previewBitmap,
+                            originalBitmap = component.initialBitmap,
+                            isLoading = component.isImageLoading,
+                            shouldShowPreview = component.shouldShowPreview
+                        )
+                    } else {
+                        Column(Modifier.padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Rounded.AddPhotoAlt, null, tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(56.dp))
+                            Text(stringResource(R.string.studio_editor_empty), textAlign = TextAlign.Center,
+                                fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Button(onClick = pickImage) { Text(stringResource(R.string.studio_choose_photos)) }
+                        }
+                    }
+                }
+                if (splitCompare && canSplit) {
+                    val dividerLabel = stringResource(R.string.studio_editor_divider)
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(stringResource(R.string.original), fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Slider(value = splitFraction, onValueChange = { splitFraction = it },
+                            modifier = Modifier.weight(1f).semantics { contentDescription = dividerLabel })
+                        Text(stringResource(R.string.studio_editor_edited), fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
     }
 
     val workspaceTabs: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            StudioEditorPanel.entries.forEach { item ->
-                FilterChip(selected = panel == item, enabled = hasImage, onClick = { panel = item },
-                    modifier = Modifier.heightIn(min = GlassNoir.Touch),
-                    label = { Text(stringResource(item.label)) })
-            }
+        GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+            StudioJellyGrid(
+                labels = StudioEditorPanel.entries.map { stringResource(it.label) },
+                selectedIndex = panel.ordinal,
+                columns = 4,
+                onSelect = { panel = StudioEditorPanel.entries[it] },
+                enabled = { hasImage },
+                modifier = Modifier.padding(4.dp)
+            )
         }
     }
 
@@ -222,13 +305,16 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
                             Column(Modifier.fillMaxWidth().padding(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(stringResource(R.string.studio_editor_create), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    StudioEditorTool(Icons.Rounded.CropSmall, R.string.crop, hasImage && !component.isImageLoading) { showCropper = true }
-                                    StudioEditorTool(Icons.Rounded.AutoFixHigh, R.string.filter, hasImage && !component.isImageLoading) { showFiltering = true }
-                                    StudioEditorTool(Icons.Outlined.Curve, R.string.studio_editor_curves, hasImage && !component.isImageLoading) { showApplyCurves = true }
-                                    StudioEditorTool(Icons.Rounded.Draw, R.string.draw, hasImage && !component.isImageLoading) { showDrawing = true }
-                                    StudioEditorTool(Icons.Rounded.Eraser, R.string.studio_editor_erase, hasImage && !component.isImageLoading) { showEraseBackground = true }
+                                val editEnabled = hasImage && !component.isImageLoading
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    StudioEditorTool(Icons.Rounded.CropSmall, R.string.crop, editEnabled, Modifier.weight(1f)) { showCropper = true }
+                                    StudioEditorTool(Icons.Rounded.AutoFixHigh, R.string.filter, editEnabled, Modifier.weight(1f)) { showFiltering = true }
+                                    StudioEditorTool(Icons.Outlined.Curve, R.string.studio_editor_curves, editEnabled, Modifier.weight(1f)) { showApplyCurves = true }
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    StudioEditorTool(Icons.Rounded.Draw, R.string.draw, editEnabled, Modifier.weight(1f)) { showDrawing = true }
+                                    StudioEditorTool(Icons.Rounded.Eraser, R.string.studio_editor_erase, editEnabled, Modifier.weight(1f)) { showEraseBackground = true }
+                                    StudioEditorTool(Icons.Rounded.Exif, R.string.edit_exif, editEnabled, Modifier.weight(1f)) { showEditExifDialog = true }
                                 }
                             }
                         }
@@ -303,7 +389,7 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
                                     onShare = component::shareBitmap,
                                     onCopy = { component.cacheCurrentImage(Clipboard::copy) },
                                     onEdit = { component.cacheCurrentImage { uri -> editSheetData = listOf(uri) } })
-                                ShowOriginalButton(canShow = component.canShow(), onStateChange = { showOriginal = it })
+                                ShowOriginalButton(canShow = component.canShow(), onStateChange = { if (it) splitCompare = false; showOriginal = it })
                             }
                         }
                     }
@@ -320,7 +406,7 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
         .padding(horizontal = GlassNoir.CompactPadding)) {
         val wide = maxWidth >= 700.dp || (!isPortrait && maxWidth >= 550.dp)
         val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-        val compactCanvasHeight = (maxHeight * 0.38f).coerceIn(120.dp, 350.dp)
+        val compactCanvasHeight = (maxHeight * (if (splitCompare && canSplit) .44f else .39f)).coerceIn(165.dp, 360.dp)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 GlassPanel(radius = GlassNoir.TileRadius) {
@@ -338,8 +424,6 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         workspaceCanvas(Modifier.weight(1f).fillMaxWidth())
-                        GlassProcessingTabs(showingOriginal = showOriginal || !canPreview, outputAvailable = canPreview,
-                            onOriginal = { showOriginal = true }, onOutput = { showOriginal = false })
                     }
                     Column(Modifier.widthIn(max = 360.dp).weight(0.9f).fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -350,8 +434,6 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
             } else {
                 if (!imeVisible) {
                     workspaceCanvas(Modifier.fillMaxWidth().height(compactCanvasHeight))
-                    GlassProcessingTabs(showingOriginal = showOriginal || !canPreview, outputAvailable = canPreview,
-                        onOriginal = { showOriginal = true }, onOutput = { showOriginal = false })
                 }
                 workspaceTabs()
                 workspaceControls(Modifier.weight(1f))
@@ -359,19 +441,39 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
             GlassPanel(Modifier.fillMaxWidth().padding(bottom = 5.dp), surface = GlassSurface.Navigation) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    UndoRedoButtons(canUndo = component.canUndo, canRedo = component.canRedo,
-                        onUndo = component::undo, onRedo = component::redo)
-                    IconButton(onClick = pickImage) {
-                        Icon(Icons.Rounded.AddPhotoAlt, stringResource(R.string.studio_choose_photos))
+                    Box(Modifier.clip(RoundedCornerShape(12.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))) {
+                        UndoRedoButtons(canUndo = component.canUndo && !component.isSaving,
+                            canRedo = component.canRedo && !component.isSaving,
+                            onUndo = component::undo, onRedo = component::redo)
                     }
-                    Box(Modifier.weight(1f).heightIn(min = GlassNoir.Touch).clip(RoundedCornerShape(GlassNoir.ActionRadius))
-                        .background(if (canSave) GlassNoir.Action else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.surfaceVariant))
-                        .combinedClickable(enabled = canSave,
+                    Column(Modifier.widthIn(min = 52.dp).height(54.dp).clip(RoundedCornerShape(12.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
+                        .combinedClickable(enabled = !component.isSaving, role = Role.Button,
+                            onClick = pickImage, onLongClick = { showOneTimeImagePickingDialog = true })
+                        .padding(horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center) {
+                        Icon(Icons.Rounded.AddPhotoAlt, null, Modifier.size(22.dp))
+                        Text(stringResource(R.string.studio_crop_replace), fontSize = 10.sp, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
+                    }
+                    Row(Modifier.weight(1f).heightIn(min = 54.dp).clip(CircleShape)
+                        .background(if (canSave) Brush.horizontalGradient(listOf(Color(0xFF52A7FF), Color(0xFF2342C8)))
+                            else androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.surfaceVariant))
+                        .border(1.dp, if (canSave) Color(0xFF9CD9FF) else MaterialTheme.colorScheme.outline, CircleShape)
+                        .combinedClickable(enabled = canSave, role = Role.Button,
                             onClick = { saveBitmap(null) }, onLongClick = { showFolderSelectionDialog = true },
-                            onLongClickLabel = stringResource(R.string.studio_editor_save_options), role = Role.Button)
-                        .padding(8.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.save), color = if (canSave) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Bold)
+                            onLongClickLabel = stringResource(R.string.studio_editor_save_options))
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                        val color = if (canSave) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                        Box(Modifier.size(28.dp).clip(CircleShape).background(color.copy(alpha = .16f)),
+                            contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Check, null, Modifier.size(20.dp), color)
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.save), color = color, fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -550,17 +652,73 @@ private enum class StudioEditorPanel(val label: Int) {
     Details(R.string.studio_editor_details)
 }
 
+/**
+ * A live wipe of the actual original and encoded-preview bitmaps.
+ * Both layers fit the same viewport independently (never stretch or modify input).
+ * Clipping is mirrored for RTL and both layers are clipped, including transparency.
+ */
 @Composable
-private fun StudioEditorTool(icon: ImageVector, label: Int, enabled: Boolean, onClick: () -> Unit) {
-    Column(Modifier.widthIn(min = 70.dp).clip(RoundedCornerShape(16.dp))
-        .combinedClickable(enabled = enabled, onClick = onClick, role = Role.Button)
-        .padding(horizontal = 7.dp, vertical = 9.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        GlassPanel(Modifier.size(50.dp), radius = 16.dp) {
-            Icon(icon, contentDescription = null, modifier = Modifier.align(Alignment.Center).size(27.dp),
-                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+private fun EditorSplitPreview(
+    original: Bitmap,
+    edited: Bitmap,
+    fraction: Float,
+    modifier: Modifier = Modifier
+) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val shownFraction = fraction.coerceIn(0f, 1f)
+    val lineFraction = if (rtl) 1f - shownFraction else shownFraction
+    val originalImage = remember(original) { original.asImageBitmap() }
+    val editedImage = remember(edited) { edited.asImageBitmap() }
+    Box(modifier.clipToBounds()) {
+        // Keep both images in the exact same viewport. A transparent edited area cannot
+        // accidentally expose the original on the edited half.
+        Image(
+            bitmap = originalImage, contentDescription = null, contentScale = ContentScale.Fit,
+            modifier = Modifier.matchParentSize().drawWithContent {
+                val split = size.width * lineFraction
+                clipRect(left = if (rtl) split else 0f, right = if (rtl) size.width else split) {
+                    this@drawWithContent.drawContent()
+                }
+            }
+        )
+        Image(
+            bitmap = editedImage, contentDescription = null, contentScale = ContentScale.Fit,
+            modifier = Modifier.matchParentSize().drawWithContent {
+                val split = size.width * lineFraction
+                clipRect(left = if (rtl) 0f else split, right = if (rtl) split else size.width) {
+                    this@drawWithContent.drawContent()
+                }
+            }
+        )
+        Canvas(Modifier.matchParentSize()) {
+            val x = size.width * lineFraction
+            drawLine(Color.Black.copy(alpha = .55f), Offset(x, 0f), Offset(x, size.height), 4.dp.toPx())
+            drawLine(Color.White, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
+            val center = Offset(x, size.height / 2f)
+            if (lineFraction > .05f && lineFraction < .95f) {
+                drawCircle(Color(0xFF173B63), 13.dp.toPx(), center)
+                drawCircle(Color.White, 4.dp.toPx(), center)
+            }
         }
-        Text(stringResource(label), fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun StudioEditorTool(
+    icon: ImageVector, label: Int, enabled: Boolean, modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(modifier.heightIn(min = 70.dp).clip(shape)
+        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+        .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+        .combinedClickable(enabled = enabled, onClick = onClick, role = Role.Button)
+        .padding(horizontal = 5.dp, vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(25.dp),
+            tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(label), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

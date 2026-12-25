@@ -442,6 +442,40 @@ def editor():
     raw=read_ui()
     assert not find(raw,"Choose an action") and not find(raw,"Pick image to start"), "Editor not ready"
     capture("05-editor","Image editor")
+    assert find(read_ui(),"Remove background"), "Creative tools still clip the background-removal tile"
+    # Prove the wipe compares actual altered and original image pixels, not a cosmetic overlay.
+    scroll_dialog_to("Flip")
+    tap("Flip")
+    time.sleep(4)
+    tap("Split compare")
+    capture("39-editor-split","Comparison divider")
+    raw=read_ui()
+    canvas=find(raw,"Split preview canvas")[0]
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",canvas.get("bounds","")))
+    assert x2-x1>100 and y2-y1>80, "Split canvas not usable"
+    slider=find(raw,"Comparison divider")[0]
+    left,top,right,bottom=map(int,re.findall(r"\d+",slider.get("bounds","")))
+    assert right-left>60, "Divider slider has no usable range"
+    sy=(top+bottom)//2
+    adb("shell","input","tap",str(left+(right-left)//5),str(sy))
+    time.sleep(1)
+    capture("39-editor-split-low","Comparison divider")
+    adb("shell","input","swipe",str(left+(right-left)//5),str(sy),str(left+(right-left)*4//5),str(sy),"500")
+    time.sleep(1)
+    capture("39-editor-split-high","Comparison divider")
+    _,_,c,low=decode_png((OUT/"39-editor-split-low.png").read_bytes())
+    _,_,d,high=decode_png((OUT/"39-editor-split-high.png").read_bytes())
+    samples=0; changed=0
+    for y in range(y1+(y2-y1)//5,y2-(y2-y1)//5,4):
+        for x in range(x1+(x2-x1)*2//5,x1+(x2-x1)*3//5,4):
+            samples+=1
+            changed+=sum(abs(low[y][x*c+i]-high[y][x*d+i]) for i in range(3))>60
+    assert changed>max(5,samples//30),(changed,samples,"Wipe did not reveal actual changed pixels")
+    print("PASS: live original/edited wipe changes actual preview pixels",flush=True)
+    tap("Edited")
+    # Keep prior navigation/output coverage, restore the edit before subsequent tool tests.
+    tap("Undo")
+    time.sleep(2)
     tap("Resize output")
     capture("05-editor-geometry","Resize output")
     tap("Export")

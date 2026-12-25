@@ -15,4 +15,8 @@
     <string name="studio_processing_adjust">Adjust &amp; export</string>
     <string name="studio_processing_canvas">Focus preview</string>
     <string name="studio_processing_options">Options</string>
+    <string name="studio_editor_edited">Edited</string>
+    <string name="studio_editor_split">Split compare</string>
+    <string name="studio_editor_divider">Comparison divider</string>
+    <string name="studio_editor_split_canvas">Split preview canvas</string>
 </resources>
