@@ -205,7 +205,10 @@ def tools():
     adb("shell","am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER",
         "-n",PKG+"/com.t8rin.imagetoolbox.app.presentation.AppActivity")
     capture("25-relaunch-home","Start with an image")
-    assert not find(read_ui(),"All tools"), "Relaunch restored the Tools workspace"
+    # Home deliberately includes an "All tools" shortcut. Distinguish the
+    # actual workspace by its top-bar controls instead of that shared label.
+    raw=read_ui()
+    assert find(raw,"Your images. Your way.") and not find(raw,"Tool options") and not find(raw,"Single Edit"), "Relaunch restored the Tools workspace"
     tap("Tools",bottom=True)
     capture("25-tools-no-games","All tools")
     tap("Find a tool")
@@ -213,6 +216,7 @@ def tools():
     adb("shell","input","keyevent","KEYCODE_BACK")
     time.sleep(2)
     raw=read_ui()
+    assert find(raw,"Games"), "Games search query was not entered"
     for title in ("Arcade Games","Games while waiting"):
         assert not find(raw,title), f"Removed game route still reachable: {title}"
     snapshot("25-games-search")
@@ -672,4 +676,8 @@ def main():
     assert not failed, "Incomplete visual routes: "+", ".join(failed)
 
 if __name__ == "__main__":
-    main()
+    if "--tools-only" in sys.argv[2:]:
+        tools()
+        print("PASS: complete focused Tools and cold relaunch regression",flush=True)
+    else:
+        main()

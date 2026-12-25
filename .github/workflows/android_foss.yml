@@ -105,7 +105,7 @@ jobs:
     if: github.ref == 'refs/heads/redesign/glass-noir'
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -135,6 +135,36 @@ jobs:
             sudo apt-get install -y 7zip
           fi
           bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+      - name: Focused Tools and cold relaunch regression
+        run: |
+          set -euo pipefail
+          echo no | avdmanager create avd --force --name imagestudio-tools-only --package 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-tools-only -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/imagestudio-tools-emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          adb install -r -g "$apk"
+          adb shell cmd locale set-app-locales ru.tech.imageresizershrinker.debug --user 0 --locales en
+          adb shell wm size 393x873
+          adb shell wm density 160
+          python3 scripts/qa/glass_gallery.py "$RUNNER_TEMP/imagestudio-tools-qa" --tools-only
+      - name: Upload focused Tools evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: glass-tools-focused-reports
+          path: |
+            ${{ runner.temp }}/imagestudio-tools-qa/
+            ${{ runner.temp }}/imagestudio-tools-emulator.log
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Run processing Compose smoke tests and full app launch
         run: |
           set -euo pipefail
