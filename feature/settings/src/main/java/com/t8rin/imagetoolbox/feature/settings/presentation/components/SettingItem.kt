@@ -21,12 +21,9 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -208,28 +205,9 @@ internal fun SettingItem(
             }
 
             Setting.CurrentVersionCode -> {
-                var clicks by rememberSaveable {
-                    mutableIntStateOf(0)
-                }
-                LaunchedEffect(clicks) {
-                    if (clicks >= 3) {
-                        component.onNavigate(Screen.EasterEgg)
-                        clicks = 0
-                    }
-
-                    delay(500L) //debounce
-
-                    if (clicks == 0) return@LaunchedEffect
-
-                    AppToastHost.dismissToasts()
-                    if (clicks == 1) {
-                        component.tryGetUpdate(true)
-                    }
-                }
-
                 CurrentVersionCodeSettingItem(
                     isUpdateAvailable = isUpdateAvailable,
-                    onClick = { clicks++ }
+                    onClick = { component.tryGetUpdate(true) }
                 )
             }
 

@@ -172,7 +172,7 @@ internal fun Preferences.toSettingsState(
     )?.mapNotNull {
         it.toIntOrNull()
     } ?: default.screenListWithMaxBrightnessEnforcement,
-    isConfettiEnabled = this[CONFETTI_ENABLED] ?: default.isConfettiEnabled,
+    isConfettiEnabled = false,
     isSecureMode = this[SECURE_MODE] ?: default.isSecureMode,
     useRandomEmojis = this[USE_RANDOM_EMOJIS] ?: default.useRandomEmojis,
     useAnimatedEmojis = this[USE_ANIMATED_EMOJIS] ?: default.useAnimatedEmojis,
@@ -209,8 +209,7 @@ internal fun Preferences.toSettingsState(
         ?: default.sheetNestedScrollEnabled,
     showSettingsInLandscape = this[SHOW_SETTINGS_IN_LANDSCAPE]
         ?: default.showSettingsInLandscape,
-    showLoadingGameButton = this[SHOW_LOADING_GAME_BUTTON]
-        ?: default.showLoadingGameButton,
+    showLoadingGameButton = false, // Retired waiting games; also migrate existing installs.
     loadingGame = when (val game = this[LOADING_GAME]) {
         LoadingGame.Random.preferenceValue -> LoadingGame.Random
         LoadingGame.RandomFavorite.preferenceValue -> LoadingGame.RandomFavorite
@@ -327,7 +326,7 @@ internal fun Preferences.toSettingsState(
     lamaThreads = this[LAMA_THREADS] ?: default.lamaThreads,
     lamaLimitResolution = this[LAMA_LIMIT_RESOLUTION] ?: default.lamaLimitResolution,
     applySpotHealManually = this[APPLY_SPOT_HEAL_MANUALLY] ?: default.applySpotHealManually,
-    snowfallMode = this[SNOWFALL_MODE]?.let { SnowfallMode.entries[it] } ?: default.snowfallMode,
+    snowfallMode = SnowfallMode.Disabled,
     defaultImageFormat = this[DEFAULT_IMAGE_FORMAT].let { title ->
         if (title.isNullOrBlank()) {
             null
@@ -369,8 +368,7 @@ internal fun Preferences.toSettingsState(
     } ?: default.hiddenForShareScreens,
     keepDateTime = this[KEEP_DATE_TIME] ?: default.keepDateTime,
     isAlwaysClearExif = this[ALWAYS_CLEAR_EXIF] ?: default.isAlwaysClearExif,
-    addImageToolboxMetadata = this[ADD_IMAGETOOLBOX_METADATA]
-        ?: default.addImageToolboxMetadata,
+    addImageToolboxMetadata = false,
     enableBackgroundColorForAlphaFormats = this[ENABLE_BACKGROUND_COLOR_FOR_ALPHA_FORMATS]
         ?: default.enableBackgroundColorForAlphaFormats,
     showToolsHistory = this[SHOW_TOOLS_HISTORY] ?: default.showToolsHistory,

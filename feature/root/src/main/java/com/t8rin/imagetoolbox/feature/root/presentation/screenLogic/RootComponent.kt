@@ -200,7 +200,7 @@ class RootComponent @AssistedInject internal constructor(
         settingsManager
             .settingsState
             .onEach { state ->
-                // Upstream community remains accessible in credits; no unsolicited promotion.
+                // No community promotion in ImageStudio.
                 _showTelegramGroupDialog.update { false }
                 _settingsState.value = state
             }
@@ -397,7 +397,7 @@ class RootComponent @AssistedInject internal constructor(
     }
 
     fun onWantGithubReview() {
-        _showGithubReviewDialog.update { true }
+        _showGithubReviewDialog.update { false }
     }
 
     fun hideReviewDialog() {

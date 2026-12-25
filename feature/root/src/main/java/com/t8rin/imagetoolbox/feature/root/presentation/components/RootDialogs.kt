@@ -21,16 +21,13 @@ import androidx.compose.runtime.Composable
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalEditPresetsController
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
-import com.t8rin.imagetoolbox.core.ui.utils.helper.ReviewHandler
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.PlayServicesDialog
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ProcessImagesPreferenceSheet
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.UpdateSheet
 import com.t8rin.imagetoolbox.feature.root.presentation.components.dialogs.AppExitDialog
 import com.t8rin.imagetoolbox.feature.root.presentation.components.dialogs.EditPresetsSheet
 import com.t8rin.imagetoolbox.feature.root.presentation.components.dialogs.FirstLaunchSetupDialog
-import com.t8rin.imagetoolbox.feature.root.presentation.components.dialogs.GithubReviewDialog
 import com.t8rin.imagetoolbox.feature.root.presentation.components.dialogs.PermissionDialog
-import com.t8rin.imagetoolbox.feature.root.presentation.components.dialogs.TelegramGroupDialog
 import com.t8rin.imagetoolbox.feature.root.presentation.components.utils.HandleLookForUpdates
 import com.t8rin.imagetoolbox.feature.root.presentation.components.utils.SuccessRestoreBackupToastHandler
 import com.t8rin.imagetoolbox.feature.root.presentation.screenLogic.RootComponent
@@ -81,23 +78,9 @@ internal fun RootDialogs(component: RootComponent) {
         onApplyNightMode = component::setOnboardingNightMode
     )
 
-    // Contribution and translation links remain available in Settings.
     // Do not interrupt editing or navigation with periodic unsolicited prompts.
 
     PermissionDialog()
-
-    GithubReviewDialog(
-        visible = component.showGithubReviewDialog,
-        onDismiss = component::hideReviewDialog,
-        onNotShowAgain = ReviewHandler.current::notShowReviewAgain,
-        isNotShowAgainButtonVisible = ReviewHandler.current.showNotShowAgainButton
-    )
-
-    TelegramGroupDialog(
-        visible = component.showTelegramGroupDialog,
-        onDismiss = component::hideTelegramGroupDialog,
-        onRedirected = component::registerTelegramGroupOpen
-    )
 
     SuccessRestoreBackupToastHandler(component)
 

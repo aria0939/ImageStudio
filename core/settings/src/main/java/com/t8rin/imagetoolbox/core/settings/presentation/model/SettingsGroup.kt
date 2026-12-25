@@ -22,12 +22,10 @@ package com.t8rin.imagetoolbox.core.settings.presentation.model
 import android.os.Build
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.t8rin.imagetoolbox.core.domain.utils.Flavor
-import com.t8rin.imagetoolbox.core.resources.BuildConfig
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
-import com.t8rin.imagetoolbox.core.resources.icons.Celebration
-import com.t8rin.imagetoolbox.core.resources.icons.ClipboardFile
 import com.t8rin.imagetoolbox.core.resources.icons.Cool
+import com.t8rin.imagetoolbox.core.resources.icons.ClipboardFile
 import com.t8rin.imagetoolbox.core.resources.icons.Database
 import com.t8rin.imagetoolbox.core.resources.icons.Description
 import com.t8rin.imagetoolbox.core.resources.icons.DesignServices
@@ -43,7 +41,6 @@ import com.t8rin.imagetoolbox.core.resources.icons.Info
 import com.t8rin.imagetoolbox.core.resources.icons.LabelPercent
 import com.t8rin.imagetoolbox.core.resources.icons.Mobile
 import com.t8rin.imagetoolbox.core.resources.icons.MobileArrowDown
-import com.t8rin.imagetoolbox.core.resources.icons.MobileCast
 import com.t8rin.imagetoolbox.core.resources.icons.MobileLayout
 import com.t8rin.imagetoolbox.core.resources.icons.MobileVibrate
 import com.t8rin.imagetoolbox.core.resources.icons.Psychology
@@ -52,7 +49,6 @@ import com.t8rin.imagetoolbox.core.resources.icons.ResponsiveLayout
 import com.t8rin.imagetoolbox.core.resources.icons.Routine
 import com.t8rin.imagetoolbox.core.resources.icons.Shadow
 import com.t8rin.imagetoolbox.core.resources.icons.SquareFoot
-import java.util.Locale
 
 sealed class SettingsGroup(
     val id: Int,
@@ -61,18 +57,6 @@ sealed class SettingsGroup(
     val settingsList: List<Setting>,
     val initialState: Boolean,
 ) {
-    data object ContactMe : SettingsGroup(
-        id = 0,
-        icon = Icons.Rounded.MobileCast,
-        titleId = R.string.studio_upstream_credits,
-        settingsList = listOf(
-            Setting.Author,
-            Setting.SendLogs,
-            Setting.Donate
-        ),
-        initialState = false
-    )
-
     data object PrimaryCustomization : SettingsGroup(
         id = 1,
         icon = Icons.Rounded.DesignServices,
@@ -95,7 +79,6 @@ sealed class SettingsGroup(
             Setting.ColorBlindScheme,
             Setting.AllowImageMonet,
             Setting.BorderThickness,
-            Setting.MainScreenTitle,
             Setting.AppBackground,
         ),
         initialState = false
@@ -228,8 +211,8 @@ sealed class SettingsGroup(
         settingsList = listOf(
             Setting.AlwaysClearExif,
             Setting.ExifWidgetInitialState,
-            Setting.KeepDateTime,
-            Setting.AddImageToolboxMetadata
+            Setting.KeepDateTime
+
         ),
         initialState = false
     )
@@ -334,14 +317,7 @@ sealed class SettingsGroup(
             Setting.AppUsageStatistics,
             Setting.AppLogs,
             Setting.OpenSourceLicenses,
-            Setting.HelpTranslate,
-            Setting.IssueTracker,
-            Setting.FreeSoftwarePartner.takeIf { !Flavor.isFoss() && Locale.getDefault().language == "ru" },
-            Setting.TelegramGroup,
-            Setting.TelegramChannel,
-            Setting.SourceCode,
-            Setting.HelpTips,
-            Setting.DebugMenu.takeIf { BuildConfig.DEBUG }
+            Setting.HelpTips
         ),
         initialState = true
     )
@@ -394,19 +370,6 @@ sealed class SettingsGroup(
         initialState = false
     )
 
-    data object Confetti : SettingsGroup(
-        id = 24,
-        icon = Icons.Rounded.Celebration,
-        titleId = R.string.confetti,
-        settingsList = listOf(
-            Setting.Confetti,
-            Setting.ConfettiHarmonizer,
-            Setting.ConfettiHarmonizationLevel,
-            Setting.ConfettiType
-        ),
-        initialState = false
-    )
-
     data object Behavior : SettingsGroup(
         id = 25,
         icon = Icons.Rounded.Psychology,
@@ -415,7 +378,6 @@ sealed class SettingsGroup(
             Setting.SkipFilePicking,
             Setting.ReturnToExternalAppAfterSave,
             Setting.AllowSkipIfLarger,
-            Setting.ShowLoadingGameButton,
             Setting.ToolsHiddenForShare,
             Setting.EnableToolExitConfirmation,
             Setting.EnableBackgroundColorForAlphaFormats,
@@ -425,7 +387,6 @@ sealed class SettingsGroup(
             Setting.FastSettingsSide,
             Setting.AiAssistant,
             Setting.OpenEditInsteadOfPreview,
-            Setting.SnowfallMode,
             Setting.EnableLinksPreview,
             Setting.GeneratePreviews,
             Setting.ImageSmoothing,
@@ -508,8 +469,7 @@ sealed class SettingsGroup(
                 29,
                 R.string.interface_elements,
                 Layout,
-                Emoji,
-                Confetti,
+
                 Shadows.takeIf { showShadows },
                 Haptics
             ),
@@ -559,8 +519,7 @@ sealed class SettingsGroup(
                 Firebase.takeIf { !Flavor.isFoss() },
                 Updates
             ),
-            AboutApp,
-            ContactMe
+            AboutApp
         )
 
         val entries: List<SettingsGroup> by lazy {
@@ -569,8 +528,7 @@ sealed class SettingsGroup(
                 SecondaryCustomization,
                 NightMode,
                 Layout,
-                Emoji,
-                Confetti,
+
                 Shadows,
                 Haptics,
                 Screen,
@@ -591,8 +549,7 @@ sealed class SettingsGroup(
                 BackupRestore,
                 Firebase.takeIf { !Flavor.isFoss() },
                 Updates,
-                AboutApp,
-                ContactMe
+                AboutApp
             )
         }
     }

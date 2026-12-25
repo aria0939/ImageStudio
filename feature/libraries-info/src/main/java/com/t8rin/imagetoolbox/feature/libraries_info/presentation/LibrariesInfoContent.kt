@@ -18,6 +18,16 @@
 package com.t8rin.imagetoolbox.feature.libraries_info.presentation
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.plus
 import androidx.compose.material3.Icon
@@ -59,6 +69,25 @@ fun LibrariesInfoContent(
     component: LibrariesInfoComponent
 ) {
     val context = LocalContext.current
+    var showApplicationLicense by rememberSaveable { mutableStateOf(false) }
+    if (showApplicationLicense) {
+        val licenseText = remember(context) {
+            context.assets.open("imagestudio-apache-2.0.txt").bufferedReader().use { it.readText() }
+        }
+        AlertDialog(
+            onDismissRequest = { showApplicationLicense = false },
+            title = { Text(stringResource(R.string.studio_application_license)) },
+            text = { Text(
+                text = "ImageStudio is a modified version of ImageToolbox.\nCopyright (c) 2026 T8RIN (Malik Mukhametzyanov) and contributors.\n\n" + licenseText,
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            ) },
+            confirmButton = {
+                TextButton(onClick = { showApplicationLicense = false }) {
+                    Text(stringResource(R.string.close))
+                }
+            }
+        )
+    }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -117,6 +146,14 @@ fun LibrariesInfoContent(
 
         LibrariesContainer(
             libraries = libraries,
+            header = {
+                item(key = "imagestudio-application-license") {
+                    TextButton(
+                        onClick = { showApplicationLicense = true },
+                        modifier = Modifier.fillMaxWidth().padding(8.dp)
+                    ) { Text(stringResource(R.string.studio_application_license)) }
+                }
+            },
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding + PaddingValues(12.dp),
             dimensions = LibraryDefaults.libraryDimensions(

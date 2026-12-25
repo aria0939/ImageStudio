@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_upstream_credits">Upstream open-source credits</string>
+    <string name="studio_application_license">Application license</string>
 </resources>

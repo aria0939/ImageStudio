@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.BottomAppBar
@@ -42,26 +41,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.t8rin.imagetoolbox.core.domain.APP_GITHUB_LINK
 import com.t8rin.imagetoolbox.core.resources.BuildConfig
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
 import com.t8rin.imagetoolbox.core.resources.icons.Close
-import com.t8rin.imagetoolbox.core.resources.icons.Github
-import com.t8rin.imagetoolbox.core.resources.icons.GooglePlay
 import com.t8rin.imagetoolbox.core.ui.theme.outlineVariant
 import com.t8rin.imagetoolbox.core.ui.theme.toAmoled
 import com.t8rin.imagetoolbox.core.ui.utils.helper.AppVersion
-import com.t8rin.imagetoolbox.core.ui.utils.helper.ContextUtils.isInstalledFromPlayStore
-import com.t8rin.imagetoolbox.core.ui.utils.helper.asUnsafe
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedButton
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedFloatingActionButton
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedIconButton
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.drawHorizontalStroke
@@ -170,40 +161,6 @@ internal fun SearchableBottomBar(
                         shape = ShapeDefaults.circle
                     )
                 }
-            }
-        },
-        floatingActionButton = {
-            val context = LocalContext.current
-            val linkHandler = LocalUriHandler.current.asUnsafe()
-            if (!searching) {
-                EnhancedFloatingActionButton(
-                    onClick = {
-                        if (context.isInstalledFromPlayStore()) {
-                            runCatching {
-                                linkHandler.openUri("market://details?id=${context.packageName}")
-                            }.onFailure {
-                                linkHandler.openUri("https://play.google.com/store/apps/details?id=${context.packageName}")
-                            }
-                        } else {
-                            linkHandler.openUri(APP_GITHUB_LINK)
-                        }
-                    },
-                    modifier = Modifier.requiredSize(size = 56.dp),
-                    content = {
-                        if (context.isInstalledFromPlayStore()) {
-                            Icon(
-                                imageVector = Icons.Rounded.GooglePlay,
-                                contentDescription = "Google Play",
-                                modifier = Modifier.offset(1.5.dp)
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.Github,
-                                contentDescription = stringResource(R.string.github)
-                            )
-                        }
-                    }
-                )
             }
         }
     )

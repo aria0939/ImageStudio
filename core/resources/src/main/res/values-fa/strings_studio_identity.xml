@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_upstream_credits">اعتبار پروژه متن‌باز اصلی</string>
+    <string name="studio_application_license">مجوز برنامه</string>
 </resources>

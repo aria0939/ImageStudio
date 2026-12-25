@@ -27,6 +27,11 @@ fun isNeedUpdate(
     updateName: String,
     allowBetas: Boolean
 ): Boolean {
+    // Signed ImageStudio test releases use monotonic 300 + B number.
+    Regex("glass-noir-test-b([0-9]+)", RegexOption.IGNORE_CASE)
+        .matchEntire(updateName)?.groupValues?.get(1)?.toIntOrNull()?.let { build ->
+            return allowBetas && build <= Int.MAX_VALUE - 300 && 300 + build > BuildConfig.VERSION_CODE
+        }
     val currentName = BuildConfig.VERSION_NAME
     val betaList = listOf(
         "alpha", "beta", "rc"
@@ -64,7 +69,13 @@ fun InputStream.parseChangelog(): Changelog {
             .getElementsByTagName("entry").item(0)
             .cast<Element>()
 
-        tag = line.getElementsByTagName("title").item(0).textContent
+        val links = line.getElementsByTagName("link")
+        tag = (0 until links.length).asSequence()
+            .mapNotNull { links.item(it) as? Element }
+            .map { it.getAttribute("href") }
+            .firstOrNull { "/releases/tag/" in it }
+            ?.substringAfterLast("/releases/tag/")
+            ?: line.getElementsByTagName("title").item(0).textContent
         changelog = line.getElementsByTagName("content").item(0).textContent
     }
 

@@ -101,6 +101,14 @@ def persian_rtl():
         raw = read_ui()
         for label in ("خانه", "ابزارها", "موارد دلخواه", "تنظیمات"):
             assert find(raw, label), f"Missing main tab in Persian Settings: {label}"
+        tap("اینجا جستجو کنید")
+        adb("shell","input","text","Games%swhile%swaiting")
+        capture("24-fa-settings-removed-games","با درخواست شما چیزی پیدا نشد")
+        tap("خروج")
+        tap("اینجا جستجو کنید")
+        adb("shell","input","text","Open%sSource%sLicenses")
+        capture("24-fa-settings-license-search","مجوزهای منبع باز")
+        tap("خروج")
         tap("خانه", bottom=True)
         capture("23-fa-settings-home", "با یک تصویر شروع کنید")
 
