@@ -84,6 +84,13 @@ def launch_home():
     adb("shell", "am", "force-stop", PKG)
     adb("shell", "am", "start", "-W", "-n", PKG + "/com.t8rin.imagetoolbox.app.presentation.AppActivity")
     raw=wait_for("Start with an image")
+    if find(raw,"Welcome to Image Studio") and find(raw,"Skip"):
+        tap("Skip")
+        for _ in range(10):
+            raw=read_ui()
+            if not find(raw,"Welcome to Image Studio"):break
+            time.sleep(1)
+        assert not find(raw,"Welcome to Image Studio"),"Onboarding did not dismiss"
     if find(raw,"Image Toolbox in Telegram 🎉"):
         adb("shell","input","keyevent","KEYCODE_BACK")
         time.sleep(1)
@@ -814,14 +821,23 @@ def batch_background():
             (OUT/("solid-"+n)).write_bytes(data)
     assert original==adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
     print("PASS: real background removal, centered uniform batch and unchanged originals",flush=True)
-    # A second real run tests transparent removal and per-image brush correction.
+
+
+def batch_transparent():
+    import zipfile
+    seed_product_photos()
+    adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
+    original=adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
+    # Real transparent removal and per-image brush correction.
     open_picker(2)
     if not find(read_ui(),"One workflow. Many images."):
         scroll_dialog_to("One workflow. Many images.")
     tap("One workflow. Many images.")
     scroll_dialog_to("Background");tap("Background")
     raw=wait_for("Enable background editing")
-    switch=next(n for n in ET.fromstring(raw).iter("node") if n.get("class")=="android.widget.Switch")
+    switches=[n for n in ET.fromstring(raw).iter("node") if n.get("class")=="android.widget.Switch" or n.get("checkable")=="true"]
+    assert switches,"background enable toggle not accessible"
+    switch=next((n for n in switches if n.get("class")=="android.widget.Switch"),switches[0])
     assert switch.get("checked")=="false"
     x,y=bounds(switch);adb("shell","input","tap",str(x),str(y))
     raw=wait_for("Remove")
@@ -898,7 +914,9 @@ def main():
     assert not failed, "Incomplete visual routes: "+", ".join(failed)
 
 if __name__ == "__main__":
-    if "--batch-background-only" in sys.argv[2:]:
+    if "--batch-transparent-only" in sys.argv[2:]:
+        batch_transparent()
+    elif "--batch-background-only" in sys.argv[2:]:
         batch_background()
     elif "--tools-only" in sys.argv[2:]:
         tools()
