@@ -906,15 +906,15 @@ def batch_transparent():
     with zipfile.ZipFile(f) as z:
         first_before=z.read("ImageStudio-001.png")
         second_before=z.read("ImageStudio-002.png")
+    tap("2 · Queue & results")
+    wait_for("2 of 2 images ready")
     scroll_dialog_to("Image 2")
     raw=read_ui()
     positions=find(raw,"Position")
     assert positions,"Position action missing"
     # First product is retained exactly; move the second product only.
-    if len(positions)<2:
-        adb("shell","input","swipe","350","1000","350","550","400")
-        raw=read_ui();positions=find(raw,"Position")
-    assert positions,"Second result is unreachable"
+    # The verified previous queue XML contains both Position action labels.
+    assert len(positions)>=2,"Second result is unreachable"
     x,y=bounds(positions[-1]);adb("shell","input","tap",str(x),str(y))
     wait_for("Subject position canvas",timeout=180)
     assert find(read_ui(),"Refine image 2"),"Position editor opened the wrong photo"
