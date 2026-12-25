@@ -287,7 +287,7 @@ internal fun CollageMakerPreview(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.SwapHoriz,
-                        contentDescription = "Swap"
+                        contentDescription = stringResource(R.string.studio_a11y_swap)
                     )
                 }
                 EnhancedIconButton(
@@ -298,7 +298,7 @@ internal fun CollageMakerPreview(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Add,
-                        contentDescription = "Add"
+                        contentDescription = stringResource(R.string.add)
                     )
                 }
                 EnhancedIconButton(
@@ -310,7 +310,7 @@ internal fun CollageMakerPreview(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Delete,
-                        contentDescription = "Delete"
+                        contentDescription = stringResource(R.string.delete)
                     )
                 }
             }

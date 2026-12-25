@@ -17,6 +17,10 @@
 
 package com.t8rin.imagetoolbox.feature.scan_qr_code.presentation.components
 
+import com.t8rin.imagetoolbox.core.resources.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -121,7 +125,7 @@ private fun QrInfoItem(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.OpenInNew,
-                            contentDescription = "open",
+                            contentDescription = stringResource(R.string.studio_a11y_open),
                             modifier = Modifier.size(20.dp)
                         )
                     }

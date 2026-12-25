@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.feature.single_edit.presentation
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -272,7 +274,7 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
                         }
                     }
                     StudioEditorPanel.Output -> {
-                        GlassProcessingSummary(sourceSize = rememberFileSize(component.uri), outputFormat = imageInfo.imageFormat.title)
+                        GlassProcessingSummary(sourceSize = rememberFileSize(component.uri), outputFormat = imageInfo.imageFormat.title.localizedFormatLabel())
                         GlassProcessingSection(title = stringResource(R.string.image_format)) {
                             QualitySelector(imageFormat = imageInfo.imageFormat, quality = imageInfo.quality,
                                 onQualityChange = component::setQuality)
@@ -326,7 +328,7 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
                 }
                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
                     Text(stringResource(R.string.studio_editor_title), fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
-                    if (hasImage) Text("${component.currentImageSize.width} × ${component.currentImageSize.height} px",
+                    if (hasImage) Text("${component.currentImageSize.width} × ${component.currentImageSize.height} ${"px".localizedFormatLabel()}",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
                 CompareButton(onClick = { showCompareSheet = true }, visible = canPreview && hasImage)

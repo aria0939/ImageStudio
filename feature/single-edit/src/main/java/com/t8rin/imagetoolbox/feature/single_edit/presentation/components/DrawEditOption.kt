@@ -225,7 +225,7 @@ fun DrawEditOption(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Undo,
-                            contentDescription = "Undo"
+                            contentDescription = stringResource(R.string.studio_a11y_undo)
                         )
                     }
                     EnhancedIconButton(
@@ -238,7 +238,7 @@ fun DrawEditOption(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Redo,
-                            contentDescription = "Redo"
+                            contentDescription = stringResource(R.string.studio_a11y_redo)
                         )
                     }
                 }

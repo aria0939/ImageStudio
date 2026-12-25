@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_a11y_undo">Undo</string>
+    <string name="studio_a11y_redo">Redo</string>
+    <string name="studio_a11y_done">Done</string>
+    <string name="studio_a11y_expand">Expand</string>
+    <string name="studio_a11y_rotate_left">Rotate Left</string>
+    <string name="studio_a11y_rotate_right">Rotate Right</string>
+    <string name="studio_a11y_flip">Flip</string>
+    <string name="studio_a11y_info">Info</string>
+    <string name="studio_a11y_swap">Swap</string>
+    <string name="studio_a11y_rotate">Rotate</string>
+    <string name="studio_a11y_label">Label</string>
+    <string name="studio_a11y_embedded_picker_button">Embedded Picker Button</string>
+    <string name="studio_a11y_rotate_90">Rotate 90</string>
+    <string name="studio_a11y_auto">auto</string>
+    <string name="studio_a11y_more">more</string>
+    <string name="studio_a11y_link">link</string>
+    <string name="studio_a11y_open">open</string>
+    <string name="studio_a11y_compare_thumb">compare thumb</string>
+</resources>

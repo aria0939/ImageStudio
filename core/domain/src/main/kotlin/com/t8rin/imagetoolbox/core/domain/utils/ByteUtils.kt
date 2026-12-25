@@ -27,17 +27,27 @@ fun humanFileSize(
 ): String {
     var tempBytes = bytes
     if (-1024 < tempBytes && tempBytes < 1024) {
-        return "$tempBytes B"
+        return if (Locale.getDefault().language == "fa") "$tempBytes بایت" else "$tempBytes B"
     }
     val ci: CharacterIterator = StringCharacterIterator("kMGTPE")
     while (tempBytes <= -999950 || tempBytes >= 999950) {
         tempBytes /= 1024
         ci.next()
     }
-    return java.lang.String.format(
+    val result = java.lang.String.format(
         Locale.getDefault(),
         "%.1f %cB",
         tempBytes / 1024.0,
         ci.current()
     ).replace(",0", "")
+    if (Locale.getDefault().language != "fa") return result
+    val unit = when (ci.current()) {
+        'k' -> "کیلوبایت"
+        'M' -> "مگابایت"
+        'G' -> "گیگابایت"
+        'T' -> "ترابایت"
+        'P' -> "پتابایت"
+        else -> "اگزابایت"
+    }
+    return result.substringBeforeLast(" ") + " " + unit
 }

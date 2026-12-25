@@ -1,5 +1,7 @@
 package com.t8rin.imagetoolbox.feature.weight_resize.presentation
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -149,7 +151,7 @@ internal fun ReadyToUploadContent(component: WeightResizeComponent) = GlassNoirT
                                 onClick = {
                                     format = choice
                                     component.invalidateReadyOutput()
-                                }, label = { Text(choice.label) })
+                                }, label = { Text(choice.label.localizedFormatLabel()) })
                         }
                     }
                     Text(stringResource(R.string.studio_ready_safe_note), color = MaterialTheme.colorScheme.onSurfaceVariant,

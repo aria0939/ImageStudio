@@ -129,7 +129,7 @@ internal fun CipherControls(component: CipherComponent) {
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Help,
-                    contentDescription = "Info"
+                    contentDescription = stringResource(R.string.studio_a11y_info)
                 )
             }
         }

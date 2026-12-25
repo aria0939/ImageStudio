@@ -17,6 +17,10 @@
 
 package com.t8rin.imagetoolbox.feature.draw.presentation.components.controls
 
+import com.t8rin.imagetoolbox.core.resources.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,7 +61,7 @@ internal fun DrawContentSecondaryControls(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Undo,
-                contentDescription = "Undo"
+                contentDescription = stringResource(R.string.studio_a11y_undo)
             )
         }
         EnhancedIconButton(
@@ -66,7 +70,7 @@ internal fun DrawContentSecondaryControls(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Redo,
-                contentDescription = "Redo"
+                contentDescription = stringResource(R.string.studio_a11y_redo)
             )
         }
     }

@@ -17,6 +17,10 @@
 
 package com.t8rin.imagetoolbox.core.ui.widget.other
 
+import com.t8rin.imagetoolbox.core.resources.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -133,7 +137,7 @@ fun ExpandableItem(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = "Expand",
+                        contentDescription = stringResource(R.string.studio_a11y_expand),
                         modifier = Modifier.rotate(rotation)
                     )
                 }

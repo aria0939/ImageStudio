@@ -19,6 +19,8 @@
 
 package com.t8rin.imagetoolbox.core.ui.widget.controls.selection
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -173,7 +175,7 @@ fun ImageFormatSelector(
 
                 if (studioCompact && enableItemsCardBackground && onAutoClick == null) {
                     StudioJellyGrid(
-                        labels = entries.map { it.title },
+                        labels = entries.map { it.title.localizedFormatLabel() },
                         selectedIndex = entries.indexOfFirst { value in it.formats },
                         columns = 4,
                         onSelect = { onValueChange(entries[it].formats.first()) }
@@ -227,7 +229,7 @@ fun ImageFormatSelector(
                                     },
                                     selected = value in it.formats,
                                     label = {
-                                        Text(text = it.title)
+                                        Text(text = it.title.localizedFormatLabel())
                                     },
                                     selectedColor = MaterialTheme.colorScheme.tertiary,
                                     contentPadding = PaddingValues(
@@ -244,7 +246,7 @@ fun ImageFormatSelector(
                                     },
                                     selected = value == it,
                                     label = {
-                                        Text(text = it.title)
+                                        Text(text = it.title.localizedFormatLabel())
                                     },
                                     selectedColor = MaterialTheme.colorScheme.tertiary,
                                     contentPadding = PaddingValues(
@@ -285,7 +287,7 @@ fun ImageFormatSelector(
                 Spacer(modifier = Modifier.height(if (studioCompact) 8.dp else 16.dp))
                 if (studioCompact) {
                     StudioJellyGrid(
-                        labels = filteredFormats.map { it.title },
+                        labels = filteredFormats.map { it.title.localizedFormatLabel() },
                         selectedIndex = filteredFormats.indexOf(value),
                         columns = 2,
                         onSelect = { onValueChange(filteredFormats[it]) }
@@ -312,7 +314,7 @@ fun ImageFormatSelector(
                                 },
                                 selected = value == it,
                                 label = {
-                                    Text(text = it.title)
+                                    Text(text = it.title.localizedFormatLabel())
                                 },
                                 selectedColor = MaterialTheme.colorScheme.tertiary,
                                 contentPadding = PaddingValues(

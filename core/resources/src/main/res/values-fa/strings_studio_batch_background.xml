@@ -18,10 +18,10 @@
     <string name="studio_batch_bg_gradient">گرادیانت</string>
     <string name="studio_batch_bg_image">عکس دلخواه</string>
     <string name="studio_batch_bg_transparent">پس‌زمینه شفاف</string>
-    <string name="studio_batch_bg_alpha_note">خروجی شفاف به PNG یا WEBP نیاز دارد.</string>
+    <string name="studio_batch_bg_alpha_note">خروجی شفاف به پی‌ان‌جی یا وب‌پی نیاز دارد.</string>
     <string name="studio_batch_bg_choose">انتخاب پس‌زمینه</string>
     <string name="studio_batch_bg_custom">رنگ دلخواه</string>
-    <string name="studio_batch_bg_hex">کد رنگ (RRGGBB)</string>
+    <string name="studio_batch_bg_hex">کد رنگ (قرمز، سبز، آبی)</string>
     <string name="studio_batch_bg_start_color">رنگ اول</string>
     <string name="studio_batch_bg_end_color">رنگ دوم</string>
     <string name="studio_batch_bg_choose_image">انتخاب تصویر پس‌زمینه</string>
@@ -34,7 +34,7 @@
     <string name="studio_batch_bg_margin">حاشیهٔ سوژه: %1$d٪</string>
     <string name="studio_batch_bg_quality">کیفیت حذف پس‌زمینه</string>
     <string name="studio_batch_bg_balanced">متعادل (آفلاین)</string>
-    <string name="studio_batch_bg_detail">دقیق (ISNet)</string>
+    <string name="studio_batch_bg_detail">دقیق (آی‌اِس‌نت)</string>
     <string name="studio_batch_bg_model_note">حالت دقیق از مدل محلی بزرگ‌تر استفاده می‌کند. یک بار دانلود و سپس آفلاین استفاده کنید.</string>
     <string name="studio_batch_bg_download">دانلود مدل دقیق</string>
     <string name="studio_batch_bg_model_error">دانلود مدل ناموفق بود. دوباره تلاش کنید یا حالت متعادل را انتخاب کنید.</string>

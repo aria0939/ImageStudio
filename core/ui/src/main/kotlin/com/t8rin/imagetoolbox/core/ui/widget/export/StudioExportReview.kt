@@ -1,5 +1,7 @@
 package com.t8rin.imagetoolbox.core.ui.widget.export
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -59,7 +61,7 @@ fun StudioExportReview(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (preview != null) preview()
                 ExportFactRow(stringResource(R.string.studio_export_output_size), humanFileSize(facts.bytes))
-                ExportFactRow(stringResource(R.string.image_format), facts.format)
+                ExportFactRow(stringResource(R.string.image_format), facts.format.localizedFormatLabel())
                 if (facts.width != null && facts.height != null)
                     ExportFactRow(stringResource(R.string.studio_export_dimensions), "${facts.width} × ${facts.height} px")
                 if (facts.originalBytes != null && facts.originalBytes > 0L) {

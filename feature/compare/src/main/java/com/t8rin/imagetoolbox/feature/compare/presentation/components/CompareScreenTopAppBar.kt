@@ -86,7 +86,7 @@ fun CompareScreenTopAppBar(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.SwapHoriz,
-                        contentDescription = "Swap"
+                        contentDescription = stringResource(R.string.studio_a11y_swap)
                     )
                 }
                 EnhancedIconButton(
@@ -96,7 +96,7 @@ fun CompareScreenTopAppBar(
                         Icon(
                             imageVector = if (rotated) Icons.Rounded.RotateLeft
                             else Icons.Rounded.RotateRight,
-                            contentDescription = "Rotate"
+                            contentDescription = stringResource(R.string.studio_a11y_rotate)
                         )
                     }
                 }
@@ -112,7 +112,7 @@ fun CompareScreenTopAppBar(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Label,
-                            contentDescription = "Label"
+                            contentDescription = stringResource(R.string.studio_a11y_label)
                         )
                     }
                 }

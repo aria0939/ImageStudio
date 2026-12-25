@@ -17,6 +17,10 @@
 
 package com.t8rin.imagetoolbox.feature.markup_layers.presentation.components
 
+import com.t8rin.imagetoolbox.core.resources.R
+
+import androidx.compose.ui.res.stringResource
+
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
@@ -263,7 +267,7 @@ internal fun MarkupLayersUndoRedo(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Undo,
-                contentDescription = "Undo"
+                contentDescription = stringResource(R.string.studio_a11y_undo)
             )
         }
         EnhancedIconButton(
@@ -272,7 +276,7 @@ internal fun MarkupLayersUndoRedo(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Redo,
-                contentDescription = "Redo"
+                contentDescription = stringResource(R.string.studio_a11y_redo)
             )
         }
     }

@@ -17,6 +17,10 @@
 
 package com.t8rin.imagetoolbox.feature.compare.presentation.components.beforeafter
 
+import com.t8rin.imagetoolbox.core.resources.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -151,7 +155,7 @@ internal fun DefaultOverlay(
 
             Icon(
                 imageVector = thumbResource,
-                contentDescription = "compare thumb",
+                contentDescription = stringResource(R.string.studio_a11y_compare_thumb),
                 tint = thumbTintColor,
                 modifier = Modifier
                     .graphicsLayer {

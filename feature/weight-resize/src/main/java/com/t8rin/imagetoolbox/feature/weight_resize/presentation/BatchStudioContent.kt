@@ -1,6 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 package com.t8rin.imagetoolbox.feature.weight_resize.presentation
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedPixelUnit
+
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -242,7 +246,7 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                                                     Icon(step.icon(),null,Modifier.size(20.dp),tint=MaterialTheme.colorScheme.primary)
                                                     Column(Modifier.weight(1f)) {
                                                         Text(stringResource(step.label()),fontWeight=FontWeight.Bold,fontSize=13.sp)
-                                                        if(step==BatchStep.Resize) Text("$width × $height px",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                                        if(step==BatchStep.Resize) Text("$width × $height px".localizedPixelUnit(),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
                                                     }
                                                     BatchOrderButton(Icons.Rounded.ArrowDropUp,R.string.studio_picker_move_up,!busy&&index>0) {
                                                         modifySteps(steps.toMutableList().apply{add(index-1,removeAt(index))})
@@ -291,7 +295,7 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                             1 -> GlassPanel(Modifier.fillMaxWidth(),radius=GlassNoir.CardRadius) {
                                 Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                                     Text(stringResource(R.string.studio_batch_output),fontSize=18.sp,fontWeight=FontWeight.Bold)
-                                    StudioJellyGrid(ReadyUploadFormat.entries.map{it.label},format.ordinal,3,onSelect={format=ReadyUploadFormat.entries[it];component.invalidate()},
+                                    StudioJellyGrid(ReadyUploadFormat.entries.map{it.label.localizedFormatLabel()},format.ordinal,3,onSelect={format=ReadyUploadFormat.entries[it];component.invalidate()},
                                         enabled={ !busy&&(bgMode!=BatchBackgroundMode.Transparent||it!=ReadyUploadFormat.JPG.ordinal) })
                                     GlassPanel(Modifier.fillMaxWidth(),radius=12.dp) {
                                         Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -328,7 +332,7 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                                             val stepLabels=steps.map{stringResource(it.label())}+if(background.enabled)listOf(stringResource(R.string.studio_batch_bg))else emptyList()
                                             SummaryRow(stringResource(R.string.studio_batch_steps),stepLabels.joinToString(" · ").ifEmpty{"—"})
                                             SummaryRow(stringResource(R.string.studio_batch_tab_output),
-                                                (if(background.enabled)"$width × $height · ${format.label}" else format.label) +
+                                                (if(background.enabled)"$width × $height · ${format.label.localizedFormatLabel()}" else format.label.localizedFormatLabel()) +
                                                     " · " + if(limitFileSize)"$kb KB" else stringResource(R.string.studio_batch_limit_off))
                                             HorizontalDivider()
                                             Text(stringResource(R.string.studio_batch_originals_safe),color=MaterialTheme.colorScheme.primary,fontSize=12.sp)

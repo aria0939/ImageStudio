@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_a11y_undo">واگرد</string>
+    <string name="studio_a11y_redo">انجام دوباره</string>
+    <string name="studio_a11y_done">انجام شد</string>
+    <string name="studio_a11y_expand">باز کردن</string>
+    <string name="studio_a11y_rotate_left">چرخش به چپ</string>
+    <string name="studio_a11y_rotate_right">چرخش به راست</string>
+    <string name="studio_a11y_flip">وارونه کردن</string>
+    <string name="studio_a11y_info">اطلاعات</string>
+    <string name="studio_a11y_swap">جابه‌جایی</string>
+    <string name="studio_a11y_rotate">چرخش</string>
+    <string name="studio_a11y_label">برچسب</string>
+    <string name="studio_a11y_embedded_picker_button">انتخابگر داخلی تصویر</string>
+    <string name="studio_a11y_rotate_90">چرخش ۹۰ درجه</string>
+    <string name="studio_a11y_auto">خودکار</string>
+    <string name="studio_a11y_more">بیشتر</string>
+    <string name="studio_a11y_link">پیوند</string>
+    <string name="studio_a11y_open">باز کردن</string>
+    <string name="studio_a11y_compare_thumb">دستهٔ مقایسه</string>
+</resources>

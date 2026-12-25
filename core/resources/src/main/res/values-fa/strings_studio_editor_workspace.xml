@@ -12,4 +12,7 @@
     <string name="studio_editor_save_options">تنظیمات ذخیره</string>
     <string name="studio_editor_native_save_notice">فرمت و کیفیت تصویر برای خروجی بعدی اعمال می‌شود. حجم نهایی فایل توسط موتور اصلی تعیین می‌شود.</string>
     <string name="studio_editor_creative_tab">خلاقیت</string>
+    <string name="studio_processing_adjust">تنظیم و خروجی گرفتن</string>
+    <string name="studio_processing_canvas">پیش‌نمایش متمرکز</string>
+    <string name="studio_processing_options">گزینه‌ها</string>
 </resources>

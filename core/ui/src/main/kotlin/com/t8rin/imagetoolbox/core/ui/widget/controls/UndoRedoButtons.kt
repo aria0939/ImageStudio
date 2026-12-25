@@ -17,6 +17,10 @@
 
 package com.t8rin.imagetoolbox.core.ui.widget.controls
 
+import com.t8rin.imagetoolbox.core.resources.R
+
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +59,7 @@ fun UndoRedoButtons(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Undo,
-                contentDescription = "Undo"
+                contentDescription = stringResource(R.string.studio_a11y_undo)
             )
         }
         EnhancedIconButton(
@@ -64,7 +68,7 @@ fun UndoRedoButtons(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Redo,
-                contentDescription = "Redo"
+                contentDescription = stringResource(R.string.studio_a11y_redo)
             )
         }
     }

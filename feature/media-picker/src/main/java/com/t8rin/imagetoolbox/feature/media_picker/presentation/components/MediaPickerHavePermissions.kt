@@ -294,7 +294,7 @@ internal fun MediaPickerHavePermissions(
                             val rotation by animateFloatAsState(if (showAlbumThumbnail) 180f else 0f)
                             Icon(
                                 imageVector = Icons.Rounded.KeyboardArrowDown,
-                                contentDescription = "Expand",
+                                contentDescription = stringResource(R.string.studio_a11y_expand),
                                 modifier = Modifier.rotate(rotation)
                             )
                         }

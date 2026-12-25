@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.feature.format_conversion.presentation
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import android.net.Uri
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -248,7 +250,7 @@ private fun FormatConversionContentBody(
             Spacer(Modifier.height(8.dp))
             GlassProcessingSummary(
                 sourceSize = rememberFileSize(component.selectedUri),
-                outputFormat = component.imageInfo.imageFormat.title
+                outputFormat = component.imageInfo.imageFormat.title.localizedFormatLabel()
             )
             Spacer(Modifier.height(12.dp))
             GlassProcessingAdvancedSection(title = stringResource(R.string.metadata)) {

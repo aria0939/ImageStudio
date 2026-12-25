@@ -378,7 +378,7 @@ internal fun NeuralModelsColumn(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Link,
-                            contentDescription = "link",
+                            contentDescription = stringResource(R.string.studio_a11y_link),
                             modifier = Modifier
                                 .padding(16.dp)
                                 .padding(start = 8.dp)
@@ -484,7 +484,7 @@ internal fun NeuralModelsColumn(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Link,
-                            contentDescription = "link",
+                            contentDescription = stringResource(R.string.studio_a11y_link),
                             modifier = Modifier
                                 .padding(16.dp)
                                 .padding(start = 8.dp)

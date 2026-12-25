@@ -143,7 +143,7 @@ internal fun PdfPagesRotationGrid(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AutoMode,
-                        contentDescription = "auto",
+                        contentDescription = stringResource(R.string.studio_a11y_auto),
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(4.dp))
@@ -170,7 +170,7 @@ internal fun PdfPagesRotationGrid(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.RotateRight,
-                        contentDescription = "Rotate 90",
+                        contentDescription = stringResource(R.string.studio_a11y_rotate_90),
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.width(4.dp))
@@ -195,7 +195,7 @@ internal fun PdfPagesRotationGrid(
                 Row {
                     Icon(
                         imageVector = Icons.Rounded.Restore,
-                        contentDescription = "Restore",
+                        contentDescription = stringResource(R.string.restore),
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.width(4.dp))

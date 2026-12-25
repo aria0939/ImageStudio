@@ -127,7 +127,7 @@ fun ImageTransformBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.RotateLeft,
-                    contentDescription = "Rotate Left"
+                    contentDescription = stringResource(R.string.studio_a11y_rotate_left)
                 )
             }
 
@@ -137,7 +137,7 @@ fun ImageTransformBar(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Flip,
-                    contentDescription = "Flip"
+                    contentDescription = stringResource(R.string.studio_a11y_flip)
                 )
             }
 
@@ -148,7 +148,7 @@ fun ImageTransformBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.RotateRight,
-                    contentDescription = "Rotate Right"
+                    contentDescription = stringResource(R.string.studio_a11y_rotate_right)
                 )
             }
         }

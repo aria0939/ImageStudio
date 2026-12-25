@@ -155,7 +155,7 @@ internal fun PdfPagesRearrangeGrid(
                 Row {
                     Icon(
                         imageVector = Icons.Rounded.Restore,
-                        contentDescription = "Restore",
+                        contentDescription = stringResource(R.string.restore),
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.width(4.dp))

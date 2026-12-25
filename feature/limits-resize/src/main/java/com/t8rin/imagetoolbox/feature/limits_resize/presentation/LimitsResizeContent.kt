@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.feature.limits_resize.presentation
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import android.net.Uri
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -237,7 +239,7 @@ private fun LimitsResizeContentBody(
             Spacer(Modifier.height(8.dp))
             GlassProcessingSummary(
                 sourceSize = rememberFileSize(component.selectedUri),
-                outputFormat = component.imageInfo.imageFormat.title
+                outputFormat = component.imageInfo.imageFormat.title.localizedFormatLabel()
             )
             Spacer(Modifier.height(12.dp))
             GlassProcessingSection(title = stringResource(R.string.resize)) {

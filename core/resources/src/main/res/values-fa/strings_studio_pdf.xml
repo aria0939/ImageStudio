@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="studio_pdf_title">استودیو PDF</string>
+    <string name="studio_pdf_title">استودیو پی‌دی‌اف</string>
     <string name="studio_pdf_subtitle">محیط کار اسناد شما</string>
     <string name="studio_pdf_hero">اسناد را ساده‌تر مدیریت کنید.</string>
     <string name="studio_pdf_hero_sub">ساخت، سازمان‌دهی و اشتراک‌گذاری اسناد در یک مکان.</string>
-    <string name="studio_pdf_create">ساخت PDF</string>
-    <string name="studio_pdf_open">باز کردن PDF</string>
-    <string name="studio_pdf_search">جستجوی ابزارهای PDF</string>
+    <string name="studio_pdf_create">ساخت پی‌دی‌اف</string>
+    <string name="studio_pdf_open">باز کردن پی‌دی‌اف</string>
+    <string name="studio_pdf_search">جستجوی ابزارهای پی‌دی‌اف</string>
     <string name="studio_pdf_count">%1$d ابزار موجود</string>
     <string name="studio_pdf_create_group">ساخت</string>
     <string name="studio_pdf_organize_group">سازمان‌دهی</string>
@@ -17,4 +17,15 @@
     <string name="studio_pdf_no_results">ابزاری با این نام پیدا نشد</string>
     <string name="studio_pdf_pages">صفحات</string>
     <string name="studio_pdf_layout">چیدمان سند</string>
+    <string name="studio_pdf_workspace">فضای کار</string>
+    <string name="studio_pdf_catalog">ابزارهای پی‌دی‌اف</string>
+    <string name="studio_pdf_choose_task">چه کاری می‌خواهید انجام دهید؟</string>
+    <string name="studio_pdf_remove_title">انتخاب صفحات برای حذف</string>
+    <string name="studio_pdf_remove_instruction">برای علامت‌گذاری صفحه جهت حذف، روی آن بزنید. صفحات بدون علامت در سند خروجی باقی می‌مانند.</string>
+    <string name="studio_pdf_keep_pages">صفحات باقی‌مانده</string>
+    <string name="studio_pdf_removed_pages">صفحات برای حذف</string>
+    <string name="studio_pdf_keep_one">برای خروجی گرفتن دست‌کم یک صفحه را نگه دارید.</string>
+    <string name="studio_pdf_page_number">صفحه %1$d</string>
+    <string name="studio_pdf_page_remove">حذف</string>
+    <string name="studio_pdf_page_keep">نگه داشتن</string>
 </resources>

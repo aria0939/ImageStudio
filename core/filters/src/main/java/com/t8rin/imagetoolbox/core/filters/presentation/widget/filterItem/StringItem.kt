@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.core.filters.presentation.widget.filterItem
 
+import com.t8rin.imagetoolbox.core.resources.R
+
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -64,7 +66,7 @@ fun StringItem(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Done,
-                    contentDescription = "Done"
+                    contentDescription = stringResource(R.string.studio_a11y_done)
                 )
             }
         },

@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.feature.compression_lab.presentation.components
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,7 +75,7 @@ internal fun CompressionLabControls(
             entries = formatOptions,
             title = stringResource(R.string.compression_lab_formats),
             titleIcon = Icons.Outlined.Png,
-            itemContentText = { it.format.title },
+            itemContentText = { it.format.title.localizedFormatLabel() },
             itemEqualityDelegate = { _, item -> item.selected },
             shape = ShapeDefaults.large,
             modifier = Modifier.fillMaxWidth()
@@ -205,7 +207,7 @@ private fun ResultCard(
     }
 
     PreferenceItem(
-        title = "${result.format.title} · ${humanFileSize(result.sizeBytes)}",
+        title = "${result.format.title.localizedFormatLabel()} · ${humanFileSize(result.sizeBytes)}",
         subtitle = listOfNotNull(
             details,
             result.lpips?.let { "LPIPS ${String.format(locale, "%.4f", it)}" },

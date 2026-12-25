@@ -175,7 +175,7 @@ fun EraseBackgroundEditOption(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Undo,
-                            contentDescription = "Undo"
+                            contentDescription = stringResource(R.string.studio_a11y_undo)
                         )
                     }
                     EnhancedIconButton(
@@ -188,7 +188,7 @@ fun EraseBackgroundEditOption(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Redo,
-                            contentDescription = "Redo"
+                            contentDescription = stringResource(R.string.studio_a11y_redo)
                         )
                     }
                 }
@@ -363,7 +363,7 @@ fun EraseBackgroundEditOption(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Done,
-                                    contentDescription = "Done"
+                                    contentDescription = stringResource(R.string.studio_a11y_done)
                                 )
                             }
                         }

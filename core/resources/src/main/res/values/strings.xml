@@ -15,8 +15,8 @@
   ~ along with this program.  If not, see <http://www.apache.org/licenses/LICENSE-2.0>.
   -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name" translatable="false">Image Studio</string>
-    <string name="app_launcher_name" translatable="false">Image Toolbox</string>
+    <string name="app_name">Image Studio</string>
+    <string name="app_launcher_name">Image Toolbox</string>
     <string name="file_provider" translatable="false">com.t8rin.imagetoolbox.fileprovider</string>
     <string name="smth_went_wrong">Something went wrong: %1$s</string>
     <string name="size">Size %1$s</string>
@@ -1079,9 +1079,9 @@
     <string name="dynamic_colors_sub">If enabled, then app colors will be adopted to wallpaper colors</string>
     <string name="failed_to_save">Failed to save %d image(s)</string>
     <string name="failed_to_save_files">Failed to save %d file(s)</string>
-    <string name="telegram" translatable="false">Telegram</string>
+    <string name="telegram">Telegram</string>
     <string name="email">Email</string>
-    <string name="github" translatable="false">GitHub</string>
+    <string name="github">GitHub</string>
     <string name="primary">Primary</string>
     <string name="tertiary">Tertiary</string>
     <string name="secondary">Secondary</string>
@@ -1352,8 +1352,8 @@
     <string name="resize_and_convert">Resize and Convert</string>
     <string name="resize_and_convert_sub">Change size of given images or convert them to other formats. EXIF metadata can also be edited here if picking a single image.</string>
     <string name="max_colors_count">Max color count</string>
-    <string name="firebase" translatable="false">Firebase</string>
-    <string name="crashlytics" translatable="false">Crashlytics</string>
+    <string name="firebase">Firebase</string>
+    <string name="crashlytics">Crashlytics</string>
     <string name="crashlytics_sub">This allows the app to collect crash reports automatically</string>
     <string name="analytics">Analytics</string>
     <string name="analytics_sub">Allow collecting anonymous app usage statistics</string>
@@ -1370,8 +1370,8 @@
     <string name="brush_softness">Brush softness</string>
     <string name="crop_description">Pictures will be center cropped to entered size. Canvas will be expanded with given background color if image is smaller than entered dimensions.</string>
     <string name="donation">Donation</string>
-    <string name="bitcoin" translatable="false">Bitcoin</string>
-    <string name="usdt" translatable="false">USDT</string>
+    <string name="bitcoin">Bitcoin</string>
+    <string name="usdt">USDT</string>
     <string name="image_stitching">Image Stitching</string>
     <string name="image_stitching_sub">Combine the given images to get one big one</string>
     <string name="pick_at_least_two_images">Pick at least 2 images</string>
@@ -1489,9 +1489,9 @@
     <string name="add_mask">Add Mask</string>
     <string name="mask_indexed">Mask %d</string>
     <string name="mask_color">Mask Color</string>
-    <string name="ton_space" translatable="false">TON DeFI (GRAM)</string>
-    <string name="ton" translatable="false">TON</string>
-    <string name="boosty" translatable="false">Boosty</string>
+    <string name="ton_space">TON DeFI (GRAM)</string>
+    <string name="ton">TON</string>
+    <string name="boosty">Boosty</string>
     <string name="mask_preview">Mask preview</string>
     <string name="mask_preview_sub">Drawn filter mask will be rendered to show you the approximate result</string>
     <string name="inverse_fill_type">Inverse Fill Type</string>
@@ -1629,7 +1629,7 @@
     <string name="draw_bitmap_border_sub">Show a thin border around the drawing and erasing canvas</string>
     <string name="force_exif_widget_initial_value">Force initial value</string>
     <string name="force_exif_widget_initial_value_sub">Forces exif widget to be checked initially</string>
-    <string name="exif" translatable="false">EXIF</string>
+    <string name="exif">EXIF</string>
     <string name="allow_multiple_languages">Allow Multiple Languages</string>
     <string name="slide">Slide</string>
     <string name="side_by_side">Side By Side</string>
@@ -1884,7 +1884,7 @@
     <string name="cannot_change_image_format">Cannot change image format while overwrite files option enabled</string>
     <string name="emoji_as_color_scheme">Emoji as Color Scheme</string>
     <string name="emoji_as_color_scheme_sub">Uses emoji primary color as app color scheme instead of manually defined one</string>
-    <string name="material_you" translatable="false">Material You</string>
+    <string name="material_you">Material You</string>
     <string name="material_you_sub">Creates Material You palette from image</string>
     <string name="dark_colors">Dark Colors</string>
     <string name="dark_colors_sub">Uses night mode color scheme instead of light variant</string>
@@ -2254,10 +2254,10 @@
     <string name="default_line_width">Default Line Width</string>
     <string name="engine_mode">Engine Mode</string>
     <string name="provider">Provider</string>
-    <string name="tesseract" translatable="false">Tesseract</string>
-    <string name="paddle_ocr" translatable="false">PaddleOCR</string>
-    <string name="paddle_ocr_v5" translatable="false">PaddleOCRv5</string>
-    <string name="paddle_ocr_v6" translatable="false">PaddleOCRv6</string>
+    <string name="tesseract">Tesseract</string>
+    <string name="paddle_ocr">PaddleOCR</string>
+    <string name="paddle_ocr_v5">PaddleOCRv5</string>
+    <string name="paddle_ocr_v6">PaddleOCRv6</string>
     <string name="download_paddle_ocr_description">PaddleOCR requires additional ONNX models on your device. Do you want to download %1$s data?</string>
     <string name="paddle_ocr_model_universal">Universal</string>
     <string name="paddle_ocr_model_korean">Korean</string>
@@ -3859,7 +3859,7 @@
     <string name="bloom">Bloom</string>
     <string name="soft_knee">Soft Knee</string>
     <string name="model_realesr_animevideo_v3x4">Optimized for anime and cartoons. Fast upscaling with improved natural colors and fewer artifacts</string>
-    <string name="one_ui" translatable="false">One UI</string>
+    <string name="one_ui">One UI</string>
     <string name="one_ui_sub">Samsung One UI 7 like style</string>
     <string name="calculate_hint">Enter basic math symbols here to calculate the desired value (e.g. (5+5)*10)</string>
     <string name="math_expression">Math expression</string>
@@ -4921,7 +4921,7 @@
     <string name="raw_color_space_pro_photo_rgb">ProPhoto RGB</string>
     <string name="raw_demosaic_linear">Linear</string>
     <string name="command">Command</string>
-    <string name="gmic_filter" translatable="false">GMIC</string>
+    <string name="gmic_filter">GMIC</string>
     <string name="gmic_filter_alpha_sharpen">Alpha Sharpen</string>
     <string name="gmic_filter_analog_damage">Analog Damage</string>
     <string name="gmic_filter_blurred_frame">Blurred Frame</string>
@@ -5948,9 +5948,9 @@
     <string name="fractal_palette_xf_royal">Royal</string>
     <string name="fractal_palette_xf_topo">Topo</string>
     <string name="fractal_palette_xf_volcano">Volcano</string>
-    <string name="fractal_palette_rgb" translatable="false">RGB</string>
-    <string name="fractal_palette_ryb" translatable="false">RYB</string>
-    <string name="fractal_palette_cmyk" translatable="false">CMYK</string>
+    <string name="fractal_palette_rgb">RGB</string>
+    <string name="fractal_palette_ryb">RYB</string>
+    <string name="fractal_palette_cmyk">CMYK</string>
     <string name="fractal_palette_hsv_wheel">HSV Wheel</string>
     <string name="fractal_palette_red_channel">Red Channel</string>
     <string name="fractal_palette_green_channel">Green Channel</string>
@@ -6720,7 +6720,7 @@
     <string name="assistant_cancelled">Cancelled</string>
     <string name="assistant_send">Send</string>
     <string name="assistant_model_unavailable">Model unavailable on this device</string>
-    <string name="assistant_model_ram" translatable="false">RAM %1$d GB</string>
+    <string name="assistant_model_ram">RAM %1$d GB</string>
     <string name="assistant_model_low_ram">Low RAM. The app may crash with this model.</string>
     <string name="model_ram_title">Recommended RAM</string>
     <string name="model_ram_recommended">The app may crash because your device has less than the recommended %1$d GB of RAM.</string>
@@ -9020,21 +9020,21 @@
     <string name="demosaicing">Demosaicing</string>
     <string name="edge_aware">Edge-aware</string>
     <string name="mask_source">Mask source</string>
-    <string name="blend_multiply" translatable="false">Multiply</string>
-    <string name="blend_color_burn" translatable="false">Color Burn</string>
-    <string name="blend_soft_light" translatable="false">Soft Light</string>
-    <string name="blend_hsl_color" translatable="false">HSL Color</string>
-    <string name="blend_hsl_hue" translatable="false">HSL Hue</string>
-    <string name="color_space_lalphabeta" translatable="false">Lαβ</string>
-    <string name="color_space_lab" translatable="false">LAB</string>
-    <string name="color_space_oklab" translatable="false">OKLAB</string>
-    <string name="color_space_luv" translatable="false">LUV</string>
-    <string name="transfer_srgb" translatable="false">sRGB</string>
-    <string name="transfer_rec709" translatable="false">Rec.709</string>
-    <string name="transfer_gamma_2_2" translatable="false">Gamma 2.2</string>
-    <string name="transfer_gamma_2_8" translatable="false">Gamma 2.8</string>
-    <string name="opencv" translatable="false">OpenCV</string>
-    <string name="lama" translatable="false">LaMa</string>
+    <string name="blend_multiply">Multiply</string>
+    <string name="blend_color_burn">Color Burn</string>
+    <string name="blend_soft_light">Soft Light</string>
+    <string name="blend_hsl_color">HSL Color</string>
+    <string name="blend_hsl_hue">HSL Hue</string>
+    <string name="color_space_lalphabeta">Lαβ</string>
+    <string name="color_space_lab">LAB</string>
+    <string name="color_space_oklab">OKLAB</string>
+    <string name="color_space_luv">LUV</string>
+    <string name="transfer_srgb">sRGB</string>
+    <string name="transfer_rec709">Rec.709</string>
+    <string name="transfer_gamma_2_2">Gamma 2.2</string>
+    <string name="transfer_gamma_2_8">Gamma 2.8</string>
+    <string name="opencv">OpenCV</string>
+    <string name="lama">LaMa</string>
     <string name="height_ambient_occlusion">Height Ambient Occlusion</string>
     <string name="filter_help_height_ambient_occlusion">Treat luminance as a height field and darken recesses according to their visible horizon.</string>
     <string name="relief_depth">Relief depth</string>

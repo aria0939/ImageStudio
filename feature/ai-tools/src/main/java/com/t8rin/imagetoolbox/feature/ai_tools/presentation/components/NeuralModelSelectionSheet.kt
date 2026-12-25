@@ -101,7 +101,7 @@ internal fun NeuralModelSelectionSheet(
                         Box {
                             Icon(
                                 imageVector = Icons.Rounded.FilterAlt,
-                                contentDescription = "more"
+                                contentDescription = stringResource(R.string.studio_a11y_more)
                             )
 
                             BoxAnimatedVisibility(

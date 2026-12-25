@@ -2,4 +2,5 @@
 <resources>
     <string name="studio_upstream_credits">اعتبار پروژه متن‌باز اصلی</string>
     <string name="studio_application_license">مجوز برنامه</string>
+    <string name="studio_license_intro">ایمیج استودیو نسخهٔ تغییریافتهٔ ایمیج تولباکس است.\nحق نشر © ۲۰۲۶ متعلق به تی‌اِیت‌رین (مالک موخامت‌زیانوف) و مشارکت‌کنندگان است. متن اصلی مجوز و نام صاحبان حقوق در ادامه حفظ شده است.</string>
 </resources>

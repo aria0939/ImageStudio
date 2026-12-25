@@ -14,9 +14,9 @@
     <string name="studio_compress">فشرده‌سازی</string>
     <string name="studio_resize">تغییر اندازه</string>
     <string name="studio_convert">تبدیل فرمت</string>
-    <string name="studio_create_pdf">ساخت PDF</string>
+    <string name="studio_create_pdf">ساخت پی‌دی‌اف</string>
     <string name="studio_remove_bg">حذف پس‌زمینه</string>
-    <string name="studio_pdf_studio">استودیو PDF</string>
+    <string name="studio_pdf_studio">استودیو پی‌دی‌اف</string>
     <string name="studio_grid">شبکه‌ای</string>
     <string name="studio_list">فهرست</string>
     <string name="studio_clear">پاک کردن</string>
@@ -39,4 +39,6 @@
     <string name="studio_settings_tab_help_step_1">تنظیمات را از نوار پایین یا نوار ناوبری در صفحه عریض انتخاب کنید.</string>
     <string name="studio_settings_tab_help_step_2">یک دسته را باز کنید یا از دکمه جستجو استفاده کنید. دکمه بازگشت شما را به دسته‌ها برمی‌گرداند و نوار اصلی باقی می‌ماند.</string>
     <string name="studio_settings_tab_help_step_3">تنظیمات سریع در ابزارهای ویرایش مستقل است. فقط اگر از این میانبر استفاده می‌کنید، محل آن را انتخاب کنید.</string>
+    <string name="studio_brand">ایمیج استودیو</string>
+    <string name="studio_pdf">پی‌دی‌اف</string>
 </resources>

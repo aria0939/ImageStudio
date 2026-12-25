@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.feature.weight_resize.presentation
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -577,7 +579,7 @@ private fun CompressMiniSummary(component: WeightResizeComponent, bitmap: Bitmap
                 else EnhancedLoadingIndicator(modifier = Modifier.size(32.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.studio_compress_format_summary, component.imageFormat.title),
+                Text(stringResource(R.string.studio_compress_format_summary, component.imageFormat.title.localizedFormatLabel()),
                     fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 Text(compressSubtitle(component), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 val target = when {
@@ -609,7 +611,7 @@ private fun CompressTargetCanvas(component: WeightResizeComponent, bitmap: Bitma
                 modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
                     .clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
                     .padding(horizontal = 10.dp, vertical = 6.dp))
-            Text(stringResource(R.string.studio_compress_format_summary, component.imageFormat.title),
+            Text(stringResource(R.string.studio_compress_format_summary, component.imageFormat.title.localizedFormatLabel()),
                 fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
                     .clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
@@ -877,7 +879,7 @@ private fun OutputStats(component: WeightResizeComponent) {
     } else {
         stringResource(R.string.studio_compress_unavailable)
     }
-    val originalDetail = stringResource(R.string.studio_compress_current_format, component.imageFormat.title)
+    val originalDetail = stringResource(R.string.studio_compress_current_format, component.imageFormat.title.localizedFormatLabel())
     val targetUnset = if (component.handMode) component.maxBytes <= 0L else component.presetSelected <= 0
     val outputValue = when {
         component.handMode && component.maxBytes > 0L -> humanFileSize(component.maxBytes)
@@ -1013,7 +1015,7 @@ private fun OutputSettings(component: WeightResizeComponent, section: CompressSe
                             .minus(ImageFormatGroup.Png)
                             .plus(
                                 ImageFormatGroup.Custom(
-                                    title = ImageFormat.Png.Lossless.title,
+                                    title = ImageFormat.Png.Lossless.title.localizedFormatLabel(),
                                     formats = listOf(
                                         ImageFormat.Png.Lossless
                                     )

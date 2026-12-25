@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.core.ui.widget.controls.selection
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -347,7 +349,7 @@ private fun ImageInfo.imageFormatLabel(): String {
     val quality = quality.qualityLabel(
         showQuality = imageFormat.canChangeCompressionValue
     )
-    return listOfNotNull(imageFormat.title, quality).joinToString(" ")
+    return listOfNotNull(imageFormat.title.localizedFormatLabel(), quality).joinToString(" ")
 }
 
 private fun Quality.qualityLabel(showQuality: Boolean): String? {

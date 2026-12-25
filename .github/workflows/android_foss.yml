@@ -57,10 +57,13 @@ jobs:
             sudo apt-get install -y 7zip
           fi
 
+      - name: Validate Persian resources
+        run: python3 scripts/qa/persian_resource_audit.py
+
       - name: Build FOSS debug APKs
         run: |
           bash ./gradlew :app:assembleFossDebug :feature:weight-resize:testFossDebugUnitTest :feature:crop:testFossDebugUnitTest --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
-          bash ./gradlew :core:ui:testFossDebugUnitTest --tests "*StudioExportReviewTest" --no-daemon --build-cache --max-workers=3
+          bash ./gradlew :core:ui:testFossDebugUnitTest --tests "*StudioExportReviewTest" --tests "*PersianDisplayTest" --no-daemon --build-cache --max-workers=3
           bash ./gradlew :core:data:testFossDebugUnitTest --tests "*VerifiedReadbackTest" --no-daemon --build-cache --max-workers=3
           bash ./gradlew :feature:settings:testFossDebugUnitTest --tests "*ScreenOrderTest" --no-daemon --build-cache --max-workers=3
           bash ./gradlew :feature:resize-convert:testFossDebugUnitTest --tests "*ResizeStudioGeometryTest" --no-daemon --build-cache --max-workers=3

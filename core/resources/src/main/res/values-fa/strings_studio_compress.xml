@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_compress_title">فشرده‌سازی تصویر</string>
+    <plurals name="studio_compress_selected">
+        <item quantity="one">%d تصویر</item>
+        <item quantity="other">%d تصویر</item>
+    </plurals>
+    <string name="studio_compress_subtitle">%1$s · پردازش محلی</string>
+    <string name="studio_compress_local_only">پردازش محلی</string>
+    <string name="studio_compress_original_size">حجم اصلی</string>
+    <string name="studio_compress_actual_output">خروجی واقعی</string>
+    <string name="studio_compress_calculating">در حال محاسبه…</string>
+    <string name="studio_compress_set_target">تعیین حجم هدف</string>
+    <string name="studio_compress_unavailable">در دسترس نیست</string>
+    <string name="studio_compress_smaller">%1$d%% کوچک‌تر</string>
+    <string name="studio_compress_px_format">%1$d × %2$d · %3$s</string>
+    <string name="studio_compress_px">%1$d × %2$d پیکسل</string>
+    <string name="studio_compress_dimensions_unknown">ابعاد در دسترس نیست</string>
+    <string name="studio_compress_preview_unavailable">پیش‌نمایش در دسترس نیست</string>
+    <string name="studio_compress_output_settings">تنظیمات خروجی</string>
+    <string name="studio_compress_target_bytes">حجم فایل</string>
+    <string name="studio_compress_target_percent">درصد</string>
+    <string name="studio_compress_output_tab">خروجی</string>
+    <string name="studio_compress_preview_original">پیش‌نمایش تصویر اصلی</string>
+    <string name="studio_compress_preview_output">پیش‌نمایش تصویر خروجی</string>
+    <string name="studio_compress_save_output">ذخیره خروجی</string>
+    <string name="studio_compress_change_images">تغییر تصاویر</string>
+    <string name="studio_compress_pick_images">انتخاب تصاویر</string>
+    <string name="studio_compress_save_folder">ذخیره در پوشه دلخواه</string>
+    <string name="studio_compress_pick_multiple">انتخاب چند تصویر</string>
+    <string name="studio_compress_kb_note">حجم هدف بر حسب کیلوبایت (۱ کیلوبایت = ۱۰۲۴ بایت).</string>
+    <string name="studio_compress_no_output">خروجی با این حجم هدف امکان‌پذیر نیست</string>
+    <string name="studio_compress_thumbnail">انتخاب تصویر %1$d از %2$d</string>
+    <string name="studio_compress_note">حجم نهایی هنگام پردازش مشخص می‌شود. فراداده ممکن است بر حجم فایل ذخیره‌شده اثر بگذارد. جی‌پگ شفافیت را با رنگ پس‌زمینه جایگزین می‌کند.</string>
+    <string name="studio_compress_before_target">حجم تخمینی پیش از اعمال هدف</string>
+    <string name="studio_compress_current_format">حجم در قالب %1$s</string>
+    <string name="studio_compress_requested_target">حجم هدف درخواستی</string>
+    <string name="studio_compress_percent_value">%1$d%%</string>
+    <string name="studio_compress_target_not_result">حجم هدف است، نه حجم واقعی ذخیره‌شده</string>
+    <string name="studio_compress_show_advanced">نمایش تنظیمات پیشرفته</string>
+    <string name="studio_compress_hide_advanced">پنهان کردن تنظیمات پیشرفته</string>
+    <string name="studio_compress_section_preview">پیش‌نمایش</string>
+    <string name="studio_compress_section_target">هدف</string>
+    <string name="studio_compress_section_format">قالب</string>
+    <string name="studio_compress_section_options">گزینه‌ها</string>
+    <string name="studio_compress_empty_title">فایل‌های کوچک‌تر، خاطرات ماندگار</string>
+    <string name="studio_compress_empty_body">تصاویر خود را انتخاب کنید، حجم هدف را تعیین کنید و بدون تغییر فایل‌های اصلی خروجی بگیرید.</string>
+    <string name="studio_compress_empty_step_1">یک یا چند تصویر انتخاب کنید</string>
+    <string name="studio_compress_empty_step_2">حجم فایل یا درصد را تعیین کرده و قالب را انتخاب کنید</string>
+    <string name="studio_compress_empty_step_3">یک نسخه فشرده جدید ذخیره کنید</string>
+    <string name="studio_compress_format_summary">قالب فعلی: %1$s</string>
+</resources>

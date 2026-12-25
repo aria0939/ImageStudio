@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.core.ui.widget.controls
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -53,7 +55,7 @@ fun SaveExifWidget(
         } else {
             stringResource(
                 R.string.image_exif_warning,
-                imageFormat.title
+                imageFormat.title.localizedFormatLabel()
             )
         },
         checked = checked,

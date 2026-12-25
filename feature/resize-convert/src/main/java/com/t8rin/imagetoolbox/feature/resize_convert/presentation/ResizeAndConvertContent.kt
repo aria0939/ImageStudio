@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.feature.resize_convert.presentation
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -169,7 +171,7 @@ private fun ResizeAndConvertContentBody(
         canRedo = component.canRedo,
         sourceSize = rememberFileSize(component.selectedUri),
         outputSize = component.imageInfo.sizeInBytes.toLong(),
-        format = component.imageInfo.imageFormat.title,
+        format = component.imageInfo.imageFormat.title.localizedFormatLabel(),
         showingOriginal = showOriginal || !outputAvailable,
         outputAvailable = outputAvailable,
         onOriginal = { showOriginal = true },

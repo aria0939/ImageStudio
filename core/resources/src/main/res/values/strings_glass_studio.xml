@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="studio_brand" translatable="false">Image Studio</string>
+    <string name="studio_brand">Image Studio</string>
     <string name="studio_tagline">Your images. Your way.</string>
     <string name="studio_home">Home</string>
     <string name="studio_all_tools">All tools</string>
@@ -17,7 +17,7 @@
     <string name="studio_convert">Convert</string>
     <string name="studio_create_pdf">Create PDF</string>
     <string name="studio_remove_bg">Remove background</string>
-    <string name="studio_pdf" translatable="false">PDF</string>
+    <string name="studio_pdf">PDF</string>
     <string name="studio_pdf_studio">PDF Studio</string>
     <string name="studio_grid">Grid</string>
     <string name="studio_list">List</string>

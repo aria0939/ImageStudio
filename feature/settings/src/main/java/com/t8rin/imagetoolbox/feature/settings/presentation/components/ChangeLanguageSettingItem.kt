@@ -17,9 +17,6 @@
 
 package com.t8rin.imagetoolbox.feature.settings.presentation.components
 
-import android.content.Intent
-import android.os.Build
-import android.provider.Settings
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +37,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
@@ -61,7 +57,6 @@ import com.t8rin.imagetoolbox.core.ui.widget.preferences.PreferenceItem
 import com.t8rin.imagetoolbox.core.ui.widget.preferences.PreferenceItemOverload
 import com.t8rin.imagetoolbox.core.ui.widget.text.AutoSizeText
 import com.t8rin.imagetoolbox.core.ui.widget.text.TitleItem
-import com.t8rin.logger.makeLog
 
 @Composable
 fun ChangeLanguageSettingItem(
@@ -82,21 +77,7 @@ fun ChangeLanguageSettingItem(
             startIcon = Icons.Rounded.Language,
             endIcon = Icons.Rounded.MiniEdit,
             onClick = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    try {
-                        context.startActivity(
-                            Intent(
-                                Settings.ACTION_APP_LOCALE_SETTINGS,
-                                "package:${context.packageName}".toUri()
-                            )
-                        )
-                    } catch (e: Throwable) {
-                        e.makeLog("LocaleSelect")
-                        showEmbeddedLanguagePicker = true
-                    }
-                } else {
-                    showEmbeddedLanguagePicker = true
-                }
+                showEmbeddedLanguagePicker = true
             }
         )
     }
@@ -109,6 +90,7 @@ fun ChangeLanguageSettingItem(
             context.getCurrentLocaleString()
         },
         onSelect = { tag ->
+            showEmbeddedLanguagePicker = false
             AppCompatDelegate.setApplicationLocales(
                 LocaleListCompat.forLanguageTags(tag)
             )

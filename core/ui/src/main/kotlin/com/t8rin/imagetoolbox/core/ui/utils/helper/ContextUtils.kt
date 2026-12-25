@@ -266,7 +266,9 @@ object ContextUtils {
         }
 
         return languages.let { tags ->
-            listOf(tags.first()) + tags.drop(1).sortedBy { it.second }
+            listOf(tags.first()) + tags.drop(1).sortedWith(compareBy<Pair<String, String>> {
+                when (it.first.substringBefore('-')) { "fa" -> 0; "en" -> 1; else -> 2 }
+            }.thenBy { it.second })
         }.toMap()
     }
 

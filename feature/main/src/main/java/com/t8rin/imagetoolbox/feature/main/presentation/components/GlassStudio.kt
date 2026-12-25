@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.feature.main.presentation.components
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
@@ -474,7 +476,7 @@ private fun StudioHome(
                             withStyle(SpanStyle(color = colors.primary)) { append(brand.substring(split + 1)) }
                         }
                     }
-                } else AnnotatedString(configuredTitle)
+                } else AnnotatedString(configuredTitle.localizedFormatLabel())
                 Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                 Text(stringResource(R.string.studio_tagline), fontSize = 13.sp, color = colors.onSurfaceVariant)
             }

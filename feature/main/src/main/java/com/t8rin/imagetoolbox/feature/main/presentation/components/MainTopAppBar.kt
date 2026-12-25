@@ -59,9 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.t8rin.imagetoolbox.core.resources.BuildConfig
 import com.t8rin.imagetoolbox.core.resources.Icons
@@ -80,7 +78,6 @@ import com.t8rin.imagetoolbox.core.ui.utils.helper.AppToastHost
 import com.t8rin.imagetoolbox.core.ui.utils.helper.AppVersionPreReleaseFlavored
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ContextUtils.canPinShortcuts
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ContextUtils.createScreenShortcut
-import com.t8rin.imagetoolbox.core.ui.utils.helper.ProvidesValue
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
 import com.t8rin.imagetoolbox.core.ui.widget.color_picker.ColorSelection
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.OneTimeImagePickingDialog
@@ -351,7 +348,7 @@ private fun EmbeddedPickerButton(onNavigate: (Screen) -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.Outlined.PhotoPrints,
-                contentDescription = "Embedded Picker Button"
+                contentDescription = stringResource(R.string.studio_a11y_embedded_picker_button)
             )
         }
     }
@@ -413,7 +410,7 @@ private fun MainTitle(
 ) {
     val settingsState = LocalSettingsState.current
 
-    LocalLayoutDirection.ProvidesValue(LayoutDirection.Ltr) {
+    run {
         val badgeText = remember {
             "${Screen.FEATURES_COUNT} $AppVersionPreReleaseFlavored".trim()
         }

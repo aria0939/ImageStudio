@@ -155,7 +155,7 @@ fun TessParamsSelector(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Done,
-                                        contentDescription = "Done"
+                                        contentDescription = stringResource(R.string.studio_a11y_done)
                                     )
                                 }
                             }

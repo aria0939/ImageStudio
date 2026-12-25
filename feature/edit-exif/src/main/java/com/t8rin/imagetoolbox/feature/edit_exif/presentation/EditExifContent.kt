@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.feature.edit_exif.presentation
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -194,7 +196,7 @@ fun EditExifContent(
                     AppToastHost.showToast(
                         getString(
                             R.string.image_exif_warning,
-                            component.imageFormat.title
+                            component.imageFormat.title.localizedFormatLabel()
                         )
                     )
                 },

@@ -101,7 +101,7 @@ fun SplitPdfToolContent(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.SelectAll,
-                        contentDescription = "Select All"
+                        contentDescription = stringResource(R.string.select_all)
                     )
                 }
             }

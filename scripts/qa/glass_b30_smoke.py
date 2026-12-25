@@ -120,6 +120,15 @@ def persian_rtl():
         tap("خانه", bottom=True)
         capture("23-fa-settings-home", "با یک تصویر شروع کنید")
 
+        # Test new Persian workspace resources and physical directional placement.
+        fa_open("Resize by Weight", "فشرده‌سازی تصویر")
+        capture("25-fa-compress-intake", "انتخاب تصاویر")
+        raw = read_ui()
+        for label in ("Compress image", "Pick images", "Smaller files, same memories", "Local processing"):
+            assert not find(raw, label), f"Unexpected English fallback: {label}"
+        assert find(raw, "فشرده‌سازی تصویر")
+        print("PASS: localized Compress workspace", flush=True)
+
         # Run before seeding images, so Gallery's actual empty state is tested.
         fa_open("Gallery","آلبوم عکس")
         capture("22-fa-gallery-empty","عکسی برای نمایش نیست")
@@ -137,16 +146,16 @@ def persian_rtl():
         tap("بستن",bottom=True)
 
         seed_photos()
-        fa_open("GIF Tools","ابزارهای GIF")
+        fa_open("GIF Tools","ابزارهای گیف")
         capture("22-fa-gif-large","عملیات را انتخاب کنید")
-        scroll_dialog_to("تصاویر به GIF")
-        tap("تصاویر به GIF")
+        scroll_dialog_to("تصاویر به گیف")
+        tap("تصاویر به گیف")
         capture("22-fa-gif-picker","تصاویر خود را انتخاب کنید")
         tap("StudioQA-1.png")
         tap("StudioQA-2.png")
         snapshot("22-fa-gif-selected")
         tap("انتخاب",bottom=True)
-        capture("22-fa-gif-loaded","تصاویر به GIF")
+        capture("22-fa-gif-loaded","تصاویر به گیف")
         assert not find(read_ui(),"عملیات را انتخاب کنید"),"GIF source did not open the loaded workspace"
     finally:
         adb("shell","cmd","locale","set-app-locales",PKG,"--user","0","--locales","en")

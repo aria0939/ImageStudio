@@ -78,7 +78,7 @@ fun LibrariesInfoContent(
             onDismissRequest = { showApplicationLicense = false },
             title = { Text(stringResource(R.string.studio_application_license)) },
             text = { Text(
-                text = "ImageStudio is a modified version of ImageToolbox.\nCopyright (c) 2026 T8RIN (Malik Mukhametzyanov) and contributors.\n\n" + licenseText,
+                text = stringResource(R.string.studio_license_intro) + "\n\nImageStudio is a modified version of ImageToolbox.\nCopyright (c) 2026 T8RIN (Malik Mukhametzyanov) and contributors.\n\n" + licenseText,
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) },
             confirmButton = {

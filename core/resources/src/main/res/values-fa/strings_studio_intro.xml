@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="studio_intro_welcome">به Image Studio خوش آمدید</string>
-    <string name="studio_intro_welcome_sub">با ابزارهای اصلی، تصاویر را ویرایش کنید، PDF بسازید و کارها را سازمان‌دهی کنید.</string>
+    <string name="studio_intro_welcome">به ایمیج استودیو خوش آمدید</string>
+    <string name="studio_intro_welcome_sub">با ابزارهای اصلی، تصاویر را ویرایش کنید، پی‌دی‌اف بسازید و کارها را سازمان‌دهی کنید.</string>
     <string name="studio_intro_workflows">کارهایتان را ساده‌تر کنید</string>
     <string name="studio_intro_workflows_sub">عکس‌ها یا اسناد را انتخاب کنید، تنظیمات خروجی را تغییر دهید و با ابزارهای موجود ذخیره کنید.</string>
     <string name="studio_intro_appearance">مطابق سلیقه خود تنظیم کنید</string>

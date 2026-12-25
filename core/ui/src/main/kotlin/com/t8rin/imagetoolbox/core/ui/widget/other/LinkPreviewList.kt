@@ -126,7 +126,7 @@ fun LinkPreviewList(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.KeyboardArrowDown,
-                                    contentDescription = "Expand",
+                                    contentDescription = stringResource(R.string.studio_a11y_expand),
                                     modifier = Modifier.rotate(rotation)
                                 )
                             }

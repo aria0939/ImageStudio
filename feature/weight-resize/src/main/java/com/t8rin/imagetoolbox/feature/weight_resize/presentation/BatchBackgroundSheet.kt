@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 package com.t8rin.imagetoolbox.feature.weight_resize.presentation
 
+import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
@@ -133,7 +135,7 @@ internal fun BatchBackgroundSheet(initial:BatchBackground,width:String,height:St
                             Row(Modifier.fillMaxWidth().clickable(role=Role.Button){showCanvas=!showCanvas}.padding(3.dp),verticalAlignment=Alignment.CenterVertically){
                                 Column(Modifier.weight(1f)){
                                     Text(stringResource(R.string.studio_batch_bg_canvas),fontWeight=FontWeight.Bold)
-                                    Text("$draftW × $draftH px · ${stringResource(R.string.studio_batch_bg_margin,margin)}",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("$draftW × $draftH ${"px".localizedFormatLabel()} · ${stringResource(R.string.studio_batch_bg_margin,margin)}",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Icon(if(showCanvas)Icons.Rounded.ArrowDropUp else Icons.Rounded.ArrowDropDown,null)
                             }

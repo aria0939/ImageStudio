@@ -2,4 +2,5 @@
 <resources>
     <string name="studio_upstream_credits">Upstream open-source credits</string>
     <string name="studio_application_license">Application license</string>
+    <string name="studio_license_intro">ImageStudio is a modified version of ImageToolbox.\nCopyright (c) 2026 T8RIN (Malik Mukhametzyanov) and contributors.</string>
 </resources>
