@@ -11,7 +11,35 @@ data class SubjectBounds(val left: Int, val top: Int, val right: Int, val bottom
 }
 data class SubjectPlacement(val left: Float, val top: Float, val width: Float, val height: Float)
 
+data class SubjectTransform(val scale: Float = 1f, val centerX: Float = .5f, val centerY: Float = .5f)
+
 object BatchSubjectLayout {
+    fun transformedPlacement(bounds: SubjectBounds, width: Int, height: Int, paddingPercent: Int,
+                             transform: SubjectTransform): SubjectPlacement {
+        val base = placement(bounds, width, height, paddingPercent)
+        val maxScale = minOf(width / base.width, height / base.height)
+        val factor = transform.scale.coerceIn(.2f, maxScale)
+        val dw = base.width * factor
+        val dh = base.height * factor
+        val x = (transform.centerX * width - dw / 2f).coerceIn(0f, (width - dw).coerceAtLeast(0f))
+        val y = (transform.centerY * height - dh / 2f).coerceIn(0f, (height - dh).coerceAtLeast(0f))
+        return SubjectPlacement(x, y, dw, dh)
+    }
+
+    /** Anchor the pinch at the fingers and normalize drag to the output canvas. */
+    fun gesture(bounds: SubjectBounds, width: Int, height: Int, paddingPercent: Int,
+                current: SubjectTransform, anchorX: Float, anchorY: Float,
+                deltaX: Float, deltaY: Float, zoom: Float): SubjectTransform {
+        val base = placement(bounds, width, height, paddingPercent)
+        val old = transformedPlacement(bounds,width,height,paddingPercent,current)
+        val nextScale = (old.width / base.width * zoom).coerceIn(.2f,minOf(width/base.width,height/base.height))
+        val ratio = nextScale / (old.width/base.width)
+        val cx = anchorX + ((old.left + old.width/2f)/width - anchorX)*ratio + deltaX
+        val cy = anchorY + ((old.top + old.height/2f)/height - anchorY)*ratio + deltaY
+        val next = transformedPlacement(bounds,width,height,paddingPercent,SubjectTransform(nextScale,cx,cy))
+        return SubjectTransform(nextScale,(next.left+next.width/2f)/width,(next.top+next.height/2f)/height)
+    }
+
     /** Ignore isolated faint pixels while retaining real fine edges within a small safety margin. */
     fun bounds(width: Int, height: Int, alphaAt: (Int, Int) -> Int): SubjectBounds? {
         require(width > 0 && height > 0)

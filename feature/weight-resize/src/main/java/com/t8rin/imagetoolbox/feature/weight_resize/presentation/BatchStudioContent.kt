@@ -63,7 +63,8 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
     var height by rememberSaveable { mutableStateOf("1200") }
     var kb by rememberSaveable { mutableStateOf("500") }
     var format by rememberSaveable { mutableStateOf(ReadyUploadFormat.JPG) }
-    var stepsText by rememberSaveable { mutableStateOf("Resize,Grayscale") }
+    var stepsText by rememberSaveable { mutableStateOf("Resize") }
+    var limitFileSize by rememberSaveable { mutableStateOf(false) }
     var bgMode by rememberSaveable { mutableStateOf(BatchBackgroundMode.Off) }
     var bgColor by rememberSaveable { mutableIntStateOf(-1) }
     var bgEndColor by rememberSaveable { mutableIntStateOf(0xffc7d7e8.toInt()) }
@@ -76,7 +77,7 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
     }
     val background=BatchBackground(bgMode,bgColor,bgEndColor,bgModel,bgMargin)
     val recipe = BatchRecipe(ReadyUploadRequirements(width.toIntOrNull() ?: 0,
-        height.toIntOrNull() ?: 0, kb.toIntOrNull() ?: 0, format), steps,background)
+        height.toIntOrNull() ?: 0, if(limitFileSize) kb.toIntOrNull() ?: 0 else 500, format), steps,background,limitFileSize)
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var exportReview by rememberSaveable { mutableStateOf(false) }
     var archiveFilename by rememberSaveable { mutableStateOf("ImageStudio-batch") }
@@ -125,6 +126,7 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
         width = value.requirements.maxWidth.toString()
         height = value.requirements.maxHeight.toString()
         kb = value.requirements.maxKiB.toString()
+        limitFileSize = value.limitFileSize
         format = value.requirements.format
         modifySteps(value.steps)
         component.chooseBackground(null) // Never persist or silently reuse a custom background URI.
@@ -270,17 +272,17 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                                     }
                                     Text(stringResource(R.string.studio_batch_add_step),fontWeight=FontWeight.Bold,fontSize=14.sp)
                                     Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                                        BatchActionTile(stringResource(R.string.studio_batch_resize),Icons.Outlined.ImageResize,!busy&&steps.size<8,Modifier.weight(1f)){modifySteps(steps+BatchStep.Resize)}
+                                        BatchActionTile(stringResource(R.string.studio_batch_resize),Icons.Outlined.ImageResize,!busy&&steps.size<8,Modifier.weight(1f).height(68.dp)){modifySteps(steps+BatchStep.Resize)}
                                         Box(Modifier.weight(1f)) {
-                                            BatchActionTile(stringResource(R.string.studio_batch_rotate),Icons.Rounded.RotateRight,!busy&&steps.size<8,Modifier.fillMaxWidth()){rotateMenu=true}
+                                            BatchActionTile(stringResource(R.string.studio_batch_rotate),Icons.Rounded.RotateRight,!busy&&steps.size<8,Modifier.fillMaxWidth().height(68.dp)){rotateMenu=true}
                                             DropdownMenu(expanded=rotateMenu,onDismissRequest={rotateMenu=false}) {
                                                 listOf(BatchStep.Rotate90,BatchStep.Rotate180,BatchStep.Rotate270).forEach { step->
                                                     DropdownMenuItem(text={Text("+ "+stringResource(step.label()))},onClick={modifySteps(steps+step);rotateMenu=false})
                                                 }
                                             }
                                         }
-                                        BatchActionTile(stringResource(R.string.studio_batch_grayscale),Icons.Rounded.Palette,!busy&&steps.size<8,Modifier.weight(1f)){modifySteps(steps+BatchStep.Grayscale)}
-                                        BatchActionTile(stringResource(R.string.studio_batch_bg),Icons.Outlined.BackgroundColor,!busy,Modifier.weight(1f),subtitle=stringResource(R.string.studio_batch_bg_optional)){showBackground=true}
+                                        BatchActionTile(stringResource(R.string.studio_batch_grayscale),Icons.Rounded.Palette,!busy&&steps.size<8,Modifier.weight(1f).height(68.dp)){modifySteps(steps+BatchStep.Grayscale)}
+                                        BatchActionTile(stringResource(R.string.studio_batch_bg),Icons.Outlined.BackgroundColor,!busy,Modifier.weight(1f).height(68.dp)){showBackground=true}
                                     }
                                     Text(stringResource(if(background.enabled)R.string.studio_batch_bg_final else R.string.studio_batch_bg_off_note),
                                         fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -291,7 +293,20 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                                     Text(stringResource(R.string.studio_batch_output),fontSize=18.sp,fontWeight=FontWeight.Bold)
                                     StudioJellyGrid(ReadyUploadFormat.entries.map{it.label},format.ordinal,3,onSelect={format=ReadyUploadFormat.entries[it];component.invalidate()},
                                         enabled={ !busy&&(bgMode!=BatchBackgroundMode.Transparent||it!=ReadyUploadFormat.JPG.ordinal) })
-                                    BatchNumber(kb,R.string.studio_ready_max_kb,!busy,Modifier.fillMaxWidth()){kb=it;component.invalidate()}
+                                    GlassPanel(Modifier.fillMaxWidth(),radius=12.dp) {
+                                        Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(stringResource(R.string.studio_batch_limit_toggle),fontWeight=FontWeight.Bold)
+                                                    Text(stringResource(R.string.studio_batch_limit_info),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
+                                                Switch(checked=limitFileSize,onCheckedChange={limitFileSize=it;component.invalidate()},enabled=!busy)
+                                            }
+                                            androidx.compose.animation.AnimatedVisibility(limitFileSize) {
+                                                BatchNumber(kb,R.string.studio_ready_max_kb,!busy,Modifier.fillMaxWidth()){kb=it;component.invalidate()}
+                                            }
+                                        }
+                                    }
                                     if(background.enabled) {
                                         Text(stringResource(R.string.studio_batch_bg_canvas),fontWeight=FontWeight.Bold)
                                         Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
@@ -313,7 +328,8 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                                             val stepLabels=steps.map{stringResource(it.label())}+if(background.enabled)listOf(stringResource(R.string.studio_batch_bg))else emptyList()
                                             SummaryRow(stringResource(R.string.studio_batch_steps),stepLabels.joinToString(" · ").ifEmpty{"—"})
                                             SummaryRow(stringResource(R.string.studio_batch_tab_output),
-                                                if(background.enabled)"$width × $height · ${format.label} · $kb KB" else "${format.label} · $kb KB")
+                                                (if(background.enabled)"$width × $height · ${format.label}" else format.label) +
+                                                    " · " + if(limitFileSize)"$kb KB" else stringResource(R.string.studio_batch_limit_off))
                                             HorizontalDivider()
                                             Text(stringResource(R.string.studio_batch_originals_safe),color=MaterialTheme.colorScheme.primary,fontSize=12.sp)
                                         }
@@ -410,7 +426,7 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
         }){Text(stringResource(R.string.save))}},dismissButton={TextButton(onClick={presetDialog=false}){Text(stringResource(R.string.cancel))}})
     if(component.refine!=null) BatchRefineDialog(component)
     if(component.refineBusy&&component.refine==null) AlertDialog(onDismissRequest={},title={Text(stringResource(R.string.studio_batch_bg_prepare))},text={LinearProgressIndicator(Modifier.fillMaxWidth())},confirmButton={})
-    if(previewIndex!=0) BatchResultPreview(component.results.firstOrNull{it.index==previewIndex}?.bytes,onDismiss={previewIndex=0})
+    if(previewIndex!=0) BatchResultPreview(component.results.firstOrNull{it.index==previewIndex}?.file,onDismiss={previewIndex=0})
 }
 
 @Composable
@@ -429,20 +445,25 @@ private fun BatchResults(component:BatchStudioComponent,verifiedCount:Int,busy:B
                     Column(Modifier.fillMaxWidth().padding(8.dp)) {
                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             if(result?.verified==true) Box(Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).clickable{preview(index+1)}) {
-                                Picture(result.bytes,Modifier.fillMaxSize(),contentDescription=stringResource(R.string.studio_batch_bg_view_result),size=144,shimmerEnabled=false,showTransparencyChecker=true)
+                                Picture(result.file,Modifier.fillMaxSize(),contentDescription=stringResource(R.string.studio_batch_bg_view_result),size=144,shimmerEnabled=false,showTransparencyChecker=true)
                             } else BatchThumb(uri,50)
                             Column(Modifier.weight(1f)) {
                                 Text(stringResource(R.string.studio_batch_number,index+1),fontWeight=FontWeight.Bold)
                                 if(result?.verified==true) {
-                                    Text("${result.width} × ${result.height} · ${humanFileSize(result.bytes!!.size.toLong())}",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("${result.width} × ${result.height} · ${humanFileSize(result.file!!.length())}",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text(stringResource(if(index+1 in component.savedIndividuals)R.string.studio_ready_saved else R.string.studio_ready_verified),color=MaterialTheme.colorScheme.primary,fontSize=11.sp)
                                 } else Text(stringResource(result?.failure?.label()?:if(status==Status.Cancelled)R.string.studio_batch_cancelled else R.string.studio_batch_waiting),
                                     color=if(result?.failure!=null)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,fontSize=12.sp)
                             }
                             if(result?.verified==true) TextButton(onClick={save(index+1)},enabled=!busy){Text(stringResource(R.string.save))}
                         }
-                        if(result!=null&&component.recipe?.background?.enabled==true) TextButton(onClick={component.openRefine(index+1)},enabled=!busy){
-                            Icon(Icons.Outlined.BrushColor,null,Modifier.size(18.dp));Spacer(Modifier.width(5.dp));Text(stringResource(R.string.studio_batch_tap_refine))
+                        if(result!=null&&component.recipe?.background?.enabled==true) Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick={component.openRefine(index+1)},enabled=!busy,modifier=Modifier.weight(1f)){
+                                Icon(Icons.Outlined.BrushColor,null,Modifier.size(18.dp));Spacer(Modifier.width(5.dp));Text(stringResource(R.string.studio_batch_tap_refine))
+                            }
+                            TextButton(onClick={component.openRefine(index+1,true)},enabled=!busy,modifier=Modifier.weight(1f)){
+                                Icon(Icons.Outlined.ImageResize,null,Modifier.size(18.dp));Spacer(Modifier.width(5.dp));Text(stringResource(R.string.studio_batch_position))
+                            }
                         }
                     }
                 }

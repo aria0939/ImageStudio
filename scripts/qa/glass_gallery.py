@@ -669,6 +669,7 @@ def batch_studio():
     tap("+ Rotate 90°")
     tap("Continue to output")
     capture("14-batch-output","Output settings")
+    set_batch_limit(True)
     original=adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
     tap("Run workflow")
     capture("15-batch-queue","2 of 2 images ready")
@@ -769,6 +770,17 @@ def verify_centered_png(data,transparent):
     assert l>=40 and t>=40 and r<=w-40 and b<=h-40,(l,t,r,b)
     return (l,t,r,b)
 
+
+def set_batch_limit(enabled):
+    raw=wait_for("Limit file size")
+    switches=[n for n in ET.fromstring(raw).iter("node") if n.get("class")=="android.widget.Switch" or n.get("checkable")=="true"]
+    assert switches,"Limit toggle not accessible"
+    switch=next((n for n in switches if n.get("class")=="android.widget.Switch"),switches[0])
+    assert switch.get("checked")=="false","File limit should default off"
+    assert not find(raw,"500"),"KB field should be hidden when off"
+    if enabled:
+        x,y=bounds(switch);adb("shell","input","tap",str(x),str(y));wait_for("500")
+
 def batch_background():
     import zipfile
     seed_product_photos()
@@ -778,7 +790,8 @@ def batch_background():
     if not find(read_ui(),"One workflow. Many images."):
         scroll_dialog_to("One workflow. Many images.")
     tap("One workflow. Many images.")
-    capture("36-batch-workflow","Workflow steps")
+    raw=capture("36-batch-workflow","Workflow steps")
+    assert find(read_ui(),"1 steps"),"Grayscale still enabled by default"
     scroll_dialog_to("Background")
     tap("Background")
     raw=wait_for("Enable background editing")
@@ -794,6 +807,7 @@ def batch_background():
     tap("Continue to output")
     capture("36-batch-output","Output settings")
     tap("PNG")
+    set_batch_limit(True)
     tap("500")
     adb("shell","input","keyevent","KEYCODE_MOVE_END")
     adb("shell","input","keyevent","KEYCODE_DEL","KEYCODE_DEL","KEYCODE_DEL")
@@ -848,9 +862,7 @@ def batch_transparent():
     tap("Continue to output");capture("36-transparent-output","Output settings")
     raw=read_ui()
     assert find(raw,"PNG"),"Transparent mode did not expose PNG"
-    tap("500");adb("shell","input","keyevent","KEYCODE_MOVE_END")
-    adb("shell","input","keyevent","KEYCODE_DEL","KEYCODE_DEL","KEYCODE_DEL")
-    adb("shell","input","text","3000");adb("shell","input","keyevent","KEYCODE_BACK");wait_for("3000")
+    set_batch_limit(False)
     tap("Run workflow");wait_for("2 of 2 images ready",timeout=240)
     capture("36-transparent-results","2 of 2 images ready")
     tap("Refine");wait_for("Foreground mask canvas",timeout=180)
@@ -891,6 +903,57 @@ def batch_transparent():
         assert hole>20,"Manual erase did not affect the actual center pixels"
     assert original==adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
     print("PASS: actual transparent PNG, saved manual correction, original SHA unchanged",flush=True)
+    with zipfile.ZipFile(f) as z:
+        first_before=z.read("ImageStudio-001.png")
+        second_before=z.read("ImageStudio-002.png")
+    scroll_dialog_to("Image 2")
+    raw=read_ui()
+    positions=find(raw,"Position")
+    assert positions,"Position action missing"
+    # First product is retained exactly; move the second product only.
+    if len(positions)<2:
+        adb("shell","input","swipe","350","1000","350","550","400")
+        raw=read_ui();positions=find(raw,"Position")
+    assert positions,"Second result is unreachable"
+    x,y=bounds(positions[-1]);adb("shell","input","tap",str(x),str(y))
+    wait_for("Subject position canvas",timeout=180)
+    assert find(read_ui(),"Refine image 2"),"Position editor opened the wrong photo"
+    capture("37-position-start","Subject position canvas")
+    raw=read_ui();node=find(raw,"Subject position canvas")[0]
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",node.get("bounds","")))
+    x=(x1+x2)//2;y=(y1+y2)//2
+    adb("shell","input","swipe",str(x),str(y),str(x+int((x2-x1)*.19)),str(y),"500")
+    capture("37-position-dragged","Subject position canvas")
+    tap("Apply changes")
+    for _ in range(60):
+        raw=read_ui()
+        if not find(raw,"Subject position canvas"):break
+        time.sleep(1)
+    assert not find(raw,"Subject position canvas"),"Position edit not applied"
+    tap("Review ZIP");wait_for("2 validated files in this ZIP.")
+    tap("ImageStudio-batch-transparent");adb("shell","input","keyevent","KEYCODE_MOVE_END")
+    adb("shell","input","text","-position");adb("shell","input","keyevent","KEYCODE_BACK")
+    wait_for("ImageStudio-batch-transparent-position")
+    tap("Save all as ZIP");tap("SAVE",bottom=True)
+    capture("37-position-archive","New file saved and its bytes verified.")
+    paths=adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name ImageStudio-batch-transparent-position.zip 2>/dev/null || true").decode().splitlines()
+    paths=[p.strip() for p in paths if p.strip().endswith("ImageStudio-batch-transparent-position.zip")]
+    assert len(paths)==1,paths
+    result=OUT/"verified-position.zip";adb("pull",paths[0],str(result))
+    def centroid(data):
+        w,h,c,rows=decode_png(data)
+        assert (w,h)==(1200,1200) and c in (2,4)
+        pts=[(x,y) for y in range(0,h,4) for x in range(0,w,4) if rows[y][x*c+c-1]>128]
+        return sum(x for x,y in pts)/len(pts)
+    with zipfile.ZipFile(result) as z:
+        assert z.testzip() is None
+        assert z.read("ImageStudio-001.png")==first_before,"Position changed the other result"
+        second=z.read("ImageStudio-002.png")
+        assert centroid(second)-centroid(second_before)>100,"Dragged subject did not move in saved output"
+        (OUT/"position-ImageStudio-002.png").write_bytes(second)
+    assert original==adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
+    print("PASS: actual touch positioning shifted only selected subject and saved exact verified canvas",flush=True)
+
 
 
 def main():

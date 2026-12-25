@@ -45,4 +45,26 @@ class BatchRecipeTest {
         assertThrows(IllegalArgumentException::class.java) { makeBatchArchive(emptyList()) }
         assertThrows(IllegalArgumentException::class.java) { makeBatchArchive(listOf(entry.copy(bytes = byteArrayOf()))) }
     }
+
+    @Test fun optionalLimitAndLegacyPresetsRoundTrip() {
+        val noLimit=BatchRecipe(limits, listOf(BatchStep.Resize),limitFileSize=false)
+        assertFalse(noLimit.limitFileSize)
+        assertEquals(noLimit,BatchRecipe.decode(noLimit.encode()))
+        assertTrue(BatchRecipe.decode("2|800|400|500|JPG|Resize|Off|-1|-1|Balanced|8")!!.limitFileSize)
+        assertTrue(BatchRecipe.decode("1|800|400|500|JPG|Resize")!!.limitFileSize)
+    }
+    @Test fun fileArchiveStreamsBeyondFormer32MiBLimit() {
+        val dir=java.nio.file.Files.createTempDirectory("batch-test").toFile()
+        try {
+            val one=java.io.File(dir,"one.png")
+            java.io.RandomAccessFile(one,"rw").use { it.setLength(33L*1024*1024) }
+            val two=java.io.File(dir,"two.png").apply{writeBytes(byteArrayOf(1,2,3))}
+            val zip=java.io.File(dir,"result.zip")
+            makeBatchFileArchive(listOf(2 to two,1 to one),ReadyUploadFormat.PNG,zip)
+            java.util.zip.ZipFile(zip).use {
+                assertEquals(33L*1024*1024,it.getEntry("ImageStudio-001.png").size)
+                assertArrayEquals(byteArrayOf(1,2,3),it.getInputStream(it.getEntry("ImageStudio-002.png")).readBytes())
+            }
+        }finally{dir.deleteRecursively()}
+    }
 }

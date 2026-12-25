@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -140,7 +144,7 @@ internal fun BatchBackgroundSheet(initial:BatchBackground,width:String,height:St
                                         BatchNumber(draftH,R.string.studio_ready_max_height,true,Modifier.weight(1f)){draftH=it}
                                     }
                                     Slider(value=margin.toFloat(),onValueChange={margin=it.roundToInt()},valueRange=0f..30f,steps=29)
-                                    Text(stringResource(R.string.studio_batch_bg_final),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(stringResource(R.string.studio_batch_position_hint),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                             if(!okayCanvas) Text(stringResource(R.string.studio_batch_bg_canvas_limit),color=MaterialTheme.colorScheme.error,fontSize=11.sp)
@@ -219,6 +223,7 @@ internal fun Checkerboard(modifier:Modifier=Modifier){
 @Composable
 internal fun BatchRefineDialog(component:BatchStudioComponent) {
     val draft=component.refine?:return
+    var positionMode by remember(draft.index){mutableStateOf(draft.positionFirst)}
     var erase by remember{mutableStateOf(true)}
     var guide by remember{mutableStateOf(true)}
     var panMode by remember{mutableStateOf(false)}
@@ -233,6 +238,11 @@ internal fun BatchRefineDialog(component:BatchStudioComponent) {
                 Column(Modifier.fillMaxWidth().padding(12.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically){Text(stringResource(R.string.studio_batch_refine_title,draft.index),Modifier.weight(1f),fontSize=20.sp,fontWeight=FontWeight.Bold)
                         IconButton(onClick=component::closeRefine,enabled=!busy){Icon(Icons.Rounded.Close,stringResource(R.string.close))}}
+                    StudioJellyGrid(listOf(stringResource(R.string.studio_batch_tap_refine),stringResource(R.string.studio_batch_position)),
+                        if(positionMode)1 else 0,2,onSelect={positionMode=it==1},enabled={!busy})
+                    if(positionMode) {
+                        BatchPositionEditor(component,draft,busy)
+                    } else {
                     Text(stringResource(R.string.studio_batch_refine_guide),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                         Text(stringResource(R.string.studio_batch_refine_original),Modifier.weight(1f),fontSize=12.sp)
@@ -298,6 +308,7 @@ internal fun BatchRefineDialog(component:BatchStudioComponent) {
                         Text(stringResource(R.string.studio_batch_zoom,zoom),fontSize=12.sp,modifier=Modifier.width(90.dp))
                         Slider(value=zoom,onValueChange={zoom=it;pan=Offset.Zero},valueRange=1f..3f,modifier=Modifier.weight(1f),enabled=!busy)
                     }
+                    }
                     if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
                     if(component.refineError)Text(stringResource(R.string.studio_batch_refine_error),color=MaterialTheme.colorScheme.error,fontSize=12.sp)
                     BatchPrimary(stringResource(R.string.studio_batch_refine_apply),Icons.Rounded.Check,!busy,Modifier.fillMaxWidth(),component::applyRefine)
@@ -308,8 +319,8 @@ internal fun BatchRefineDialog(component:BatchStudioComponent) {
 }
 
 @Composable
-internal fun BatchResultPreview(bytes:ByteArray?,onDismiss:()->Unit) {
-    if(bytes==null)return
+internal fun BatchResultPreview(file:java.io.File?,onDismiss:()->Unit) {
+    if(file==null)return
     Dialog(onDismissRequest=onDismiss,properties=DialogProperties(usePlatformDefaultWidth=false)){
         GlassNoirTheme {
             Surface(Modifier.fillMaxWidth().padding(15.dp),shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surface){
@@ -318,9 +329,73 @@ internal fun BatchResultPreview(bytes:ByteArray?,onDismiss:()->Unit) {
                         Text(stringResource(R.string.studio_batch_bg_view_result),Modifier.weight(1f),fontWeight=FontWeight.Bold)
                         IconButton(onClick=onDismiss){Icon(Icons.Rounded.Close,stringResource(R.string.close))}
                     }
-                    Picture(bytes,Modifier.fillMaxWidth().heightIn(min=150.dp,max=570.dp),contentDescription=null,showTransparencyChecker=true,contentScale=ContentScale.Fit)
+                    Picture(file,Modifier.fillMaxWidth().heightIn(min=150.dp,max=570.dp),contentDescription=null,showTransparencyChecker=true,contentScale=ContentScale.Fit)
                 }
             }
+        }
+    }
+}
+
+/** Touch the actual clipped foreground on the final aspect-ratio canvas; no inference on drag. */
+@Composable
+private fun BatchPositionEditor(component: BatchStudioComponent,draft: BatchStudioComponent.RefineDraft,busy:Boolean) {
+    val recipe=component.recipe ?: return
+    val bounds=draft.bounds
+    val width=recipe.requirements.maxWidth
+    val height=recipe.requirements.maxHeight
+    val ratio=width.toFloat()/height
+    val label=stringResource(R.string.studio_batch_position_canvas)
+    Text(stringResource(R.string.studio_batch_position_hint),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    if(bounds==null){
+        Text(stringResource(R.string.studio_batch_bg_failure),color=MaterialTheme.colorScheme.error)
+        return
+    }
+    val place=BatchSubjectLayout.transformedPlacement(bounds,width,height,recipe.background.paddingPercent,draft.transform)
+    val image=remember(draft.cutout){draft.cutout.asImageBitmap()}
+    val bg=remember(draft.backgroundPreview){draft.backgroundPreview?.asImageBitmap()}
+    BoxWithConstraints(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){
+        val displayWidth=minOf(maxWidth,380.dp*ratio)
+        val shape=RoundedCornerShape(12.dp)
+        Box(Modifier.width(displayWidth).aspectRatio(ratio).clip(shape).border(1.dp,MaterialTheme.colorScheme.outline,shape)
+            .semantics{contentDescription=label}
+            .pointerInput(draft.index,bounds,busy,width,height){
+                if(!busy)detectTransformGestures { centroid,pan,zoom,_ ->
+                    val current=component.refine?.transform ?: return@detectTransformGestures
+                    component.updateTransform(BatchSubjectLayout.gesture(bounds,width,height,recipe.background.paddingPercent,current,
+                        centroid.x/size.width,centroid.y/size.height,pan.x/size.width,pan.y/size.height,zoom))
+                }
+            }){
+            Checkerboard(Modifier.fillMaxSize())
+            Canvas(Modifier.fillMaxSize()){
+                when(recipe.background.mode){
+                    BatchBackgroundMode.Solid -> drawRect(Color(recipe.background.color or 0xff000000.toInt()))
+                    BatchBackgroundMode.Gradient -> drawRect(Brush.linearGradient(
+                        listOf(Color(recipe.background.color or 0xff000000.toInt()),Color(recipe.background.endColor or 0xff000000.toInt())),
+                        start=Offset.Zero,end=Offset(size.width,size.height)))
+                    BatchBackgroundMode.Image -> bg?.let { bitmap ->
+                        val scale=maxOf(size.width/bitmap.width,size.height/bitmap.height)
+                        val w=(bitmap.width*scale).roundToInt();val h=(bitmap.height*scale).roundToInt()
+                        drawRect(Color.White)
+                        drawImage(bitmap,dstOffset=IntOffset(((size.width-w)/2).roundToInt(),((size.height-h)/2).roundToInt()),dstSize=IntSize(w,h))
+                    }
+                    else -> Unit
+                }
+                val sx=size.width/width;val sy=size.height/height
+                drawImage(image,srcOffset=IntOffset(bounds.left,bounds.top),srcSize=IntSize(bounds.width,bounds.height),
+                    dstOffset=IntOffset((place.left*sx).roundToInt(),(place.top*sy).roundToInt()),
+                    dstSize=IntSize((place.width*sx).roundToInt().coerceAtLeast(1),(place.height*sy).roundToInt().coerceAtLeast(1)))
+                val line=Color(0xff419bff).copy(alpha=.45f)
+                drawLine(line,Offset(size.width/2f,0f),Offset(size.width/2f,size.height),strokeWidth=1.dp.toPx())
+                drawLine(line,Offset(0f,size.height/2f),Offset(size.width,size.height/2f),strokeWidth=1.dp.toPx())
+            }
+        }
+    }
+    val marginX=(minOf(place.left,width-place.left-place.width)*100f/width).roundToInt().coerceAtLeast(0)
+    val marginY=(minOf(place.top,height-place.top-place.height)*100f/height).roundToInt().coerceAtLeast(0)
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+        Text(stringResource(R.string.studio_batch_position_metrics,marginX,marginY),Modifier.weight(1f),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick={component.updateTransform(SubjectTransform())},enabled=!busy){
+            Text(stringResource(R.string.studio_batch_position_reset))
         }
     }
 }

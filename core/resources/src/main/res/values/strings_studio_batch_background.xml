@@ -26,7 +26,7 @@
     <string name="studio_batch_bg_end_color">End color</string>
     <string name="studio_batch_bg_choose_image">Choose background image</string>
     <string name="studio_batch_bg_refine">Refine edges per image</string>
-    <string name="studio_batch_bg_refine_note">Erase or restore missed areas in Results.</string>
+    <string name="studio_batch_bg_refine_note">Refine the mask or position each subject in Results.</string>
     <string name="studio_batch_bg_add">Add background step</string>
     <string name="studio_batch_bg_update">Update background step</string>
     <string name="studio_batch_bg_final">Final step · uniform canvas and centered subject</string>
@@ -41,7 +41,7 @@
     <string name="studio_batch_bg_model_ready">Detail model ready</string>
     <string name="studio_batch_bg_failure">Foreground or background could not be prepared.</string>
     <string name="studio_batch_bg_exact_limit">Size limit too small for the fixed canvas. Increase KB or reduce canvas dimensions.</string>
-    <string name="studio_batch_bg_exact_note">All results keep this canvas size. If the file limit is too small, the image is not saved.</string>
+    <string name="studio_batch_bg_exact_note">All results keep this canvas size. A file size limit is optional.</string>
     <string name="studio_batch_bg_needs_image">Choose the background image before running.</string>
     <string name="studio_batch_bg_canvas_limit">Use a canvas of up to 12 MP.</string>
     <string name="studio_batch_refine_title">Refine image %1$d</string>
@@ -70,4 +70,12 @@
     <string name="studio_batch_pan">Pan</string>
     <string name="studio_batch_zoom">Zoom %1$.1fx</string>
     <string name="studio_batch_refine_canvas">Foreground mask canvas</string>
+    <string name="studio_batch_limit_toggle">Limit file size</string>
+    <string name="studio_batch_limit_info">Off: best available format quality, no KB target.</string>
+    <string name="studio_batch_limit_off">Best quality</string>
+    <string name="studio_batch_position">Position</string>
+    <string name="studio_batch_position_hint">After removal, drag the subject with one finger and pinch to resize. Adjust each image independently in Results.</string>
+    <string name="studio_batch_position_canvas">Subject position canvas</string>
+    <string name="studio_batch_position_metrics">Edge space: horizontal %1$d%% · vertical %2$d%%</string>
+    <string name="studio_batch_position_reset">Auto-center</string>
 </resources>

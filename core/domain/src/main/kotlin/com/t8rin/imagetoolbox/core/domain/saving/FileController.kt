@@ -58,6 +58,9 @@ interface FileController : ObjectSaver, MetadataProvider {
     /** Write the exact reviewed bytes to a newly created document and verify its contents. */
     suspend fun writeVerifiedBytes(uri: String, bytes: ByteArray, format: String): SaveResult
 
+    suspend fun writeVerifiedFile(uri: String, file: java.io.File, format: String): SaveResult =
+        writeVerifiedBytes(uri, file.readBytes(), format)
+
     suspend fun transferBytes(
         fromUri: String,
         toUri: String

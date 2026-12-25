@@ -88,6 +88,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileDescriptor
@@ -846,6 +847,48 @@ internal class AndroidFileController @Inject constructor(
             it.makeLog("Verified document export")
             SaveResult.Error.Exception(it)
         })
+    }
+
+
+    override suspend fun writeVerifiedFile(uri: String, file: File, format: String): SaveResult = withContext(ioDispatcher) {
+        runSuspendCatching {
+            require(file.length() > 0)
+            val document = uri.toUri()
+            check(document.scheme == "content")
+            val expected = java.security.MessageDigest.getInstance("SHA-256")
+            val actual = java.security.MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(64 * 1024)
+            val scope = kotlinx.coroutines.currentCoroutineContext()
+            checkNotNull(context.contentResolver.openOutputStream(document, "wt")).use { out ->
+                file.inputStream().buffered().use { input ->
+                    while (true) {
+                        scope.ensureActive()
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        expected.update(buffer, 0, count)
+                        out.write(buffer, 0, count)
+                    }
+                }
+                out.flush()
+            }
+            var written = 0L
+            checkNotNull(context.contentResolver.openInputStream(document)).buffered().use { input ->
+                while (true) {
+                    scope.ensureActive()
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    actual.update(buffer, 0, count)
+                    written += count
+                    check(written <= file.length())
+                }
+            }
+            check(written == file.length() && expected.digest().contentEquals(actual.digest())) {
+                "New document does not match reviewed file"
+            }
+        }.fold(onSuccess = {
+            runSuspendCatching { appHistoryRepository.registerSuccessfulSave(file.length(), format) }
+            SaveResult.Success(savingPath = "", savedBytes = file.length())
+        }, onFailure = { SaveResult.Error.Exception(it) })
     }
 
     override suspend fun writeBytes(

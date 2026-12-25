@@ -24,10 +24,11 @@ data class BatchBackground(
 data class BatchRecipe(
     val requirements: ReadyUploadRequirements,
     val steps: List<BatchStep>,
-    val background: BatchBackground = BatchBackground()
+    val background: BatchBackground = BatchBackground(),
+    val limitFileSize: Boolean = true
 ) {
     val valid: Boolean
-        get() = requirements.valid && requirements.maxKiB <= 8192 && steps.size <= 8 &&
+        get() = requirements.valid && (!limitFileSize || requirements.maxKiB <= 8192) && steps.size <= 8 &&
             background.valid && (!background.enabled ||
                 (requirements.maxWidth.toLong() * requirements.maxHeight <= MAX_CANVAS_PIXELS &&
                     (background.mode != BatchBackgroundMode.Transparent || requirements.format != ReadyUploadFormat.JPG)))
@@ -48,10 +49,10 @@ data class BatchRecipe(
     /** Stable v1 format for local recipe presets. No source path or content. */
     fun encode(): String {
         require(valid)
-        return listOf("2", requirements.maxWidth, requirements.maxHeight, requirements.maxKiB,
+        return listOf("3", requirements.maxWidth, requirements.maxHeight, requirements.maxKiB,
             requirements.format.name, steps.joinToString(",") { it.name },
             background.mode.name, background.color, background.endColor, background.model.name,
-            background.paddingPercent).joinToString("|")
+            background.paddingPercent, limitFileSize).joinToString("|")
     }
 
     companion object {
@@ -63,14 +64,14 @@ data class BatchRecipe(
 
         fun decode(encoded: String): BatchRecipe? = runCatching {
             val p = encoded.split("|")
-            require((p.size == 6 && p[0] == "1") || (p.size == 11 && p[0] == "2"))
+            require((p.size == 6 && p[0] == "1") || (p.size == 11 && p[0] == "2") || (p.size == 12 && p[0] == "3"))
             val requirements = ReadyUploadRequirements(p[1].toInt(), p[2].toInt(), p[3].toInt(),
                 ReadyUploadFormat.valueOf(p[4]))
-            val background = if (p[0] == "2") BatchBackground(
+            val background = if (p[0] != "1") BatchBackground(
                 BatchBackgroundMode.valueOf(p[6]), p[7].toInt(), p[8].toInt(),
                 BatchBackgroundModel.valueOf(p[9]), p[10].toInt()
             ) else BatchBackground()
-            BatchRecipe(requirements, p[5].takeIf(String::isNotEmpty)?.split(",")?.map { BatchStep.valueOf(it) }.orEmpty(), background)
+            BatchRecipe(requirements, p[5].takeIf(String::isNotEmpty)?.split(",")?.map { BatchStep.valueOf(it) }.orEmpty(), background, if (p[0] == "3") p[11].toBooleanStrict() else true)
                 .takeIf { it.valid }
         }.getOrNull()
     }
@@ -101,5 +102,20 @@ fun makeBatchArchive(entries: List<BatchArchiveEntry>): ByteArray {
             }
         }
         buffer.toByteArray()
+    }
+}
+
+/** No arbitrary aggregate output cap; files are streamed from the private cache. */
+fun makeBatchFileArchive(entries: List<Pair<Int, java.io.File>>, format: ReadyUploadFormat, target: java.io.File) {
+    require(entries.isNotEmpty() && entries.size <= BatchRecipe.MAX_IMAGES)
+    require(entries.map { it.first }.distinct().size == entries.size)
+    require(entries.all { it.first in 1..BatchRecipe.MAX_IMAGES && it.second.length() > 0 })
+    ZipOutputStream(target.outputStream().buffered()).use { zip ->
+        entries.sortedBy { it.first }.forEach { (index, file) ->
+            val name = "ImageStudio-" + String.format(Locale.ROOT,"%03d",index) + "." + format.engine.extension
+            zip.putNextEntry(ZipEntry(name))
+            file.inputStream().buffered().use { it.copyTo(zip) }
+            zip.closeEntry()
+        }
     }
 }

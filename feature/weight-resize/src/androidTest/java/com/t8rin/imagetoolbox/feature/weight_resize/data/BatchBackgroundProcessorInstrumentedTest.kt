@@ -59,4 +59,29 @@ class BatchBackgroundProcessorInstrumentedTest {
         assertEquals(Color.RED,original.getPixel(30,93))
         original.recycle();foreground.recycle();erased.recycle();restored.recycle()
     }
+
+    @Test fun transformedSubjectMatchesFinalCanvasAndLimitIsOptional() = runBlocking {
+        val fg=subject()
+        val cfg=recipe(BatchBackgroundMode.Transparent)
+        val changed=BatchBackgroundProcessor.composite(fg,cfg,null,SubjectTransform(.5f,.75f,.30f))
+        try {
+            assertEquals(300,changed.width);assertEquals(300,changed.height)
+            assertTrue(Color.alpha(changed.getPixel(225,90))>220)
+            assertEquals(0,Color.alpha(changed.getPixel(150,150)))
+            val noise=Bitmap.createBitmap(300,300,Bitmap.Config.ARGB_8888)
+            val random=java.util.Random(42)
+            val pixels=IntArray(90000){random.nextInt() or 0xff000000.toInt()}
+            noise.setPixels(pixels,0,300,0,0,300,300)
+            try {
+                val strict=cfg.copy(requirements=cfg.requirements.copy(maxKiB=1))
+                assertNull(BatchBackgroundProcessor.encodeExact(noise,strict))
+                val bytes=BatchBackgroundProcessor.encodeExact(noise,strict.copy(limitFileSize=false))!!
+                assertTrue(bytes.size>32768)
+                val decoded=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size)!!
+                assertEquals(300,decoded.width);assertEquals(300,decoded.height)
+                assertEquals(noise.getPixel(111,111),decoded.getPixel(111,111))
+                decoded.recycle()
+            } finally {noise.recycle()}
+        }finally{fg.recycle();changed.recycle()}
+    }
 }

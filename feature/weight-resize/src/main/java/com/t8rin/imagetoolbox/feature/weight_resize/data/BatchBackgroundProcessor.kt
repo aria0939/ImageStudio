@@ -54,20 +54,24 @@ internal object BatchBackgroundProcessor {
         }
     }
 
-    /** Exact requested dimensions, no independent rescaling at encode time. */
-    suspend fun composite(cutout: Bitmap, recipe: BatchRecipe, background: Bitmap?): Bitmap {
-        val width = recipe.requirements.maxWidth
-        val height = recipe.requirements.maxHeight
-        val config = recipe.background
+    suspend fun subjectBounds(cutout: Bitmap): SubjectBounds? {
         val pixels = IntArray(cutout.width * cutout.height)
         cutout.getPixels(pixels,0,cutout.width,0,0,cutout.width,cutout.height)
         val context = currentCoroutineContext()
         // Preserve the actual soft alpha channel. Only the framing calculation uses a threshold.
-        val bounds = BatchSubjectLayout.bounds(cutout.width, cutout.height) { x,y ->
+        return BatchSubjectLayout.bounds(cutout.width, cutout.height) { x,y ->
             if (x==0 && y%32==0) context.ensureActive()
             Color.alpha(pixels[y*cutout.width+x])
-        } ?: throw IllegalArgumentException("No foreground subject detected")
-        val place = BatchSubjectLayout.placement(bounds,width,height,config.paddingPercent)
+        }
+    }
+
+    /** Exact requested dimensions, no independent rescaling at encode time. */
+    suspend fun composite(cutout: Bitmap, recipe: BatchRecipe, background: Bitmap?, transform: SubjectTransform = SubjectTransform()): Bitmap {
+        val width = recipe.requirements.maxWidth
+        val height = recipe.requirements.maxHeight
+        val config = recipe.background
+        val bounds = subjectBounds(cutout) ?: throw IllegalArgumentException("No foreground subject detected")
+        val place = BatchSubjectLayout.transformedPlacement(bounds,width,height,config.paddingPercent,transform)
         val out = Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
         try {
             val canvas = Canvas(out)
@@ -115,7 +119,7 @@ internal object BatchBackgroundProcessor {
         }
         val max=recipe.requirements.maxBytes
         val best=encode(100) ?: return null
-        if(best.size<=max) return best
+        if(!recipe.limitFileSize || best.size<=max) return best
         if(recipe.requirements.format==ReadyUploadFormat.PNG) return null
         var low=1; var high=99; var accepted:ByteArray?=null
         while(low<=high){

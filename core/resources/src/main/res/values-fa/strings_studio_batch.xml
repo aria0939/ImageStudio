@@ -8,13 +8,13 @@
     <string name="studio_batch_original_size">حجم اصلی</string>
     <string name="studio_batch_number">تصویر %1$d</string>
     <string name="studio_batch_selection_limit">حداکثر ۲۰ تصویر انتخاب کنید. انتخاب قبلی حفظ شد.</string>
-    <string name="studio_batch_limits">حداکثر ۲۰ تصویر، هرکدام ۲۴ مگاپیکسل، مجموع خروجی آماده ۳۲ مگابایت.</string>
+    <string name="studio_batch_limits">تا ۲۰ عکس · حداکثر ۲۴ مگاپیکسل برای هر عکس. از حافظه موقت محلی استفاده می‌شود.</string>
     <string name="studio_batch_workflow">۱ · گردش کار</string>
     <string name="studio_batch_queue">۲ · صف و نتایج</string>
     <string name="studio_batch_steps">مراحل گردش کار</string>
     <string name="studio_batch_order_note">مراحل به ترتیب اجرا و سپس با فرمت منتخب ذخیره می‌شوند.</string>
     <string name="studio_batch_output">تنظیمات خروجی</string>
-    <string name="studio_batch_encode_note">موتور بومی ممکن است برای رعایت سقف حجم، کیفیت یا ابعاد را کاهش دهد. JPG از پس‌زمینه تنظیم‌شده استفاده می‌کند. فراداده اصلی کپی نمی‌شود.</string>
+    <string name="studio_batch_encode_note">با فعال کردن محدودیت حجم، کیفیت یا ابعاد ممکن است کاهش یابد. بدون محدودیت، از بهترین کیفیت قابل ارائه در ابعاد انتخابی استفاده می‌شود. فراداده اصلی کپی نمی‌شود.</string>
     <string name="studio_batch_presets">پیش‌تنظیم‌های گردش کار</string>
     <string name="studio_batch_save_preset">ذخیره پیش‌تنظیم</string>
     <string name="studio_batch_preset_name">نام پیش‌تنظیم</string>

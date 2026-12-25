@@ -26,7 +26,7 @@
     <string name="studio_batch_bg_end_color">رنگ دوم</string>
     <string name="studio_batch_bg_choose_image">انتخاب تصویر پس‌زمینه</string>
     <string name="studio_batch_bg_refine">اصلاح لبه‌های هر تصویر</string>
-    <string name="studio_batch_bg_refine_note">در نتایج، نواحی جاافتاده را پاک یا بازیابی کنید.</string>
+    <string name="studio_batch_bg_refine_note">در نتایج ماسک یا جای هر سوژه را تنظیم کنید.</string>
     <string name="studio_batch_bg_add">افزودن مرحلهٔ پس‌زمینه</string>
     <string name="studio_batch_bg_update">به‌روزرسانی پس‌زمینه</string>
     <string name="studio_batch_bg_final">مرحلهٔ نهایی · بوم یکسان و سوژه در مرکز</string>
@@ -41,7 +41,7 @@
     <string name="studio_batch_bg_model_ready">مدل دقیق آماده است</string>
     <string name="studio_batch_bg_failure">آماده‌سازی سوژه یا پس‌زمینه ناموفق بود.</string>
     <string name="studio_batch_bg_exact_limit">حجم مجاز برای بوم ثابت کم است. حجم مجاز را بیشتر یا ابعاد بوم را کوچک‌تر کنید.</string>
-    <string name="studio_batch_bg_exact_note">همهٔ نتایج ابعاد بوم را حفظ می‌کنند. در صورت کم بودن حجم مجاز، فایل ذخیره نمی‌شود.</string>
+    <string name="studio_batch_bg_exact_note">ابعاد همه خروجی‌ها یکسان است. محدودیت حجم اختیاری است.</string>
     <string name="studio_batch_bg_needs_image">پیش از اجرا تصویر پس‌زمینه را انتخاب کنید.</string>
     <string name="studio_batch_bg_canvas_limit">بوم حداکثر ۱۲ مگاپیکسل باشد.</string>
     <string name="studio_batch_refine_title">اصلاح تصویر %1$d</string>
@@ -70,4 +70,12 @@
     <string name="studio_batch_pan">جابجایی</string>
     <string name="studio_batch_zoom">بزرگ‌نمایی %1$.1f×</string>
     <string name="studio_batch_refine_canvas">بوم ماسک سوژه</string>
+    <string name="studio_batch_limit_toggle">محدودیت حجم فایل</string>
+    <string name="studio_batch_limit_info">خاموش: بهترین کیفیت قابل ارائه فرمت، بدون سقف حجم.</string>
+    <string name="studio_batch_limit_off">بهترین کیفیت</string>
+    <string name="studio_batch_position">جای سوژه</string>
+    <string name="studio_batch_position_hint">بعد از حذف پس‌زمینه، سوژه را با یک انگشت جابه‌جا و با دو انگشت کوچک یا بزرگ کنید. هر عکس جداگانه در نتایج قابل تنظیم است.</string>
+    <string name="studio_batch_position_canvas">بوم تنظیم جای سوژه</string>
+    <string name="studio_batch_position_metrics">حاشیه افقی %1$d%% · عمودی %2$d%%</string>
+    <string name="studio_batch_position_reset">وسط‌چین خودکار</string>
 </resources>
