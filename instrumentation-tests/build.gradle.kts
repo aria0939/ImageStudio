@@ -28,7 +28,6 @@ plugins {
 
 val testedProjects = listOf(
     "core/data",
-    "core/games",
     "core/ui",
     "feature/ai-tools",
     "feature/assistant",
