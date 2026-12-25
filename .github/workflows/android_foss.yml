@@ -179,6 +179,7 @@ jobs:
           }
           trap 'adb emu kill || true' EXIT
           boot_emulator "$RUNNER_TEMP/imagestudio-emulator.log"
+          bash ./gradlew :feature:weight-resize:connectedFossDebugAndroidTest --no-daemon --build-cache --max-workers=2 -Pandroid.testInstrumentationRunnerArguments.class=com.t8rin.imagetoolbox.feature.weight_resize.data.BatchBackgroundProcessorInstrumentedTest
           bash ./gradlew :core:ui:connectedFossDebugAndroidTest --no-daemon --build-cache --max-workers=2 -Pandroid.testInstrumentationRunnerArguments.class=com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingTest,com.t8rin.imagetoolbox.core.ui.utils.navigation.ScreenShortcutTest
           mkdir -p "$RUNNER_TEMP/imagestudio-visual-qa"
           qa="$RUNNER_TEMP/imagestudio-visual-qa"
@@ -238,6 +239,8 @@ jobs:
         with:
           name: glass-processing-smoke-reports
           path: |
+            feature/weight-resize/build/reports/androidTests/
+            feature/weight-resize/build/outputs/androidTest-results/
             core/ui/build/reports/androidTests/
             core/ui/build/outputs/androidTest-results/
             ${{ runner.temp }}/imagestudio-emulator*.log

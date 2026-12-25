@@ -72,7 +72,7 @@ internal fun BatchBackgroundSheet(initial:BatchBackground,width:String,height:St
             }
             GlassPanel(Modifier.fillMaxWidth(),radius=14.dp,surface=GlassSurface.Hero) {
                 Row(Modifier.fillMaxWidth().padding(11.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    Icon(Icons.Rounded.BackgroundColor,null,tint=MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Outlined.BackgroundColor,null,tint=MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f)){
                         Text(stringResource(R.string.studio_batch_bg_enabled),fontWeight=FontWeight.Bold,fontSize=14.sp)
                         Text(stringResource(R.string.studio_batch_bg_on_note),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -84,7 +84,7 @@ internal fun BatchBackgroundSheet(initial:BatchBackground,width:String,height:St
                 Column(Modifier.fillMaxWidth().animateContentSize(),verticalArrangement=Arrangement.spacedBy(10.dp)){
                     StudioJellyGrid(labels=listOf(stringResource(R.string.studio_batch_bg_remove),stringResource(R.string.studio_batch_bg_replace)),
                         selectedIndex=if(mode==BatchBackgroundMode.Transparent)0 else 1,columns=2,
-                        icons=listOf(Icons.Rounded.ContractImage,Icons.Rounded.Image),onSelect={mode=if(it==0)BatchBackgroundMode.Transparent else BatchBackgroundMode.Solid})
+                        icons=listOf(Icons.Outlined.ContractImage,Icons.Rounded.Image),onSelect={mode=if(it==0)BatchBackgroundMode.Transparent else BatchBackgroundMode.Solid})
                     if(mode==BatchBackgroundMode.Transparent) {
                         GlassPanel(Modifier.fillMaxWidth(),radius=14.dp,surface=GlassSurface.Hero){
                             Row(Modifier.fillMaxWidth().padding(11.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
@@ -99,7 +99,7 @@ internal fun BatchBackgroundSheet(initial:BatchBackground,width:String,height:St
                         Text(stringResource(R.string.studio_batch_bg_choose),fontWeight=FontWeight.Bold)
                         StudioJellyGrid(labels=listOf(stringResource(R.string.studio_batch_bg_color),stringResource(R.string.studio_batch_bg_gradient),stringResource(R.string.studio_batch_bg_image)),
                             selectedIndex=when(mode){BatchBackgroundMode.Gradient->1;BatchBackgroundMode.Image->2;else->0},
-                            columns=3,icons=listOf(Icons.Rounded.Palette,Icons.Rounded.BackgroundColor,Icons.Rounded.Image),
+                            columns=3,icons=listOf(Icons.Rounded.Palette,Icons.Outlined.BackgroundColor,Icons.Rounded.Image),
                             onSelect={mode=listOf(BatchBackgroundMode.Solid,BatchBackgroundMode.Gradient,BatchBackgroundMode.Image)[it]})
                         when(mode){
                             BatchBackgroundMode.Solid -> ColorPickerRow(color,stringResource(R.string.studio_batch_bg_replacement_color)){color=it}
@@ -146,7 +146,7 @@ internal fun BatchBackgroundSheet(initial:BatchBackground,width:String,height:St
                     }
                     GlassPanel(Modifier.fillMaxWidth(),radius=14.dp,surface=GlassSurface.Hero){
                         Row(Modifier.fillMaxWidth().padding(10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){
-                            Icon(Icons.Rounded.BrushColor,null,tint=MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Outlined.BrushColor,null,tint=MaterialTheme.colorScheme.primary)
                             Column(Modifier.weight(1f)){
                                 Text(stringResource(R.string.studio_batch_bg_refine),fontWeight=FontWeight.Bold)
                                 Text(stringResource(R.string.studio_batch_bg_refine_note),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)

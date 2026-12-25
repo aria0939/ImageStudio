@@ -259,7 +259,7 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                                     }
                                     if(background.enabled) GlassPanel(Modifier.fillMaxWidth(),radius=12.dp,surface=GlassSurface.Hero) {
                                         Row(Modifier.fillMaxWidth().padding(8.dp),verticalAlignment=Alignment.CenterVertically) {
-                                            Icon(Icons.Rounded.BackgroundColor,null,Modifier.size(24.dp),tint=MaterialTheme.colorScheme.primary)
+                                            Icon(Icons.Outlined.BackgroundColor,null,Modifier.size(24.dp),tint=MaterialTheme.colorScheme.primary)
                                             Column(Modifier.weight(1f).padding(start=8.dp)) {
                                                 Text(stringResource(R.string.studio_batch_bg),fontWeight=FontWeight.Bold,fontSize=13.sp)
                                                 Text(stringResource(R.string.studio_batch_bg_final),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -270,7 +270,7 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                                     }
                                     Text(stringResource(R.string.studio_batch_add_step),fontWeight=FontWeight.Bold,fontSize=14.sp)
                                     Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                                        BatchActionTile(stringResource(R.string.studio_batch_resize),Icons.Rounded.ImageResize,!busy&&steps.size<8,Modifier.weight(1f)){modifySteps(steps+BatchStep.Resize)}
+                                        BatchActionTile(stringResource(R.string.studio_batch_resize),Icons.Outlined.ImageResize,!busy&&steps.size<8,Modifier.weight(1f)){modifySteps(steps+BatchStep.Resize)}
                                         Box(Modifier.weight(1f)) {
                                             BatchActionTile(stringResource(R.string.studio_batch_rotate),Icons.Rounded.RotateRight,!busy&&steps.size<8,Modifier.fillMaxWidth()){rotateMenu=true}
                                             DropdownMenu(expanded=rotateMenu,onDismissRequest={rotateMenu=false}) {
@@ -280,7 +280,7 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                                             }
                                         }
                                         BatchActionTile(stringResource(R.string.studio_batch_grayscale),Icons.Rounded.Palette,!busy&&steps.size<8,Modifier.weight(1f)){modifySteps(steps+BatchStep.Grayscale)}
-                                        BatchActionTile(stringResource(R.string.studio_batch_bg),Icons.Rounded.BackgroundColor,!busy,Modifier.weight(1f),subtitle=stringResource(R.string.studio_batch_bg_optional)){showBackground=true}
+                                        BatchActionTile(stringResource(R.string.studio_batch_bg),Icons.Outlined.BackgroundColor,!busy,Modifier.weight(1f),subtitle=stringResource(R.string.studio_batch_bg_optional)){showBackground=true}
                                     }
                                     Text(stringResource(if(background.enabled)R.string.studio_batch_bg_final else R.string.studio_batch_bg_off_note),
                                         fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -440,7 +440,7 @@ private fun BatchResults(component:BatchStudioComponent,verifiedCount:Int,busy:B
                             if(result?.verified==true) TextButton(onClick={save(index+1)},enabled=!busy){Text(stringResource(R.string.save))}
                         }
                         if(result!=null&&component.recipe?.background?.enabled==true) TextButton(onClick={component.openRefine(index+1)},enabled=!busy){
-                            Icon(Icons.Rounded.BrushColor,null,Modifier.size(18.dp));Spacer(Modifier.width(5.dp));Text(stringResource(R.string.studio_batch_tap_refine))
+                            Icon(Icons.Outlined.BrushColor,null,Modifier.size(18.dp));Spacer(Modifier.width(5.dp));Text(stringResource(R.string.studio_batch_tap_refine))
                         }
                     }
                 }
@@ -485,7 +485,7 @@ private fun BatchStep.label():Int=when(this){
     BatchStep.Resize->R.string.studio_batch_resize;BatchStep.Rotate90->R.string.studio_batch_rotate90
     BatchStep.Rotate180->R.string.studio_batch_rotate180;BatchStep.Rotate270->R.string.studio_batch_rotate270;BatchStep.Grayscale->R.string.studio_batch_grayscale
 }
-private fun BatchStep.icon():ImageVector=when(this){BatchStep.Resize->Icons.Rounded.ImageResize;BatchStep.Grayscale->Icons.Rounded.Palette;else->Icons.Rounded.RotateRight}
+private fun BatchStep.icon():ImageVector=when(this){BatchStep.Resize->Icons.Outlined.ImageResize;BatchStep.Grayscale->Icons.Rounded.Palette;else->Icons.Rounded.RotateRight}
 private fun BatchStudioComponent.Failure.label():Int=when(this){
     BatchStudioComponent.Failure.DecodeOrProcessing->R.string.studio_batch_decode_failure
     BatchStudioComponent.Failure.InputLimit->R.string.studio_batch_input_limit
