@@ -596,12 +596,8 @@ internal fun SettingItem(
                 ShowSettingsInLandscapeSettingItem(onClick = component::toggleShowSettingsInLandscape)
             }
 
-            Setting.ShowLoadingGameButton -> {
-                ShowLoadingGameButtonSettingItem(
-                    onClick = component::toggleShowLoadingGameButton,
-                    onGameChange = component::setLoadingGame
-                )
-            }
+            // Kept only for old serialized settings references; not a user-facing action.
+            Setting.ShowLoadingGameButton -> Unit
 
             Setting.UseFullscreenSettings -> {
                 UseFullscreenSettingsSettingItem(

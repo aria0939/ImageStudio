@@ -52,13 +52,11 @@ import com.t8rin.dynamic.theme.ColorTuple
 import com.t8rin.dynamic.theme.DynamicTheme
 import com.t8rin.dynamic.theme.DynamicThemeState
 import com.t8rin.dynamic.theme.rememberDynamicThemeState
-import com.t8rin.imagetoolbox.core.games.presentation.components.LocalArcadeButton
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.rememberAppColorTuple
 import com.t8rin.imagetoolbox.core.ui.utils.animation.AlphaEasing
 import com.t8rin.imagetoolbox.core.ui.utils.animation.FancyTransitionEasing
 import com.t8rin.imagetoolbox.core.ui.utils.helper.DeviceInfo
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedButton
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.rememberEnhancedOverscrollFactory
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.AutoCornersShape
 
@@ -105,15 +103,6 @@ fun ImageToolboxTheme(
         content = {
             val transparency = backgroundTransparency()
             CompositionLocalProvider(
-                LocalArcadeButton provides { onClick, enabled, containerColor, contentColor, buttonContent ->
-                    EnhancedButton(
-                        onClick = onClick,
-                        enabled = enabled,
-                        containerColor = containerColor,
-                        contentColor = contentColor,
-                        content = buttonContent
-                    )
-                },
                 LocalTonalElevationEnabled provides (transparency == 0f && !(settingsState.isAmoledMode &&
                         settingsState.isAmoledModeExtended && settingsState.isNightMode))
             ) {

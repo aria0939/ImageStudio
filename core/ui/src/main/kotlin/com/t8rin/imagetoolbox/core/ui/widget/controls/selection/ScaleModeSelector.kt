@@ -94,6 +94,7 @@ fun ScaleModeSelector(
     titlePadding: PaddingValues = PaddingValues(top = 8.dp),
     titleArrangement: Arrangement.Horizontal = Arrangement.Center,
     entries: List<ImageScaleMode> = ImageScaleMode.defaultEntries(),
+    syncDefaultOnEntry: Boolean = true,
     title: @Composable RowScope.() -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -123,7 +124,7 @@ fun ScaleModeSelector(
     val settingsState = LocalSettingsState.current
 
     LaunchedEffect(settingsState) {
-        if (value != settingsState.defaultImageScaleMode) {
+        if (syncDefaultOnEntry && value != settingsState.defaultImageScaleMode) {
             onValueChange(settingsState.defaultImageScaleMode)
         }
     }

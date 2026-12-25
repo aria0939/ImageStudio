@@ -33,3 +33,6 @@
 - [x] B28: route source inventory, shared compact workspace/dock and file-intake redesign; catalogue spacing and autofocus fix; remove-pages PDF workflow UI.
 - [ ] B28: build and actual emulator PDF export, scroll/search, shared-route regressions. Inspect actual screenshots.
 - [ ] Subsequent targeted audit: direct Compare, settings, gallery, specialty tools, loaded controls and subroutes. Preserve all engines/credits.
+
+- [x] B35: implement native Resize & Convert tab workspace + elastic selection, cold-launch reset, exclude Games runtime and preserve legacy settings/shortcuts.
+- [ ] B35: compile full FOSS, run new geometry/order/shortcut and device regression tests, verify half-size PNG and unchanged originals; inspect screenshots, measure APK size and game code absence, same certificate sign and deliver test APK.

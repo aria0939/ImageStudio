@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resize_title">تغییر اندازه و تبدیل</string>
+    <string name="studio_resize_adjust">تنظیم ابعاد و فرمت تصویر</string>
+    <string name="studio_resize_tab">اندازه</string>
+    <string name="studio_resize_dimensions">ابعاد</string>
+    <string name="studio_resize_pixels">پیکسل (px)</string>
+    <string name="studio_resize_presets">اندازه‌های سریع</string>
+    <string name="studio_resize_more_presets">اندازه‌های بیشتر</string>
+    <string name="studio_resize_keep_ratio">حفظ نسبت تصویر</string>
+    <string name="studio_resize_method">روش تغییر اندازه</string>
+    <string name="studio_resize_output_estimate">حجم تخمینی</string>
+    <string name="studio_resize_save">ذخیره تصویر</string>
+    <string name="studio_resize_format_count">%1$d فرمت</string>
+</resources>

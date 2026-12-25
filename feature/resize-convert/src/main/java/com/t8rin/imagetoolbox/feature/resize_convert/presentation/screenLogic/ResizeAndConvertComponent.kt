@@ -278,7 +278,9 @@ class ResizeAndConvertComponent @AssistedInject internal constructor(
             _imageInfo.update {
                 imageData.imageInfo.copy(
                     width = size.first,
-                    height = size.second
+                    height = size.second,
+                    imageScaleMode = settingsManager.settingsState.value.defaultImageScaleMode,
+                    quality = settingsManager.settingsState.value.defaultQuality.coerceIn(imageData.imageInfo.imageFormat)
                 )
             }
             checkBitmapAndUpdate(
@@ -334,27 +336,16 @@ class ResizeAndConvertComponent @AssistedInject internal constructor(
         commitHistoryFrom(beforeSnapshot)
     }
 
-    fun updateWidth(width: Int) {
-        if (imageInfo.width != width) {
-            finalizePendingHistoryTransaction()
-            val beforeSnapshot = currentHistorySnapshot()
-            _imageInfo.update {
-                it.copy(width = width)
-            }
-            debouncedImageCalculation {
-                checkBitmapAndUpdate(true)
-            }
-            commitHistoryFrom(beforeSnapshot)
-        }
-    }
+    fun updateWidth(width: Int) = updateDimensions(width, imageInfo.height)
 
-    fun updateHeight(height: Int) {
-        if (imageInfo.height != height) {
+    fun updateHeight(height: Int) = updateDimensions(imageInfo.width, height)
+
+    /** Both dimensions change atomically, recording just one undo action for ratio-lock edits. */
+    fun updateDimensions(width: Int, height: Int) {
+        if (imageInfo.width != width || imageInfo.height != height) {
             finalizePendingHistoryTransaction()
             val beforeSnapshot = currentHistorySnapshot()
-            _imageInfo.update {
-                it.copy(height = height)
-            }
+            _imageInfo.update { it.copy(width = width, height = height, sizeInBytes = 0) }
             debouncedImageCalculation {
                 checkBitmapAndUpdate(true)
             }

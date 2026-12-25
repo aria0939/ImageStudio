@@ -22,6 +22,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,15 +69,15 @@ fun ResizeImageField(
     modifier: Modifier = Modifier,
     showWarning: Boolean = false,
     enabled: Boolean = true,
-    shape: Shape = ShapeDefaults.extraLarge
+    shape: Shape = ShapeDefaults.extraLarge,
+    middleControl: (@Composable RowScope.() -> Unit)? = null
 ) {
     Column(
         modifier = modifier
-            .container(shape = shape)
-            .padding(8.dp)
+            .then(if (middleControl == null) Modifier.container(shape = shape).padding(8.dp) else Modifier)
             .animateContentSizeNoClip()
     ) {
-        Row {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             val widthField: @Composable RowScope.() -> Unit = {
                 ResizeImageFieldImpl(
                     value = imageInfo.width.takeIf { it > 0 }
@@ -93,7 +94,7 @@ fun ResizeImageField(
                                 .toIntOrNull() ?: 0
                         )
                     },
-                    shape = ShapeDefaults.smallStart,
+                    shape = if (middleControl == null) ShapeDefaults.smallStart else RoundedCornerShape(12.dp),
                     label = {
                         AutoSizeText(
                             stringResource(
@@ -122,7 +123,7 @@ fun ResizeImageField(
                                 .toIntOrNull() ?: 0
                         )
                     },
-                    shape = ShapeDefaults.smallEnd,
+                    shape = if (middleControl == null) ShapeDefaults.smallEnd else RoundedCornerShape(12.dp),
                     label = {
                         AutoSizeText(
                             stringResource(
@@ -138,7 +139,8 @@ fun ResizeImageField(
             }
 
             widthField()
-            Spacer(modifier = Modifier.width(4.dp))
+            if (middleControl == null) Spacer(modifier = Modifier.width(4.dp))
+            else middleControl(this)
             heightField()
         }
         IcoSizeWarning(

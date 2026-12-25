@@ -70,6 +70,12 @@ class ScreenOrderTest {
     }
 
     @Test
+    fun retiredArcadeIdDoesNotChangeOtherToolPositions() {
+        assertEquals(listOf(6, 36, 91, 22, 2), "6/85/36/91/22/2".toScreenOrder())
+        assertEquals(emptyList<Int>(), "85".toScreenOrder())
+    }
+
+    @Test
     fun ungroupedOrderDoesNotRequireMigration() = runBlocking {
         val preferences = mutablePreferencesOf(SCREEN_ORDER to "7/89/4/24/5")
 

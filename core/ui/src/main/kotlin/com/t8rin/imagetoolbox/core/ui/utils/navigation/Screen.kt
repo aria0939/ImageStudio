@@ -121,13 +121,6 @@ sealed class Screen(
     )
 
     @Serializable
-    data object ArcadeStatistics : Screen(
-        id = -11,
-        title = 0,
-        subtitle = 0
-    )
-
-    @Serializable
     data class Settings(
         val searchQuery: String = "",
         val targetSetting: Setting? = null
@@ -1443,15 +1436,6 @@ sealed class Screen(
         id = 84,
         title = R.string.emoji_kitchen,
         subtitle = R.string.emoji_kitchen_description
-    )
-
-    @Serializable
-    data class ArcadeGames(
-        val game: String? = null
-    ) : Screen(
-        id = 85,
-        title = R.string.arcade_games,
-        subtitle = R.string.arcade_games_sub
     )
 
     @Serializable

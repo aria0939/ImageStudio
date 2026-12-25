@@ -23,6 +23,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ContextUtils.getScreenExtra
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ContextUtils.putScreenExtra
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -37,6 +39,13 @@ class ScreenShortcutTest {
         screens.forEach { screen ->
             assertEquals(screen, Intent().putScreenExtra(screen).getScreenExtra())
         }
+    }
+
+    @Test
+    fun retiredGamesAreAbsentFromTheCatalogueAndLegacyShortcuts() {
+        assertFalse(Screen.typedEntries.flatMap { it.entries }.any { it.id == 85 })
+        assertFalse(Screen.entries.any { it.id == 85 })
+        assertNull(Intent().putExtra("screen_id", 85).getScreenExtra())
     }
 
     @Test

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resize_title">Resize &amp; Convert</string>
+    <string name="studio_resize_adjust">Adjust dimensions &amp; format</string>
+    <string name="studio_resize_tab">Resize</string>
+    <string name="studio_resize_dimensions">Dimensions</string>
+    <string name="studio_resize_pixels">Pixels (px)</string>
+    <string name="studio_resize_presets">Quick presets</string>
+    <string name="studio_resize_more_presets">More presets</string>
+    <string name="studio_resize_keep_ratio">Keep aspect ratio</string>
+    <string name="studio_resize_method">Resize method</string>
+    <string name="studio_resize_output_estimate">Est. output</string>
+    <string name="studio_resize_save">Save image</string>
+    <string name="studio_resize_format_count">%1$d formats</string>
+</resources>

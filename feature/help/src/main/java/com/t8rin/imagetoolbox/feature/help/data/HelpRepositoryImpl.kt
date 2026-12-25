@@ -209,7 +209,6 @@ import com.t8rin.imagetoolbox.core.resources.icons.Snowflake
 import com.t8rin.imagetoolbox.core.resources.icons.Speed
 import com.t8rin.imagetoolbox.core.resources.icons.SplitAlt
 import com.t8rin.imagetoolbox.core.resources.icons.Stacks
-import com.t8rin.imagetoolbox.core.resources.icons.StadiaController
 import com.t8rin.imagetoolbox.core.resources.icons.Stylus
 import com.t8rin.imagetoolbox.core.resources.icons.Suffix
 import com.t8rin.imagetoolbox.core.resources.icons.SwapVerticalCircle
@@ -1021,31 +1020,6 @@ internal class HelpRepositoryImpl @Inject constructor() : HelpRepository {
                 R.string.help_tip_skip_file_picking_step_1,
                 R.string.help_tip_skip_file_picking_step_2,
                 R.string.help_tip_skip_file_picking_step_3
-            )
-        ),
-        tip(
-            id = "arcade-games",
-            title = R.string.arcade_games,
-            subtitle = R.string.arcade_games_sub,
-            icon = Icons.Outlined.StadiaController,
-            category = gettingStarted,
-            deepLink = Screen.ArcadeGames(),
-            steps = listOf(
-                R.string.help_tip_arcade_games,
-                R.string.help_tip_arcade_catalog,
-                R.string.help_tip_arcade_statistics
-            )
-        ),
-        tip(
-            id = "setting-games-while-waiting",
-            title = R.string.show_loading_game_button,
-            subtitle = R.string.show_loading_game_button_sub,
-            icon = Icons.Outlined.StadiaController,
-            category = customization,
-            deepLink = Screen.Settings(targetSetting = Setting.ShowLoadingGameButton),
-            steps = listOf(
-                R.string.help_tip_loading_games,
-                R.string.help_tip_loading_game_choice
             )
         ),
         tip(

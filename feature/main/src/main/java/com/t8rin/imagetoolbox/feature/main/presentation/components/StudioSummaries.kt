@@ -74,7 +74,6 @@ internal fun Screen.studioSummary(): Int = when (title) {
     R.string.emoji_kitchen -> R.string.studio_summary_emoji_kitchen
     R.string.svg_tools -> R.string.studio_summary_svg_tools
     R.string.tiff_tools -> R.string.studio_summary_tiff_tools
-    R.string.arcade_games -> R.string.studio_summary_arcade_games
     R.string.images_to_pdf -> R.string.studio_summary_images_to_pdf
     R.string.batch_rename -> R.string.studio_summary_batch_rename
     R.string.photomosaic -> R.string.studio_summary_photomosaic

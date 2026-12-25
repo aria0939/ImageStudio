@@ -200,6 +200,24 @@ def tools():
     (OUT/"02-jelly-transition.png").write_bytes(adb("exec-out","screencap","-p"))
     capture("02-all-tools","All tools")
     assert not find(read_ui(),"Start with an image"), "Tools route did not open"
+    # B35: a closed process must launch Home instead of the previous tool tab.
+    adb("shell","am","force-stop",PKG)
+    adb("shell","am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER",
+        "-n",PKG+"/com.t8rin.imagetoolbox.app.presentation.AppActivity")
+    capture("25-relaunch-home","Start with an image")
+    assert not find(read_ui(),"All tools"), "Relaunch restored the Tools workspace"
+    tap("Tools",bottom=True)
+    capture("25-tools-no-games","All tools")
+    tap("Find a tool")
+    adb("shell","input","text","Games")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    time.sleep(2)
+    raw=read_ui()
+    for title in ("Arcade Games","Games while waiting"):
+        assert not find(raw,title), f"Removed game route still reachable: {title}"
+    snapshot("25-games-search")
+    tap("Clear")
+    wait_for("Single Edit")
 
     raw=read_ui()
     assert not any(n.get("focused")=="true" for n in find(raw,"Find a tool")), "Opening Tools focused search"
@@ -385,6 +403,64 @@ def batch():
 def conversion_workspace(route,tag):
     open_picker(1)
     find_action(route)
+    if tag=="resize-convert":
+        capture("25-resize-convert","Save image")
+        wait_for("Original")
+        wait_for("Output")
+        for label in ("Resize","Format","Image","Options"):
+            assert find(read_ui(),label), "Missing segmented tool tab: "+label
+        tap("Format",bottom=True)
+        capture("25-resize-format","Image Format")
+        scroll_dialog_to("PNG")
+        tap("PNG")
+        capture("25-resize-png","PNG")
+        tap("Image",bottom=True)
+        snapshot("25-resize-image")
+        tap("Options",bottom=True)
+        snapshot("25-resize-options")
+        tap("Resize",bottom=True)
+        capture("25-resize-return","Save image")
+        scroll_dialog_to("50%")
+        tap("50%")
+        snapshot("25-resize-half")
+        source_path="/sdcard/Pictures/StudioQA/StudioQA-1.png"
+        source_sha=adb("shell","sha256sum",source_path)
+        def png_paths():
+            return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+        before=png_paths()
+        tap("Save image",bottom=True)
+        verified=False
+        for _ in range(15):
+            for i,path in enumerate(sorted(png_paths()-before)):
+                dest=OUT/f"25-resize-output-{i}.png"
+                adb("pull",path,str(dest))
+                data=dest.read_bytes()
+                if data.startswith(b"\x89PNG\r\n\x1a\n") and len(data)>24 and struct.unpack(">II",data[16:24])==(384,256):
+                    verified=True
+                    break
+            if verified: break
+            time.sleep(2)
+        assert verified, "No actual half-size PNG output saved from Resize & Convert"
+        assert adb("shell","sha256sum",source_path)==source_sha, "Resize overwrote its source"
+        print("PASS: verified half-size PNG (384×256) and original SHA",flush=True)
+        # Retained tasks from a killed background process must not restore the
+        # expensive editor stack. Unlike force-stop this keeps the task record.
+        adb("shell","input","keyevent","KEYCODE_HOME")
+        time.sleep(2)
+        adb("shell","am","kill",PKG)
+        for _ in range(10):
+            try:
+                running=adb("shell","pidof",PKG).strip()
+            except subprocess.CalledProcessError:
+                running=b""
+            if not running: break
+            time.sleep(1)
+        assert not running, "Unable to kill background editor for cold-restart test"
+        adb("shell","am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER",
+            "-f","0x10200000","-n",PKG+"/com.t8rin.imagetoolbox.app.presentation.AppActivity")
+        capture("25-loaded-resize-relaunch-home","Start with an image")
+        assert not find(read_ui(),"Save image"), "Relaunch restored the editor"
+        return
     capture("17-"+tag,"Adjust & export")
     tap("Focus preview")
     capture("17-"+tag+"-canvas",route)

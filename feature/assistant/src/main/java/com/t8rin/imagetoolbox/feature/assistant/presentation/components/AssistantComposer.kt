@@ -17,7 +17,6 @@
 
 package com.t8rin.imagetoolbox.feature.assistant.presentation.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,7 +59,6 @@ import com.t8rin.imagetoolbox.core.resources.icons.Add
 import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
 import com.t8rin.imagetoolbox.core.resources.icons.KeyboardArrowDown
 import com.t8rin.imagetoolbox.core.resources.icons.Square
-import com.t8rin.imagetoolbox.core.resources.icons.StadiaController
 import com.t8rin.imagetoolbox.core.ui.theme.DisabledAlpha
 import com.t8rin.imagetoolbox.core.ui.theme.surfaceBackground
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedButton
@@ -77,9 +75,6 @@ internal fun AssistantComposer(
     onSend: () -> Unit,
     onPickImages: () -> Unit,
     onShowModels: () -> Unit,
-    showGameButton: Boolean,
-    showGame: Boolean,
-    onToggleGame: () -> Unit,
     compact: Boolean
 ) {
     val busy = component.isGenerating
@@ -163,27 +158,6 @@ internal fun AssistantComposer(
                 Icon(Icons.Rounded.Add, stringResource(R.string.add_image))
             }
             Spacer(Modifier.weight(1f))
-            AnimatedVisibility(
-                visible = showGameButton
-            ) {
-                EnhancedIconButton(
-                    onClick = onToggleGame,
-                    containerColor = if (showGame) {
-                        MaterialTheme.colorScheme.tertiary
-                    } else {
-                        MaterialTheme.colorScheme.tertiaryContainer
-                    }
-                ) {
-                    Icon(
-                        imageVector = if (showGame) {
-                            Icons.Rounded.StadiaController
-                        } else {
-                            Icons.Outlined.StadiaController
-                        },
-                        contentDescription = null
-                    )
-                }
-            }
             EnhancedButton(
                 onClick = onShowModels,
                 containerColor = MaterialTheme.colorScheme.surface,

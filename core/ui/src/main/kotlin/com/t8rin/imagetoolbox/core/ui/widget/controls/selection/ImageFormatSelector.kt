@@ -61,6 +61,7 @@ import com.t8rin.imagetoolbox.core.resources.icons.ImagesearchRoller
 import com.t8rin.imagetoolbox.core.settings.domain.model.FilenameBehavior
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSimpleSettingsInteractor
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
 import com.t8rin.imagetoolbox.core.ui.utils.helper.AppToastHost
 import com.t8rin.imagetoolbox.core.ui.utils.helper.toModel
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedChip
@@ -94,7 +95,8 @@ fun ImageFormatSelector(
         )
     },
     onAutoClick: (() -> Unit)? = null,
-    autoText: String = stringResource(R.string.auto)
+    autoText: String = stringResource(R.string.auto),
+    studioCompact: Boolean = false
 ) {
     val settingsState = LocalSettingsState.current
 
@@ -125,10 +127,10 @@ fun ImageFormatSelector(
 
     Column(
         modifier = modifier
-            .container(
+            .then(if (studioCompact) Modifier else Modifier.container(
                 shape = shape,
                 color = backgroundColor
-            )
+            ))
             .animateContentSizeNoClip(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -169,7 +171,14 @@ fun ImageFormatSelector(
                 Spacer(Modifier.height(4.dp))
                 title(this)
 
-                AnimatedContent(
+                if (studioCompact && enableItemsCardBackground && onAutoClick == null) {
+                    StudioJellyGrid(
+                        labels = entries.map { it.title },
+                        selectedIndex = entries.indexOfFirst { value in it.formats },
+                        columns = 4,
+                        onSelect = { onValueChange(entries[it].formats.first()) }
+                    )
+                } else AnimatedContent(
                     targetState = entries,
                     modifier = Modifier.fillMaxWidth()
                 ) { items ->
@@ -257,22 +266,31 @@ fun ImageFormatSelector(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp)
-                    .container(
-                        color = MaterialTheme.colorScheme.surface,
-                        resultPadding = 0.dp,
-                        shape = ShapeDefaults.byIndex(1, entriesSize),
-                    )
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .then(if (studioCompact) Modifier else Modifier
+                        .padding(horizontal = 8.dp)
+                        .container(
+                            color = MaterialTheme.colorScheme.surface,
+                            resultPadding = 0.dp,
+                            shape = ShapeDefaults.byIndex(1, entriesSize)
+                        )
+                        .padding(horizontal = 16.dp, vertical = 12.dp)),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
                     text = stringResource(R.string.compression_type),
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Medium
+                    textAlign = if (studioCompact) TextAlign.Start else TextAlign.Center,
+                    fontWeight = if (studioCompact) FontWeight.Bold else FontWeight.Medium,
+                    modifier = if (studioCompact) Modifier.fillMaxWidth() else Modifier
                 )
-                Spacer(modifier = Modifier.height(16.dp))
-                AnimatedContent(
+                Spacer(modifier = Modifier.height(if (studioCompact) 8.dp else 16.dp))
+                if (studioCompact) {
+                    StudioJellyGrid(
+                        labels = filteredFormats.map { it.title },
+                        selectedIndex = filteredFormats.indexOf(value),
+                        columns = 2,
+                        onSelect = { onValueChange(filteredFormats[it]) }
+                    )
+                } else AnimatedContent(
                     targetState = filteredFormats,
                     modifier = Modifier.fillMaxWidth()
                 ) { items ->

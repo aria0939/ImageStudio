@@ -36,10 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import com.t8rin.imagetoolbox.core.games.presentation.components.utils.ArcadeGameRegistry
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.DeleteSweep
@@ -52,7 +49,6 @@ import com.t8rin.imagetoolbox.core.ui.widget.text.isKeyboardVisibleAsState
 import com.t8rin.imagetoolbox.feature.assistant.presentation.components.AssistantComposer
 import com.t8rin.imagetoolbox.feature.assistant.presentation.components.AssistantConversation
 import com.t8rin.imagetoolbox.feature.assistant.presentation.components.AssistantGalleryPreview
-import com.t8rin.imagetoolbox.feature.assistant.presentation.components.AssistantGameLayout
 import com.t8rin.imagetoolbox.feature.assistant.presentation.components.AssistantModelSheet
 import com.t8rin.imagetoolbox.feature.assistant.presentation.components.AssistantTopBar
 import com.t8rin.imagetoolbox.feature.assistant.presentation.screenLogic.AssistantComponent
@@ -69,21 +65,6 @@ fun AssistantContent(
     val busy = component.isGenerating
 
     val settings = LocalSettingsState.current
-    var showGame by rememberSaveable(settings.showLoadingGameButton, component.messages.isEmpty()) {
-        mutableStateOf(false)
-    }
-    var gameName by rememberSaveable {
-        mutableStateOf(
-            ArcadeGameRegistry.pickGame(
-                selection = settings.loadingGame,
-                favorites = settings.favoriteArcadeGames
-            )?.name
-        )
-    }
-    val gameVisible = showGame && settings.showLoadingGameButton
-
-    val focus = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val keyboardVisible by isKeyboardVisibleAsState()
     val modelReady = AssistantModels.isSupported() && component.installations.any {
@@ -102,19 +83,6 @@ fun AssistantContent(
         if (uris.isNotEmpty()) {
             component.updateSelectedUris(component.selectedUris + uris.map { it.toString() })
         }
-    }
-
-    fun toggleGame() {
-        if (!showGame) {
-            focus.clearFocus()
-            keyboard?.hide()
-            gameName = ArcadeGameRegistry.pickGame(
-                selection = settings.loadingGame,
-                favorites = settings.favoriteArcadeGames,
-                previous = gameName
-            )?.name
-        }
-        showGame = !showGame
     }
 
     fun send() {
@@ -157,35 +125,23 @@ fun AssistantContent(
                     onSend = ::send,
                     onPickImages = picker::pickImage,
                     onShowModels = { showModels = true },
-                    showGameButton = settings.showLoadingGameButton && (busy || gameVisible),
-                    showGame = gameVisible,
-                    onToggleGame = ::toggleGame,
                     compact = isLandscape
                 )
             }
         }
     ) { padding ->
-        AssistantGameLayout(
+        AssistantConversation(
+            component = component,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .consumeWindowInsets(padding),
-            game = gameName?.let(ArcadeGameRegistry::find),
-            gameVisible = gameVisible,
-            isPaused = showModels || showClearConversation || component.galleryPreviewUri != null,
-            isLandscape = isLandscape,
-            keyboardVisible = keyboardVisible
-        ) { modifier ->
-            AssistantConversation(
-                component = component,
-                modifier = modifier,
-                modelReady = modelReady,
-                showSetup = showSetup,
-                onShowModels = { showModels = true },
-                followLatest = followLatest,
-                onFollowLatestChange = { followLatest = it }
-            )
-        }
+            modelReady = modelReady,
+            showSetup = showSetup,
+            onShowModels = { showModels = true },
+            followLatest = followLatest,
+            onFollowLatestChange = { followLatest = it }
+        )
     }
 
     AssistantGalleryPreview(component)

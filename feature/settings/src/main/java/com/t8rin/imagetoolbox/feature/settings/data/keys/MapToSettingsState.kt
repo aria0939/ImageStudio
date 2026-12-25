@@ -258,7 +258,8 @@ internal fun Preferences.toSettingsState(
     } ?: default.colorBlindType,
     favoriteScreenList = this[FAVORITE_SCREENS]?.split("/")?.mapNotNull {
         it.toIntOrNull()
-    }?.takeIf { it.isNotEmpty() } ?: default.favoriteScreenList,
+    }?.filterNot { it == RETIRED_ARCADE_SCREEN_ID }
+        ?.takeIf { it.isNotEmpty() } ?: default.favoriteScreenList,
     isLinkPreviewEnabled = this[IS_LINK_PREVIEW_ENABLED] ?: default.isLinkPreviewEnabled,
     defaultDrawColor = this[DEFAULT_DRAW_COLOR]?.let { ColorModel(it) }
         ?: default.defaultDrawColor,
@@ -509,8 +510,11 @@ private fun Set<String>?.toCustomFonts(): List<DomainFontFamily.Custom> = this?.
     )
 } ?: emptyList()
 
+private const val RETIRED_ARCADE_SCREEN_ID = 85
+
 internal fun String?.toScreenOrder(): List<Int> =
-    this?.split("/")?.mapNotNull { it.toIntOrNull() }.orEmpty()
+    this?.split("/")?.mapNotNull { it.toIntOrNull() }
+        ?.filterNot { it == RETIRED_ARCADE_SCREEN_ID }.orEmpty()
 
 internal fun Preferences.arcadeGameOrder(): List<String> =
     this[ARCADE_GAME_ORDER]?.split("/").orEmpty()

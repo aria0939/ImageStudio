@@ -34,8 +34,6 @@ import com.t8rin.imagetoolbox.feature.ai_tools.presentation.AiToolsContent
 import com.t8rin.imagetoolbox.feature.ai_tools.presentation.screenLogic.AiToolsComponent
 import com.t8rin.imagetoolbox.feature.apng_tools.presentation.ApngToolsContent
 import com.t8rin.imagetoolbox.feature.apng_tools.presentation.screenLogic.ApngToolsComponent
-import com.t8rin.imagetoolbox.feature.arcade_games.presentation.ArcadeGamesContent
-import com.t8rin.imagetoolbox.feature.arcade_games.presentation.screenLogic.ArcadeGamesComponent
 import com.t8rin.imagetoolbox.feature.archive_tools.presentation.ArchiveToolsContent
 import com.t8rin.imagetoolbox.feature.archive_tools.presentation.screenLogic.ArchiveToolsComponent
 import com.t8rin.imagetoolbox.feature.ascii_art.presentation.AsciiArtContent
@@ -211,9 +209,7 @@ import com.t8rin.imagetoolbox.feature.svg_tools.presentation.root.RootSvgToolsCo
 import com.t8rin.imagetoolbox.feature.svg_tools.presentation.root.screenLogic.RootSvgToolsComponent
 import com.t8rin.imagetoolbox.feature.tiff_tools.presentation.TiffToolsContent
 import com.t8rin.imagetoolbox.feature.tiff_tools.presentation.screenLogic.TiffToolsComponent
-import com.t8rin.imagetoolbox.feature.usage_statistics.presentation.ArcadeStatisticsContent
 import com.t8rin.imagetoolbox.feature.usage_statistics.presentation.UsageStatisticsContent
-import com.t8rin.imagetoolbox.feature.usage_statistics.presentation.screenLogic.ArcadeStatisticsComponent
 import com.t8rin.imagetoolbox.feature.usage_statistics.presentation.screenLogic.UsageStatisticsComponent
 import com.t8rin.imagetoolbox.feature.wallpapers_export.presentation.WallpapersExportContent
 import com.t8rin.imagetoolbox.feature.wallpapers_export.presentation.screenLogic.WallpapersExportComponent
@@ -266,16 +262,6 @@ internal sealed interface NavigationChild {
 
         @Composable
         override fun Content() = ApngToolsContent(component)
-    }
-
-    class ArcadeGames(private val component: ArcadeGamesComponent) : NavigationChild {
-        @Composable
-        override fun Content() = ArcadeGamesContent(component)
-    }
-
-    class ArcadeStatistics(private val component: ArcadeStatisticsComponent) : NavigationChild {
-        @Composable
-        override fun Content() = ArcadeStatisticsContent(component)
     }
 
     class Cipher(private val component: CipherComponent) : NavigationChild {

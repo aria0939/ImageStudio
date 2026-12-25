@@ -24,7 +24,6 @@ import com.t8rin.imagetoolbox.color_tools.presentation.screenLogic.ColorToolsCom
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
 import com.t8rin.imagetoolbox.feature.ai_tools.presentation.screenLogic.AiToolsComponent
 import com.t8rin.imagetoolbox.feature.apng_tools.presentation.screenLogic.ApngToolsComponent
-import com.t8rin.imagetoolbox.feature.arcade_games.presentation.screenLogic.ArcadeGamesComponent
 import com.t8rin.imagetoolbox.feature.archive_tools.presentation.screenLogic.ArchiveToolsComponent
 import com.t8rin.imagetoolbox.feature.ascii_art.presentation.screenLogic.AsciiArtComponent
 import com.t8rin.imagetoolbox.feature.assistant.presentation.screenLogic.AssistantComponent
@@ -214,7 +213,6 @@ import com.t8rin.imagetoolbox.feature.svg_tools.presentation.images_to_svg.scree
 import com.t8rin.imagetoolbox.feature.svg_tools.presentation.optimizer.screenLogic.SvgOptimizerComponent
 import com.t8rin.imagetoolbox.feature.svg_tools.presentation.root.screenLogic.RootSvgToolsComponent
 import com.t8rin.imagetoolbox.feature.tiff_tools.presentation.screenLogic.TiffToolsComponent
-import com.t8rin.imagetoolbox.feature.usage_statistics.presentation.screenLogic.ArcadeStatisticsComponent
 import com.t8rin.imagetoolbox.feature.usage_statistics.presentation.screenLogic.UsageStatisticsComponent
 import com.t8rin.imagetoolbox.feature.wallpapers_export.presentation.screenLogic.WallpapersExportComponent
 import com.t8rin.imagetoolbox.feature.watermarking.presentation.screenLogic.WatermarkingComponent
@@ -282,8 +280,6 @@ internal class ChildProvider @Inject constructor(
     private val weightResizeComponentFactory: WeightResizeComponent.Factory,
     private val batchStudioComponentFactory: BatchStudioComponent.Factory,
     private val archiveToolsComponentFactory: ArchiveToolsComponent.Factory,
-    private val arcadeGamesComponentFactory: ArcadeGamesComponent.Factory,
-    private val arcadeStatisticsComponentFactory: ArcadeStatisticsComponent.Factory,
     private val easterEggComponentFactory: EasterEggComponent.Factory,
     private val colorToolsComponentFactory: ColorToolsComponent.Factory,
     private val librariesInfoComponentFactory: LibrariesInfoComponent.Factory,
@@ -341,23 +337,6 @@ internal class ChildProvider @Inject constructor(
         config: Screen,
         componentContext: ComponentContext
     ): NavigationChild = when (config) {
-        is Screen.ArcadeGames -> NavigationChild.ArcadeGames(
-            arcadeGamesComponentFactory(
-                componentContext = componentContext,
-                config = config,
-                onGoBack = ::navigateBack,
-                onNavigate = ::navigateTo
-            )
-        )
-
-        Screen.ArcadeStatistics -> NavigationChild.ArcadeStatistics(
-            arcadeStatisticsComponentFactory(
-                componentContext = componentContext,
-                onGoBack = ::navigateBack,
-                onNavigate = ::navigateTo
-            )
-        )
-
         Screen.ColorTools -> ColorTools(
             colorToolsComponentFactory(
                 componentContext = componentContext,

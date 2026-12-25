@@ -18,7 +18,6 @@
 package com.t8rin.imagetoolbox.core.ui.utils.navigation
 
 import androidx.annotation.StringRes
-import com.t8rin.imagetoolbox.core.games.presentation.components.utils.ArcadeGameRegistry
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ContextUtils.getStringEnglish
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen.AiTools
@@ -114,7 +113,6 @@ fun Screen.matchesSearchQuery(query: String): Boolean {
 
 fun Screen.searchText(resolveString: (Int) -> String): String {
     val typeStrings = when (this) {
-        is Screen.ArcadeGames -> ArcadeGameRegistry.games.map { it.title }
         is ApngTools -> type?.let { listOf(it.title, it.subtitle) }
         is Filter -> type?.let { listOf(it.title, it.subtitle) }
         is GifTools -> type?.let { listOf(it.title, it.subtitle) }
@@ -237,7 +235,5 @@ private fun Screen.searchKeywordsRes(): Int? = when (this) {
     is LibraryDetails,
     is Screen.Assistant,
     is Help,
-    is UsageStatistics,
-    is Screen.ArcadeGames,
-    is Screen.ArcadeStatistics -> null
+    is UsageStatistics -> null
 }
