@@ -137,9 +137,13 @@ tap("Application license")
 capture("24-settings-license-text", "Close")
 assert b"ImageToolbox" in read_ui() and b"Apache License" in read_ui(), "Application license or copyright missing"
 tap("Close")
+# Returning from the licenses page restores the Settings query and keyboard.
+# Verify the actual back stack, then close Search via its own back control.
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
-wait_for("Settings")
-tap("Settings", bottom=True)
+capture("24-settings-license-return", "Open Source Licenses")
+tap("Exit")
+capture("24-settings-license-exit-search", "Appearance")
+assert_main_tabs()
 tap("Home", bottom=True)
 capture("09-home-return", "Start with an image")
 # Home's settings icon enters the same tab, not a separate settings route.
