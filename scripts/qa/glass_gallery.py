@@ -193,11 +193,23 @@ def find_action(label):
 
 def tools():
     launch_home()
+    # A separate, newly installed AVD displays first-launch onboarding as a
+    # modal on top of Home. Dismiss only the observed onboarding control.
+    raw=read_ui()
+    if find(raw,"Welcome to Image Studio") and find(raw,"Skip"):
+        tap("Skip")
+        for _ in range(10):
+            raw=read_ui()
+            if not find(raw,"Welcome to Image Studio"):
+                break
+            time.sleep(1)
+        assert not find(raw,"Welcome to Image Studio"), "Onboarding did not dismiss"
     capture("01-home-reference-size","Start with an image")
     raw=wait_for("Tools")
     x,y=bounds(find(raw,"Tools")[-1])
     adb("shell","input","tap",str(x),str(y))
     (OUT/"02-jelly-transition.png").write_bytes(adb("exec-out","screencap","-p"))
+    wait_for("Tool options")
     capture("02-all-tools","All tools")
     assert not find(read_ui(),"Start with an image"), "Tools route did not open"
     # B35: a closed process must launch Home instead of the previous tool tab.
@@ -210,7 +222,14 @@ def tools():
     raw=read_ui()
     assert find(raw,"Your images. Your way.") and not find(raw,"Tool options") and not find(raw,"Single Edit"), "Relaunch restored the Tools workspace"
     tap("Tools",bottom=True)
+    wait_for("Tool options")
     capture("25-tools-no-games","All tools")
+    raw=read_ui()
+    assert not any(n.get("focused")=="true" for n in find(raw,"Find a tool")), "Opening Tools focused search"
+    assert not re.search(r"mInputShown=true",adb("shell","dumpsys","input_method").decode(errors="ignore")), "Opening Tools showed keyboard"
+    tap("Tools",bottom=True)
+    raw=read_ui()
+    assert not any(n.get("focused")=="true" for n in find(raw,"Find a tool")), "Retapping Tools focused search"
     tap("Find a tool")
     adb("shell","input","text","Games")
     adb("shell","input","keyevent","KEYCODE_BACK")
@@ -223,12 +242,6 @@ def tools():
     tap("Clear")
     wait_for("Single Edit")
 
-    raw=read_ui()
-    assert not any(n.get("focused")=="true" for n in find(raw,"Find a tool")), "Opening Tools focused search"
-    assert not re.search(r"mInputShown=true",adb("shell","dumpsys","input_method").decode(errors="ignore")), "Opening Tools showed keyboard"
-    tap("Tools",bottom=True)
-    raw=read_ui()
-    assert not any(n.get("focused")=="true" for n in find(raw,"Find a tool")), "Retapping Tools focused search"
     tap("Find a tool")
     adb("shell","input","text","Crop")
     adb("shell","input","keyevent","KEYCODE_BACK")
