@@ -7,14 +7,30 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 enum class BatchStep { Resize, Rotate90, Rotate180, Rotate270, Grayscale }
+enum class BatchBackgroundMode { Off, Transparent, Solid, Gradient, Image }
+enum class BatchBackgroundModel { Balanced, Detail }
+data class BatchBackground(
+    val mode: BatchBackgroundMode = BatchBackgroundMode.Off,
+    val color: Int = -1,
+    val endColor: Int = 0xffc7d7e8.toInt(),
+    val model: BatchBackgroundModel = BatchBackgroundModel.Balanced,
+    val paddingPercent: Int = 8
+) {
+    val enabled: Boolean get() = mode != BatchBackgroundMode.Off
+    val valid: Boolean get() = paddingPercent in 0..30
+}
 
 /** Ordered operations are config-only; no URI or user media is persisted. */
 data class BatchRecipe(
     val requirements: ReadyUploadRequirements,
-    val steps: List<BatchStep>
+    val steps: List<BatchStep>,
+    val background: BatchBackground = BatchBackground()
 ) {
     val valid: Boolean
-        get() = requirements.valid && requirements.maxKiB <= 8192 && steps.size <= 8
+        get() = requirements.valid && requirements.maxKiB <= 8192 && steps.size <= 8 &&
+            background.valid && (!background.enabled ||
+                (requirements.maxWidth.toLong() * requirements.maxHeight <= MAX_CANVAS_PIXELS &&
+                    (background.mode != BatchBackgroundMode.Transparent || requirements.format != ReadyUploadFormat.JPG)))
 
     fun expectedSize(width: Int, height: Int): Pair<Int, Int> {
         require(valid && width > 0 && height > 0)
@@ -26,28 +42,35 @@ data class BatchRecipe(
                 else -> size
             }
         }
-        return size
+        return if (background.enabled) requirements.maxWidth to requirements.maxHeight else size
     }
 
     /** Stable v1 format for local recipe presets. No source path or content. */
     fun encode(): String {
         require(valid)
-        return listOf("1", requirements.maxWidth, requirements.maxHeight, requirements.maxKiB,
-            requirements.format.name, steps.joinToString(",") { it.name }).joinToString("|")
+        return listOf("2", requirements.maxWidth, requirements.maxHeight, requirements.maxKiB,
+            requirements.format.name, steps.joinToString(",") { it.name },
+            background.mode.name, background.color, background.endColor, background.model.name,
+            background.paddingPercent).joinToString("|")
     }
 
     companion object {
         const val MAX_IMAGES = 20
         const val MAX_PIXELS = 24_000_000L
+        const val MAX_CANVAS_PIXELS = 12_000_000L
         const val MAX_OUTPUT_BYTES = 32 * 1024 * 1024L
         const val MAX_PRESETS = 20
 
         fun decode(encoded: String): BatchRecipe? = runCatching {
-            val p = encoded.split("|", limit = 6)
-            require(p.size == 6 && p[0] == "1")
+            val p = encoded.split("|")
+            require((p.size == 6 && p[0] == "1") || (p.size == 11 && p[0] == "2"))
             val requirements = ReadyUploadRequirements(p[1].toInt(), p[2].toInt(), p[3].toInt(),
                 ReadyUploadFormat.valueOf(p[4]))
-            BatchRecipe(requirements, p[5].takeIf(String::isNotEmpty)?.split(",")?.map { BatchStep.valueOf(it) }.orEmpty())
+            val background = if (p[0] == "2") BatchBackground(
+                BatchBackgroundMode.valueOf(p[6]), p[7].toInt(), p[8].toInt(),
+                BatchBackgroundModel.valueOf(p[9]), p[10].toInt()
+            ) else BatchBackground()
+            BatchRecipe(requirements, p[5].takeIf(String::isNotEmpty)?.split(",")?.map { BatchStep.valueOf(it) }.orEmpty(), background)
                 .takeIf { it.valid }
         }.getOrNull()
     }

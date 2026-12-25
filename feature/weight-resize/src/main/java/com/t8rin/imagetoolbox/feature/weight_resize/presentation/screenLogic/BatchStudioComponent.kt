@@ -1,11 +1,13 @@
 package com.t8rin.imagetoolbox.feature.weight_resize.presentation.screenLogic
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.t8rin.imagetoolbox.core.domain.coroutines.DispatchersHolder
 import com.t8rin.imagetoolbox.core.domain.image.ImageGetter
 import com.t8rin.imagetoolbox.core.domain.image.ImageTransformer
@@ -19,11 +21,19 @@ import com.t8rin.imagetoolbox.core.ui.utils.BaseComponent
 import com.t8rin.imagetoolbox.feature.weight_resize.domain.BatchArchiveEntry
 import com.t8rin.imagetoolbox.feature.weight_resize.domain.BatchRecipe
 import com.t8rin.imagetoolbox.feature.weight_resize.domain.BatchStep
+import com.t8rin.imagetoolbox.feature.weight_resize.domain.BatchBackgroundModel
+import com.t8rin.imagetoolbox.feature.weight_resize.domain.BatchBackgroundMode
+import com.t8rin.imagetoolbox.feature.weight_resize.data.BatchBackgroundProcessor
+import com.t8rin.imagetoolbox.feature.weight_resize.data.libType
+import com.t8rin.neural_tools.bgremover.BgRemover
+import kotlinx.coroutines.flow.collect
 import com.t8rin.imagetoolbox.feature.weight_resize.domain.makeBatchArchive
 import com.t8rin.imagetoolbox.feature.weight_resize.domain.WeightImageScaler
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -38,11 +48,59 @@ class BatchStudioComponent @AssistedInject internal constructor(
     private val imageScaler: WeightImageScaler<Bitmap>,
     private val filterProvider: FilterProvider<Bitmap>,
     private val fileController: FileController,
+    @ApplicationContext private val appContext: Context,
     dispatchersHolder: DispatchersHolder
 ) : BaseComponent(dispatchersHolder, componentContext) {
 
     enum class Status { Setup, Processing, Finished, Cancelled, PreparingArchive, Destination, Saving, Saved, SaveFailed }
-    enum class Failure { DecodeOrProcessing, InputLimit, OutputLimit, Validation }
+    enum class Failure { DecodeOrProcessing, InputLimit, OutputLimit, Validation, Background, ExactSizeLimit }
+    data class RefineDraft(val index: Int, val original: Bitmap, val cutout: Bitmap, val undo: Bitmap? = null)
+    private val _backgroundUri = mutableStateOf<Uri?>(null)
+    val backgroundUri by _backgroundUri
+    private var recipeBackgroundUri: Uri? = null
+    private val correctedMasks = mutableMapOf<Int, File>()
+    private fun clearMasks() { correctedMasks.values.forEach { it.delete() }; correctedMasks.clear() }
+    init { doOnDestroy { clearMasks() } }
+    private val _detailReady = mutableStateOf(false)
+    val detailReady by _detailReady
+    private val _modelDownload = mutableStateOf<Float?>(null)
+    val modelDownload by _modelDownload
+    private val _modelError = mutableStateOf(false)
+    val modelError by _modelError
+    private var modelWork: Job? = null
+    private val _refine = mutableStateOf<RefineDraft?>(null)
+    val refine by _refine
+    private val _refineBusy = mutableStateOf(false)
+    val refineBusy by _refineBusy
+    private val _refineError = mutableStateOf(false)
+    val refineError by _refineError
+    fun chooseBackground(uri: Uri?) {
+        if (busy) return
+        _backgroundUri.value = uri?.takeUnless { it == Uri.EMPTY }
+        invalidate()
+    }
+    fun checkDetailModel() {
+        componentScope.launch {
+            _detailReady.value = withContext(defaultDispatcher) {
+                runCatching { BgRemover.getRemover(BatchBackgroundModel.Detail.libType()).checkModel() }.getOrDefault(false)
+            }
+        }
+    }
+    fun downloadDetailModel() {
+        if (busy || modelDownload != null || detailReady) return
+        _modelError.value = false
+        _modelDownload.value = 0f
+        modelWork = componentScope.launch {
+            try {
+                BgRemover.downloadModel(BatchBackgroundModel.Detail.libType()).collect { _modelDownload.value = it.currentPercent.coerceIn(0f,1f) }
+                _detailReady.value = withContext(defaultDispatcher) { BgRemover.getRemover(BatchBackgroundModel.Detail.libType()).checkModel() }
+                _modelError.value = !detailReady
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { _modelError.value = true }
+            finally { _modelDownload.value = null }
+        }
+    }
+    fun cancelModelDownload() { modelWork?.cancel() }
     data class Result(
         val index: Int,
         val bytes: ByteArray? = null,
@@ -81,7 +139,7 @@ class BatchStudioComponent @AssistedInject internal constructor(
     }
 
 
-    val busy: Boolean get() = status in listOf(Status.Processing, Status.PreparingArchive, Status.Destination, Status.Saving)
+    val busy: Boolean get() = status in listOf(Status.Processing, Status.PreparingArchive, Status.Destination, Status.Saving) || modelDownload != null || refineBusy
 
     fun choose(uris: List<Uri>) {
         if (busy) return
@@ -108,6 +166,10 @@ class BatchStudioComponent @AssistedInject internal constructor(
         if (busy) return
         _results.value = emptyList()
         _recipe.value = null
+        recipeBackgroundUri = null
+        clearMasks()
+        _refine.value = null
+        _refineError.value = false
         _savedIndividuals.value = emptySet()
         _archiveSaved.value = false
         _preparedArchive.value = null
@@ -115,10 +177,16 @@ class BatchStudioComponent @AssistedInject internal constructor(
     }
 
     fun process(value: BatchRecipe) {
-        if (busy || !value.valid || sources.isEmpty()) return
+        if (busy || !value.valid || sources.isEmpty() ||
+            (value.background.mode == BatchBackgroundMode.Image && backgroundUri == null) ||
+            (value.background.enabled && value.background.model == BatchBackgroundModel.Detail && !detailReady)) return
         val snapshot = sources.toList()
         val recipeSnapshot = value.copy(steps = value.steps.toList())
         _recipe.value = recipeSnapshot
+        recipeBackgroundUri = backgroundUri
+        clearMasks()
+        _refine.value = null
+        _refineError.value = false
         _results.value = emptyList()
         _savedIndividuals.value = emptySet()
         _archiveSaved.value = false
@@ -126,10 +194,19 @@ class BatchStudioComponent @AssistedInject internal constructor(
         _status.value = Status.Processing
         work = componentScope.launch {
             var totalBytes = 0L
+            var sharedBackground: Bitmap? = null
+            var finishStatus=Status.Finished
             try {
+                if (recipeSnapshot.background.mode == BatchBackgroundMode.Image) {
+                    sharedBackground = withContext(defaultDispatcher) { loadBackground(recipeBackgroundUri) }
+                    if (sharedBackground == null) {
+                        _results.value = snapshot.indices.map { Result(it+1, failure=Failure.Background) }
+                        return@launch
+                    }
+                }
                 for ((i, uri) in snapshot.withIndex()) {
                     val result = try {
-                        withContext(defaultDispatcher) { prepareOne(i + 1, uri, recipeSnapshot, totalBytes) }
+                        withContext(defaultDispatcher) { prepareOne(i + 1, uri, recipeSnapshot, totalBytes, sharedBackground) }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: OutOfMemoryError) {
@@ -140,16 +217,177 @@ class BatchStudioComponent @AssistedInject internal constructor(
                     totalBytes += result.bytes?.size?.toLong() ?: 0L
                     _results.value = results + result
                 }
-                _status.value = Status.Finished
             } catch (cancelled: CancellationException) {
-                _status.value = Status.Cancelled
+                finishStatus=Status.Cancelled
                 throw cancelled
+            } catch (_: Exception) {
+                _results.value = snapshot.indices.map { i -> results.firstOrNull { it.index == i+1 } ?: Result(i+1, failure=Failure.Background) }
+            } catch (_: OutOfMemoryError) {
+                _results.value = snapshot.indices.map { i -> results.firstOrNull { it.index == i+1 } ?: Result(i+1, failure=Failure.InputLimit) }
+            } finally {
+                sharedBackground?.recycle()
+                if (recipeSnapshot.background.enabled) withContext(kotlinx.coroutines.NonCancellable + defaultDispatcher) {
+                    runCatching { BgRemover.getRemover(recipeSnapshot.background.model.libType()).close() }
+                }
+                _status.value=finishStatus
             }
         }
     }
 
-    private suspend fun prepareOne(index: Int, uri: Uri, recipe: BatchRecipe, usedBytes: Long): Result =
+    private suspend fun loadBackground(uri: Uri?): Bitmap? = uri?.let {
+        imageGetter.getImage(it.toString() as Any, size = BatchBackgroundProcessor.WORK_SIDE)
+            ?.copy(Bitmap.Config.ARGB_8888, false)
+    }
+
+    private suspend fun prepareForeground(uri: Uri, recipe: BatchRecipe, cached: File? = null): Pair<Bitmap,Bitmap> {
+        val original = imageGetter.getImage(uri.toString())?.image ?: error("Unable to decode image")
+        require(original.width.toLong()*original.height <= BatchRecipe.MAX_PIXELS)
+        // Keep the segmentation input bounded independently from the output canvas.
+        val ratio = minOf(1f, BatchBackgroundProcessor.WORK_SIDE.toFloat()/maxOf(original.width,original.height))
+        val scaled = if(ratio < 1f) Bitmap.createScaledBitmap(original,
+            (original.width*ratio).toInt().coerceAtLeast(1),(original.height*ratio).toInt().coerceAtLeast(1),true) else original
+        var source = checkNotNull(scaled.copy(Bitmap.Config.ARGB_8888,false))
+        if(scaled !== original) scaled.recycle()
+        try {
+            for(step in recipe.steps) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                val next = when(step) {
+                    BatchStep.Resize -> {
+                        val (w,h) = recipe.requirements.fit(source.width,source.height)
+                        if (w == source.width && h == source.height) source else
+                            imageScaler.scaleImage(source,w,h,imageScaleMode=ImageScaleMode.Default)
+                    }
+                    BatchStep.Rotate90 -> imageTransformer.rotate(source,90f)
+                    BatchStep.Rotate180 -> imageTransformer.rotate(source,180f)
+                    BatchStep.Rotate270 -> imageTransformer.rotate(source,270f)
+                    BatchStep.Grayscale -> {
+                        val filter=createUiFilter(Filter.Grayscale::class)
+                        checkNotNull(imageTransformer.transform(source,listOf(filterProvider.filterToTransformation(filter))))
+                    }
+                }
+                if(next !== source) { source.recycle(); source=next }
+            }
+            val restored=cached?.let { BitmapFactory.decodeFile(it.absolutePath) }
+            val cutout=if(restored!=null&&restored.width==source.width&&restored.height==source.height) restored
+                else { restored?.recycle(); BatchBackgroundProcessor.cutout(source,recipe.background) }
+            return source to cutout
+        } catch(e: Throwable) {
+            source.recycle()
+            throw e
+        }
+    }
+
+    private suspend fun prepareBackgroundOne(index: Int, uri: Uri, recipe: BatchRecipe, usedBytes: Long, sharedBackground: Bitmap?): Result {
+        val (source,cutout) = try { prepareForeground(uri,recipe) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { return Result(index,failure=Failure.Background) }
+        return try {
+            encodeComposite(index,cutout,recipe,usedBytes,sharedBackground)
+        } finally {
+            if(cutout !== source) cutout.recycle()
+            source.recycle()
+        }
+    }
+
+    private suspend fun encodeComposite(index: Int, cutout: Bitmap, recipe: BatchRecipe, usedBytes: Long, sharedBackground: Bitmap?): Result {
+        val composite = try { BatchBackgroundProcessor.composite(cutout,recipe,sharedBackground) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { return Result(index,failure=Failure.Background) }
+        try {
+            val bytes=BatchBackgroundProcessor.encodeExact(composite,recipe) ?: return Result(index,failure=Failure.ExactSizeLimit)
+            if(usedBytes+bytes.size>BatchRecipe.MAX_OUTPUT_BYTES) return Result(index,failure=Failure.OutputLimit)
+            val bounds=BitmapFactory.Options().apply { inJustDecodeBounds=true }
+            BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
+            if(bounds.outWidth!=recipe.requirements.maxWidth || bounds.outHeight!=recipe.requirements.maxHeight ||
+                bounds.outMimeType!=recipe.requirements.format.mime || bytes.size.toLong() !in 1L..recipe.requirements.maxBytes)
+                return Result(index,failure=Failure.Validation)
+            return Result(index,bytes,bounds.outWidth,bounds.outHeight)
+        } finally { composite.recycle() }
+    }
+
+    fun openRefine(index: Int) {
+        val snapshot=recipe ?: return
+        if(busy || !snapshot.background.enabled || index !in 1..sources.size) return
+        _refineError.value=false
+        _refineBusy.value=true
+        work=componentScope.launch {
+            try {
+                val pair=withContext(defaultDispatcher){ prepareForeground(sources[index-1],snapshot,correctedMasks[index]) }
+                _refine.value=RefineDraft(index,pair.first,pair.second)
+            } catch(e: CancellationException){ throw e }
+            catch (_: Exception){ _refineError.value=true }
+            catch (_: OutOfMemoryError){ _refineError.value=true }
+            finally {
+                withContext(kotlinx.coroutines.NonCancellable + defaultDispatcher) {
+                    runCatching { BgRemover.getRemover(snapshot.background.model.libType()).close() }
+                }
+                _refineBusy.value=false
+            }
+        }
+    }
+
+    fun brush(points: List<Pair<Float,Float>>, radius: Float, erase: Boolean) {
+        val draft=refine ?: return
+        if(refineBusy || points.isEmpty()) return
+        _refineBusy.value=true
+        _refineError.value=false
+        work=componentScope.launch {
+            try {
+                val updated=withContext(defaultDispatcher){ BatchBackgroundProcessor.brush(draft.original,draft.cutout,points,radius,erase) }
+                _refine.value=draft.copy(cutout=updated,undo=draft.cutout)
+            } catch(e: CancellationException){throw e}
+            catch (_: Exception){_refineError.value=true}
+            catch (_: OutOfMemoryError){_refineError.value=true}
+            finally{_refineBusy.value=false}
+        }
+    }
+    fun undoBrush() {
+        val draft=refine ?: return
+        if(refineBusy || draft.undo==null) return
+        _refine.value=draft.copy(cutout=draft.undo,undo=null)
+    }
+    fun closeRefine(){ if(!refineBusy){_refine.value=null;_refineError.value=false} }
+    fun applyRefine() {
+        val draft=refine ?: return
+        val snapshot=recipe ?: return
+        if(refineBusy) return
+        _refineBusy.value=true
+        _refineError.value=false
+        work=componentScope.launch {
+            try{
+                val used=results.filter { it.index!=draft.index }.sumOf { it.bytes?.size?.toLong() ?: 0L }
+                val result=withContext(defaultDispatcher) {
+                    val bg=if(snapshot.background.mode==BatchBackgroundMode.Image) loadBackground(recipeBackgroundUri) else null
+                    try { encodeComposite(draft.index,draft.cutout,snapshot,used,bg) } finally { bg?.recycle() }
+                }
+                if(result.verified) {
+                    // Keep the corrected foreground in private temporary storage so reopening
+                    // Refine preserves the user's manual edits without holding 20 bitmaps.
+                    val cached=withContext(defaultDispatcher) {
+                        val f=File.createTempFile("studio-batch-mask-", ".png", appContext.cacheDir)
+                        try {
+                            check(f.outputStream().use { draft.cutout.compress(Bitmap.CompressFormat.PNG,100,it) })
+                            f
+                        } catch(e: Throwable) { f.delete(); throw e }
+                    }
+                    correctedMasks.put(draft.index,cached)?.delete()
+                    _results.value=(results.filterNot{it.index==draft.index}+result).sortedBy { it.index }
+                    _savedIndividuals.value=savedIndividuals-draft.index
+                    _archiveSaved.value=false
+                    _preparedArchive.value=null
+                    _status.value=Status.Finished
+                    _refine.value=null
+                } else _refineError.value=true
+            } catch(e: CancellationException){throw e}
+            catch (_: Exception){_refineError.value=true}
+            catch (_: OutOfMemoryError){_refineError.value=true}
+            finally {_refineBusy.value=false}
+        }
+    }
+
+    private suspend fun prepareOne(index: Int, uri: Uri, recipe: BatchRecipe, usedBytes: Long, sharedBackground: Bitmap?): Result =
         withContext(defaultDispatcher) {
+            if(recipe.background.enabled) return@withContext prepareBackgroundOne(index,uri,recipe,usedBytes,sharedBackground)
             var bitmap = imageGetter.getImage(uri.toString())?.image
                 ?: return@withContext Result(index, failure = Failure.DecodeOrProcessing)
             if (bitmap.width.toLong() * bitmap.height > BatchRecipe.MAX_PIXELS)
@@ -236,7 +474,7 @@ class BatchStudioComponent @AssistedInject internal constructor(
     fun saveArchive(uri: Uri) {
         val archive = _preparedArchive.value ?: return
         if (status != Status.Destination || pendingIndividual != null) return
-        if (sources.any { it.normalizeScheme() == uri.normalizeScheme() }) {
+        if (sources.any { it.normalizeScheme() == uri.normalizeScheme() } || recipeBackgroundUri?.normalizeScheme() == uri.normalizeScheme()) {
             _status.value = Status.SaveFailed
             return
         }
@@ -268,7 +506,7 @@ class BatchStudioComponent @AssistedInject internal constructor(
         val index = pendingIndividual ?: return
         val bytes = results.firstOrNull { it.index == index && it.verified }?.bytes ?: return
         pendingIndividual = null
-        if (sources.any { it.normalizeScheme() == uri.normalizeScheme() }) {
+        if (sources.any { it.normalizeScheme() == uri.normalizeScheme() } || recipeBackgroundUri?.normalizeScheme() == uri.normalizeScheme()) {
             _status.value = Status.SaveFailed
             return
         }

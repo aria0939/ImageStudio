@@ -657,8 +657,11 @@ def batch_studio():
     tap("One workflow. Many images.")
     scroll_dialog_to("Workflow steps")
     capture("14-batch-workflow","Workflow steps")
-    scroll_dialog_to("+ Rotate 90°")
+    scroll_dialog_to("Rotate")
+    tap("Rotate")
     tap("+ Rotate 90°")
+    tap("Continue to output")
+    capture("14-batch-output","Output settings")
     original=adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
     tap("Run workflow")
     capture("15-batch-queue","2 of 2 images ready")
@@ -683,6 +686,136 @@ def batch_studio():
     print("PASS: verified two ordered rotated output entries, CRC, size and original source SHA",flush=True)
 
 
+def seed_product_photos():
+    # Synthetic contrasting product-like foregrounds with different positions and aspect ratios.
+    # This exercises the real bundled ONNX model, not a pre-made foreground mask.
+    adb("shell","mkdir","-p","/sdcard/Pictures/StudioQA")
+    for index,(w,h,cx,cy,rx,ry) in enumerate([(768,512,250,255,140,165),(512,768,350,410,110,220)],1):
+        raw=bytearray()
+        for y in range(h):
+            raw.append(0)
+            for x in range(w):
+                q=((x-cx)/rx)**2+((y-cy)/ry)**2
+                if q<1:
+                    # Rounded, shaded cobalt object with light cap and dark circular inset.
+                    light=max(0,1-q)*45+max(0,1-abs(x-cx)/rx)*25
+                    rgb=(int(15+light*.45),int(53+light),int(135+light))
+                    if ((x-cx)/(.38*rx))**2+((y-cy)/(.38*ry))**2<1: rgb=(24,36,49)
+                    if y<cy-ry*.68:rgb=(180,194,214)
+                else:
+                    shade=int(8*max(0,1-abs(y-cy-ry*.9)/(ry*.45)))
+                    rgb=(245-shade,241-shade,231-shade)
+                raw.extend(rgb)
+        def chunk(t,x):
+            return struct.pack(">I",len(x))+t+x+struct.pack(">I",zlib.crc32(t+x)&0xffffffff)
+        f=OUT/f"StudioQA-{index}.png"
+        f.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))+
+                chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b""))
+        dest="/sdcard/Pictures/StudioQA/"+f.name
+        adb("push",str(f),dest)
+        adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+dest)
+    time.sleep(3)
+
+def decode_png(data):
+    assert data.startswith(b"\x89PNG\r\n\x1a\n")
+    pos=8; chunks=[]; header=None
+    while pos<len(data):
+        size=struct.unpack(">I",data[pos:pos+4])[0];kind=data[pos+4:pos+8];payload=data[pos+8:pos+8+size]
+        if kind==b"IHDR":header=struct.unpack(">IIBBBBB",payload)
+        elif kind==b"IDAT":chunks.append(payload)
+        pos+=size+12
+    w,h,depth,kind,_,_,interlace=header
+    assert depth==8 and kind in (0,2,4,6) and interlace==0,header
+    channels={0:1,2:3,4:2,6:4}[kind];raw=zlib.decompress(b"".join(chunks));stride=w*channels
+    rows=[];prev=bytearray(stride);p=0
+    for _ in range(h):
+        filt=raw[p];p+=1;line=bytearray(raw[p:p+stride]);p+=stride
+        for j in range(stride):
+            a=line[j-channels] if j>=channels else 0;b=prev[j];c=prev[j-channels] if j>=channels else 0
+            if filt==1:v=a
+            elif filt==2:v=b
+            elif filt==3:v=(a+b)//2
+            elif filt==4:
+                prediction=a+b-c;pa,pb,pc=abs(prediction-a),abs(prediction-b),abs(prediction-c)
+                v=a if pa<=pb and pa<=pc else b if pb<=pc else c
+            else:
+                assert filt==0;v=0
+            line[j]=(line[j]+v)&255
+        rows.append(line);prev=line
+    return w,h,channels,rows
+
+def verify_centered_png(data,transparent):
+    w,h,c,rows=decode_png(data);assert (w,h)==(1200,1200),(w,h)
+    if transparent:
+        assert c in (2,4),"transparent output lost alpha"
+        assert all(rows[y][x*c+c-1]<=3 for x,y in [(0,0),(w-1,0),(0,h-1),(w-1,h-1)])
+        visible=lambda x,y: rows[y][x*c+c-1]>100
+    else:
+        assert c in (3,4),"solid output not RGB"
+        assert all(min(rows[y][x*c:x*c+3])>=250 for x,y in [(0,0),(w-1,0),(0,h-1),(w-1,h-1)])
+        visible=lambda x,y: min(rows[y][x*c:x*c+3])<175
+    # Sample actual output pixels, ensuring a nonempty, centered foreground.
+    pts=[(x,y) for y in range(0,h,4) for x in range(0,w,4) if visible(x,y)]
+    assert len(pts)>200,"blank result"
+    l,r=min(x for x,y in pts),max(x for x,y in pts);t,b=min(y for x,y in pts),max(y for x,y in pts)
+    assert abs((l+r)/2-w/2)<100 and abs((t+b)/2-h/2)<100,(l,t,r,b)
+    assert l>=40 and t>=40 and r<=w-40 and b<=h-40,(l,t,r,b)
+    return (l,t,r,b)
+
+def batch_background():
+    import zipfile
+    seed_product_photos()
+    adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
+    original=adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
+    open_picker(2)
+    if not find(read_ui(),"One workflow. Many images."):
+        scroll_dialog_to("One workflow. Many images.")
+    tap("One workflow. Many images.")
+    capture("36-batch-workflow","Workflow steps")
+    scroll_dialog_to("Background")
+    tap("Background")
+    raw=wait_for("Enable background editing")
+    switches=[n for n in ET.fromstring(raw).iter("node") if n.get("class")=="android.widget.Switch" or n.get("checkable")=="true"]
+    assert switches,"background enable switch not accessible"
+    switch=next((n for n in switches if n.get("class")=="android.widget.Switch"),switches[0])
+    assert switch.get("checked")=="false","background editing enabled by default"
+    x,y=bounds(switch);adb("shell","input","tap",str(x),str(y))
+    wait_for("Replace")
+    capture("36-background-replace","Choose a background")
+    scroll_dialog_to("Add background step")
+    tap("Add background step")
+    tap("Continue to output")
+    capture("36-batch-output","Output settings")
+    tap("PNG")
+    tap("500")
+    adb("shell","input","keyevent","KEYCODE_MOVE_END")
+    adb("shell","input","keyevent","KEYCODE_DEL","KEYCODE_DEL","KEYCODE_DEL")
+    adb("shell","input","text","3000")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    wait_for("3000")
+    tap("Run workflow")
+    wait_for("2 of 2 images ready",timeout=240)
+    capture("36-batch-background-results","2 of 2 images ready")
+    tap("Review ZIP")
+    capture("36-background-export-review","2 validated files in this ZIP.")
+    tap("Save all as ZIP")
+    tap("SAVE",bottom=True)
+    capture("36-background-archive","New file saved and its bytes verified.")
+    paths=adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name ImageStudio-batch.zip 2>/dev/null || true").decode().splitlines()
+    paths=[p.strip() for p in paths if p.strip().endswith("ImageStudio-batch.zip")]
+    assert len(paths)==1,paths
+    f=OUT/"verified-background-solid.zip";adb("pull",paths[0],str(f))
+    with zipfile.ZipFile(f) as z:
+        assert z.testzip() is None
+        assert z.namelist()==["ImageStudio-001.png","ImageStudio-002.png"]
+        for n in z.namelist():
+            data=z.read(n);assert len(data)<=3000*1024
+            print("PASS: fixed 1200x1200 white background, centered foreground",n,verify_centered_png(data,False),flush=True)
+            (OUT/("solid-"+n)).write_bytes(data)
+    assert original==adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
+    print("PASS: real background removal, centered uniform batch and unchanged originals",flush=True)
+
+
 def main():
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
@@ -704,7 +837,9 @@ def main():
     assert not failed, "Incomplete visual routes: "+", ".join(failed)
 
 if __name__ == "__main__":
-    if "--tools-only" in sys.argv[2:]:
+    if "--batch-background-only" in sys.argv[2:]:
+        batch_background()
+    elif "--tools-only" in sys.argv[2:]:
         tools()
         print("PASS: complete focused Tools and cold relaunch regression",flush=True)
     else:

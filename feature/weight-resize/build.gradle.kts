@@ -26,4 +26,5 @@ android.namespace = "com.t8rin.imagetoolbox.feature.weight_resize"
 
 dependencies {
     implementation(projects.feature.filters)
+    implementation(projects.lib.neuralTools)
 }
