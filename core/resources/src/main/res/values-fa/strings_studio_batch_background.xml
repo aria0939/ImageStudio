@@ -69,4 +69,5 @@
     <string name="studio_batch_undo">واگرد</string>
     <string name="studio_batch_pan">جابجایی</string>
     <string name="studio_batch_zoom">بزرگ‌نمایی %1$.1f×</string>
+    <string name="studio_batch_refine_canvas">بوم ماسک سوژه</string>
 </resources>

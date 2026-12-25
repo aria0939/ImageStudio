@@ -814,6 +814,67 @@ def batch_background():
             (OUT/("solid-"+n)).write_bytes(data)
     assert original==adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
     print("PASS: real background removal, centered uniform batch and unchanged originals",flush=True)
+    # A second real run tests transparent removal and per-image brush correction.
+    open_picker(2)
+    if not find(read_ui(),"One workflow. Many images."):
+        scroll_dialog_to("One workflow. Many images.")
+    tap("One workflow. Many images.")
+    scroll_dialog_to("Background");tap("Background")
+    raw=wait_for("Enable background editing")
+    switch=next(n for n in ET.fromstring(raw).iter("node") if n.get("class")=="android.widget.Switch")
+    assert switch.get("checked")=="false"
+    x,y=bounds(switch);adb("shell","input","tap",str(x),str(y))
+    raw=wait_for("Remove")
+    remove_label=next(n for n in find(raw,"Remove") if n.get("text")=="Remove")
+    x,y=bounds(remove_label);adb("shell","input","tap",str(x),str(y))
+    capture("36-background-transparent","Transparent background")
+    scroll_dialog_to("Add background step");tap("Add background step")
+    tap("Continue to output");capture("36-transparent-output","Output settings")
+    raw=read_ui()
+    assert find(raw,"PNG"),"Transparent mode did not expose PNG"
+    tap("500");adb("shell","input","keyevent","KEYCODE_MOVE_END")
+    adb("shell","input","keyevent","KEYCODE_DEL","KEYCODE_DEL","KEYCODE_DEL")
+    adb("shell","input","text","3000");adb("shell","input","keyevent","KEYCODE_BACK");wait_for("3000")
+    tap("Run workflow");wait_for("2 of 2 images ready",timeout=240)
+    capture("36-transparent-results","2 of 2 images ready")
+    tap("Refine");wait_for("Foreground mask canvas",timeout=180)
+    capture("36-refine-brush","Foreground mask canvas")
+    raw=read_ui();node=find(raw,"Foreground mask canvas")[0]
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",node.get("bounds","")))
+    x=int(x1+(x2-x1)*250/768);y=int(y1+(y2-y1)*255/512)
+    adb("shell","input","swipe",str(x),str(y),str(x+5),str(y),"300")
+    time.sleep(3)
+    capture("36-refine-erased","Foreground mask canvas")
+    tap("Apply changes")
+    for _ in range(60):
+        raw=read_ui()
+        if not find(raw,"Foreground mask canvas"):break
+        time.sleep(1)
+    assert not find(raw,"Foreground mask canvas"),"Manual refinement could not be applied"
+    capture("36-refine-applied","2 of 2 images ready")
+    tap("Review ZIP");capture("36-transparent-export-review","2 validated files in this ZIP.")
+    tap("ImageStudio-batch");adb("shell","input","keyevent","KEYCODE_MOVE_END")
+    adb("shell","input","text","-transparent");adb("shell","input","keyevent","KEYCODE_BACK")
+    wait_for("ImageStudio-batch-transparent")
+    tap("Save all as ZIP");tap("SAVE",bottom=True)
+    capture("36-transparent-archive","New file saved and its bytes verified.")
+    paths=adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name ImageStudio-batch-transparent.zip 2>/dev/null || true").decode().splitlines()
+    paths=[p.strip() for p in paths if p.strip().endswith("ImageStudio-batch-transparent.zip")]
+    assert len(paths)==1,paths
+    f=OUT/"verified-background-transparent.zip";adb("pull",paths[0],str(f))
+    with zipfile.ZipFile(f) as z:
+        assert z.testzip() is None
+        assert z.namelist()==["ImageStudio-001.png","ImageStudio-002.png"]
+        for n in z.namelist():
+            data=z.read(n);assert len(data)<=3000*1024
+            print("PASS: fixed transparent output and centered foreground",n,verify_centered_png(data,True),flush=True)
+            (OUT/("transparent-"+n)).write_bytes(data)
+        w,h,c,rows=decode_png(z.read("ImageStudio-001.png"))
+        assert c in (2,4)
+        hole=sum(rows[y][x*c+c-1]<32 for y in range(560,640,4) for x in range(560,640,4))
+        assert hole>20,"Manual erase did not affect the actual center pixels"
+    assert original==adb("shell","sha256sum","/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png")
+    print("PASS: actual transparent PNG, saved manual correction, original SHA unchanged",flush=True)
 
 
 def main():

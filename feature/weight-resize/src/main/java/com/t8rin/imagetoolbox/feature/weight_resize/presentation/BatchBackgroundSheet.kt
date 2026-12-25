@@ -27,6 +27,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,6 +56,7 @@ internal fun BatchBackgroundSheet(initial:BatchBackground,width:String,height:St
     var margin by remember {mutableIntStateOf(initial.paddingPercent)}
     var draftW by remember {mutableStateOf(width)}
     var draftH by remember {mutableStateOf(height)}
+    var showCanvas by remember {mutableStateOf(false)}
     val downloading=component.modelDownload
     LaunchedEffect(Unit){component.checkDetailModel()}
     val okayCanvas=(draftW.toIntOrNull()?:0) in 1..8192&&(draftH.toIntOrNull()?:0) in 1..8192&&
@@ -61,7 +64,7 @@ internal fun BatchBackgroundSheet(initial:BatchBackground,width:String,height:St
     val canAdd=downloading==null&&(!enabled||(okayCanvas&&(mode!=BatchBackgroundMode.Image||component.backgroundUri!=null)&&
         (model!=BatchBackgroundModel.Detail||component.detailReady)))
     ModalBottomSheet(onDismissRequest={if(downloading==null)onDismiss()},containerColor=MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().padding(horizontal=16.dp).verticalScroll(rememberScrollState()).imePadding(),
+        Column(Modifier.fillMaxWidth().padding(horizontal=16.dp).imePadding(),
             verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically){
                 Column(Modifier.weight(1f)){
@@ -70,6 +73,8 @@ internal fun BatchBackgroundSheet(initial:BatchBackground,width:String,height:St
                 }
                 IconButton(onClick=onDismiss,enabled=downloading==null){Icon(Icons.Rounded.Close,stringResource(R.string.close))}
             }
+            Column(Modifier.weight(1f,fill=false).fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement=Arrangement.spacedBy(10.dp)) {
             GlassPanel(Modifier.fillMaxWidth(),radius=14.dp,surface=GlassSurface.Hero) {
                 Row(Modifier.fillMaxWidth().padding(11.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     Icon(Icons.Outlined.BackgroundColor,null,tint=MaterialTheme.colorScheme.primary)
@@ -120,16 +125,25 @@ internal fun BatchBackgroundSheet(initial:BatchBackground,width:String,height:St
                         }
                     }
                     GlassPanel(Modifier.fillMaxWidth(),radius=14.dp) {
-                        Column(Modifier.fillMaxWidth().padding(11.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
-                            Text(stringResource(R.string.studio_batch_bg_canvas),fontWeight=FontWeight.Bold)
-                            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                                BatchNumber(draftW,R.string.studio_ready_max_width,true,Modifier.weight(1f)){draftW=it}
-                                BatchNumber(draftH,R.string.studio_ready_max_height,true,Modifier.weight(1f)){draftH=it}
+                        Column(Modifier.fillMaxWidth().padding(9.dp).animateContentSize(),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                            Row(Modifier.fillMaxWidth().clickable(role=Role.Button){showCanvas=!showCanvas}.padding(3.dp),verticalAlignment=Alignment.CenterVertically){
+                                Column(Modifier.weight(1f)){
+                                    Text(stringResource(R.string.studio_batch_bg_canvas),fontWeight=FontWeight.Bold)
+                                    Text("$draftW × $draftH px · ${stringResource(R.string.studio_batch_bg_margin,margin)}",fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Icon(if(showCanvas)Icons.Rounded.ArrowDropUp else Icons.Rounded.ArrowDropDown,null)
+                            }
+                            AnimatedVisibility(showCanvas){
+                                Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
+                                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                        BatchNumber(draftW,R.string.studio_ready_max_width,true,Modifier.weight(1f)){draftW=it}
+                                        BatchNumber(draftH,R.string.studio_ready_max_height,true,Modifier.weight(1f)){draftH=it}
+                                    }
+                                    Slider(value=margin.toFloat(),onValueChange={margin=it.roundToInt()},valueRange=0f..30f,steps=29)
+                                    Text(stringResource(R.string.studio_batch_bg_final),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                             if(!okayCanvas) Text(stringResource(R.string.studio_batch_bg_canvas_limit),color=MaterialTheme.colorScheme.error,fontSize=11.sp)
-                            Text(stringResource(R.string.studio_batch_bg_margin,margin),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                            Slider(value=margin.toFloat(),onValueChange={margin=it.roundToInt()},valueRange=0f..30f,steps=29)
-                            Text(stringResource(R.string.studio_batch_bg_final),fontSize=11.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     Text(stringResource(R.string.studio_batch_bg_quality),fontWeight=FontWeight.Bold)
@@ -155,6 +169,7 @@ internal fun BatchBackgroundSheet(initial:BatchBackground,width:String,height:St
                     }
                 }
             }
+            }
             BatchPrimary(stringResource(if(!enabled)R.string.studio_batch_done else if(initial.enabled)R.string.studio_batch_bg_update else R.string.studio_batch_bg_add),
                 Icons.Rounded.Check,canAdd,Modifier.fillMaxWidth()){
                 if(enabled){onWidth(draftW);onHeight(draftH)}
@@ -175,7 +190,7 @@ private fun ColorPickerRow(color:Int,label:String,onChoose:(Int)->Unit){
             val selected=color==choice;val shape=RoundedCornerShape(10.dp)
             Box(Modifier.weight(1f).height(42.dp).clip(shape).background(Color(choice))
                 .border(if(selected)2.dp else 1.dp,if(selected)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,shape)
-                .clickable(role=Role.Button){onChoose(choice)},contentAlignment=Alignment.Center){
+                .semantics { contentDescription = "#"+(choice and 0xffffff).toString(16).padStart(6,'0').uppercase() }.clickable(role=Role.Button){onChoose(choice)},contentAlignment=Alignment.Center){
                 if(selected)Icon(Icons.Rounded.Check,null,tint=if(choice==-1)Color(0xff1263bb) else Color.White,modifier=Modifier.size(20.dp))
             }
         }
@@ -228,7 +243,9 @@ internal fun BatchRefineDialog(component:BatchStudioComponent) {
                         val ratio=draft.original.width.toFloat()/draft.original.height
                         val displayW=minOf(maxWidth,350.dp*ratio)
                         val shape=RoundedCornerShape(12.dp)
+                        val canvasLabel=stringResource(R.string.studio_batch_refine_canvas)
                         Box(Modifier.width(displayW).aspectRatio(ratio).clip(shape).border(1.dp,MaterialTheme.colorScheme.outline,shape)
+                            .semantics{contentDescription=canvasLabel}
                             .pointerInput(draft.index,busy,erase,panMode,zoom,radius){
                                 if(!busy)awaitEachGesture {
                                     val down=awaitFirstDown(requireUnconsumed=false)

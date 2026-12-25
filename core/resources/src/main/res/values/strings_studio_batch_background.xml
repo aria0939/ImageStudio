@@ -69,4 +69,5 @@
     <string name="studio_batch_undo">Undo</string>
     <string name="studio_batch_pan">Pan</string>
     <string name="studio_batch_zoom">Zoom %1$.1fx</string>
+    <string name="studio_batch_refine_canvas">Foreground mask canvas</string>
 </resources>

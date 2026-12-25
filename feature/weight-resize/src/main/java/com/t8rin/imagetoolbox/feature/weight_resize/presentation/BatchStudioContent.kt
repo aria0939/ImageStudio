@@ -310,8 +310,10 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
                                         Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                                             Text(stringResource(R.string.studio_batch_summary),fontWeight=FontWeight.Bold)
                                             SummaryRow(stringResource(R.string.studio_batch_images),component.sources.size.toString())
-                                            SummaryRow(stringResource(R.string.studio_batch_steps),stringResource(R.string.studio_batch_step_count,steps.size+if(background.enabled)1 else 0))
-                                            SummaryRow(stringResource(R.string.studio_batch_tab_output),if(background.enabled)"$width × $height · ${format.label}" else format.label)
+                                            val stepLabels=steps.map{stringResource(it.label())}+if(background.enabled)listOf(stringResource(R.string.studio_batch_bg))else emptyList()
+                                            SummaryRow(stringResource(R.string.studio_batch_steps),stepLabels.joinToString(" · ").ifEmpty{"—"})
+                                            SummaryRow(stringResource(R.string.studio_batch_tab_output),
+                                                if(background.enabled)"$width × $height · ${format.label} · $kb KB" else "${format.label} · $kb KB")
                                             HorizontalDivider()
                                             Text(stringResource(R.string.studio_batch_originals_safe),color=MaterialTheme.colorScheme.primary,fontSize=12.sp)
                                         }
@@ -479,7 +481,7 @@ private fun BatchResults(component:BatchStudioComponent,verifiedCount:Int,busy:B
 @Composable internal fun BatchThumb(uri:Uri,size:Int=53){Picture(uri,Modifier.size(size.dp).clip(RoundedCornerShape(10.dp)),contentDescription=null,
     size=144,shimmerEnabled=false,showTransparencyChecker=false,crossfadeEnabled=false)}
 @Composable private fun BatchOrderButton(icon:ImageVector,label:Int,enabled:Boolean,onClick:()->Unit){IconButton(onClick=onClick,enabled=enabled,modifier=Modifier.size(40.dp)){Icon(icon,stringResource(label),Modifier.size(18.dp))}}
-@Composable private fun SummaryRow(label:String,value:String){Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(label,Modifier.weight(1f),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);Text(value,fontSize=12.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.End)}}
+@Composable private fun SummaryRow(label:String,value:String){Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(label,Modifier.weight(1f),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);Text(value,Modifier.weight(1.25f),fontSize=12.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.End)}}
 
 private fun BatchStep.label():Int=when(this){
     BatchStep.Resize->R.string.studio_batch_resize;BatchStep.Rotate90->R.string.studio_batch_rotate90
