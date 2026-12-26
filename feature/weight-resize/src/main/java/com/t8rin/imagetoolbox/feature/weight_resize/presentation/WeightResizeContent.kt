@@ -71,6 +71,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
@@ -108,6 +109,7 @@ import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
 import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
@@ -489,7 +491,7 @@ private fun WeightResizeBody(
                         // The image occupies the available canvas; target controls sit immediately above the dock.
                         // A shorter screen/visible IME switches to a bounded, scrollable inspector.
                         val showCanvas = maxHeight >= 400.dp
-                        val settingsMaxHeight = if (showCanvas) maxHeight * 0.54f else maxHeight
+                        val settingsMaxHeight = if (showCanvas) maxHeight * 0.64f else maxHeight
                         Column(Modifier.fillMaxSize().padding(vertical = 6.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (showCanvas) CompressTargetCanvas(
@@ -533,27 +535,14 @@ private fun WeightResizeBody(
             }
             GlassPanel(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
                 surface = GlassSurface.Navigation, radius = GlassNoir.NavigationRadius) {
-                Row(Modifier.fillMaxWidth().padding(4.dp).selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    CompressSection.entries.forEach { item ->
-                        val active = item == section
-                        Column(
-                            Modifier.weight(1f).heightIn(min = 60.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .then(if (active) Modifier.background(GlassNoir.Action) else Modifier)
-                                .selectable(active, role = Role.Tab, onClick = { section = item })
-                                .padding(vertical = 6.dp, horizontal = 2.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            val color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-                            Icon(item.icon, null, tint = color, modifier = Modifier.size(22.dp))
-                            Text(stringResource(item.label), color = color, fontSize = 11.sp,
-                                lineHeight = 14.sp, textAlign = TextAlign.Center,
-                                fontWeight = FontWeight.SemiBold, maxLines = 2)
-                        }
-                    }
-                }
+                StudioJellyGrid(
+                    labels = CompressSection.entries.map { stringResource(it.label) },
+                    selectedIndex = section.ordinal,
+                    columns = 4,
+                    onSelect = { section = CompressSection.entries[it] },
+                    icons = CompressSection.entries.map { it.icon },
+                    modifier = Modifier.padding(4.dp)
+                )
             }
         }
     }
@@ -599,23 +588,23 @@ private fun CompressMiniSummary(component: WeightResizeComponent, bitmap: Bitmap
 @Composable
 private fun CompressTargetCanvas(component: WeightResizeComponent, bitmap: Bitmap?, modifier: Modifier) {
     GlassPanel(modifier, radius = GlassNoir.CardRadius) {
-        Box(Modifier.fillMaxSize().padding(8.dp).clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow), contentAlignment = Alignment.Center) {
-            if (bitmap != null) {
-                Image(bitmap.asImageBitmap(), stringResource(R.string.studio_compress_preview_original),
-                    Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit)
-            } else EnhancedLoadingIndicator(modifier = Modifier.size(56.dp))
-            if (component.isImageLoading && bitmap != null) EnhancedLoadingIndicator(modifier = Modifier.size(40.dp))
-            Text(stringResource(R.string.original), fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
-                    .clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
-                    .padding(horizontal = 10.dp, vertical = 6.dp))
-            Text(stringResource(R.string.studio_compress_format_summary, component.imageFormat.title.localizedFormatLabel()),
-                fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                    .clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
-                    .padding(horizontal = 10.dp, vertical = 6.dp))
+        Column(Modifier.fillMaxSize().padding(7.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.original), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.studio_compress_format_summary, component.imageFormat.title.localizedFormatLabel()),
+                    fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF090E16)).transparencyChecker(),
+                contentAlignment = Alignment.Center) {
+                if (bitmap != null) {
+                    Image(bitmap.asImageBitmap(), stringResource(R.string.studio_compress_preview_original),
+                        Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
+                } else EnhancedLoadingIndicator(modifier = Modifier.size(36.dp))
+                if (component.isImageLoading && bitmap != null) EnhancedLoadingIndicator(modifier = Modifier.size(36.dp))
+            }
         }
     }
 }
@@ -1027,31 +1016,27 @@ private fun OutputSettings(component: WeightResizeComponent, section: CompressSe
                 ImageFormatAlert(format = component.imageFormat, modifier = Modifier.fillMaxWidth())
             }
             if (section == CompressSection.Target) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    TargetModeTab(
-                        label = stringResource(R.string.studio_compress_target_bytes),
-                        selected = component.handMode,
-                        onClick = {
-                            if (!component.handMode) component.updateHandMode()
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    TargetModeTab(
-                        label = stringResource(R.string.studio_compress_target_percent),
-                        selected = !component.handMode,
-                        onClick = {
-                            if (component.handMode) component.updateHandMode()
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                StudioJellyGrid(
+                    labels = listOf(stringResource(R.string.studio_compress_target_bytes),
+                        stringResource(R.string.studio_compress_target_percent)),
+                    selectedIndex = if (component.handMode) 0 else 1,
+                    columns = 2,
+                    onSelect = { index -> if ((index == 0) != component.handMode) component.updateHandMode() }
+                )
 
                 if (component.handMode) {
+                    Text(
+                        stringResource(R.string.studio_compress_quick_targets),
+                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold
+                    )
+                    val targets = listOf(25, 100, 250, 1024)
+                    StudioJellyGrid(
+                        labels = targets.map { stringResource(R.string.studio_compress_quick_kb, it) },
+                        selectedIndex = targets.indexOfFirst { it * 1024L == component.maxBytes },
+                        columns = 4,
+                        onSelect = { i -> component.updateMaxBytes(targets[i].toString()) },
+                        enabled = { component.bitmap != null }
+                    )
                     RoundedTextField(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = component.bitmap != null,
@@ -1115,48 +1100,6 @@ private fun OutputSettings(component: WeightResizeComponent, section: CompressSe
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-    }
-}
-
-@Composable
-private fun TargetModeTab(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(GlassNoir.ActionRadius)
-    Box(
-        modifier = modifier
-            .heightIn(min = GlassNoir.Touch)
-            .clip(shape)
-            .background(
-                if (selected) GlassNoir.Action
-                else SolidColor(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f))
-            )
-            .border(
-                width = 1.dp,
-                color = if (selected) Color.Transparent else MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
-                shape = shape
-            )
-            .selectable(
-                selected = selected,
-                role = Role.RadioButton,
-                onClick = onClick
-            )
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
-            fontSize = 13.sp,
-            lineHeight = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 
@@ -1230,7 +1173,7 @@ private fun BarActionButton(
     onLongClick: () -> Unit,
     onLongClickLabel: String
 ) {
-    val shape = RoundedCornerShape(GlassNoir.ActionRadius)
+    val shape = RoundedCornerShape(28.dp)
     val contentColor = when {
         primary && enabled -> Color.White
         enabled -> MaterialTheme.colorScheme.onSurface
@@ -1241,12 +1184,12 @@ private fun BarActionButton(
             .heightIn(min = 52.dp)
             .clip(shape)
             .background(
-                if (primary && enabled) GlassNoir.Action
+                if (primary && enabled) Brush.horizontalGradient(listOf(Color(0xFF52A7FF), Color(0xFF2342C8)))
                 else SolidColor(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f))
             )
             .border(
                 width = 1.dp,
-                color = if (primary && enabled) Color.Transparent else MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+                color = if (primary && enabled) Color(0xFF9CD9FF) else MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
                 shape = shape
             )
             .combinedClickable(

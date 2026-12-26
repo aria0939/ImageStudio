@@ -420,8 +420,36 @@ def compress_and_export():
     tap("Target",bottom=True)
     scroll_dialog_to("File size")
     tap("File size")
+    scroll_dialog_to("25 KB")
+    tap("25 KB")
+    scroll_dialog_to("Max size in KB")
+    raw=read_ui()
+    assert find(raw,"25"), "Quick target did not update actual size field"
+    snapshot("40-compress-quick-target")
+    source_path="/sdcard/Pictures/StudioQA/StudioQA-1.png"
+    source_sha=adb("shell","sha256sum",source_path)
+    def jpeg_paths():
+        return set(adb("shell",r"find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null || true").decode().splitlines())
+    before=jpeg_paths()
+    tap("Save output", bottom=True)
+    verified=False
+    for _ in range(18):
+        for i,path in enumerate(sorted(jpeg_paths()-before)):
+            dest=OUT/f"40-compress-output-{i}.jpg"
+            adb("pull",path,str(dest))
+            data=dest.read_bytes()
+            if data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9") and len(data)<=25*1024:
+                verified=True
+                break
+        if verified: break
+        time.sleep(2)
+    assert verified, "No actual JPEG saved at the selected quick size target"
+    assert adb("shell","sha256sum",source_path)==source_sha, "Compression overwrote its source"
+    print("PASS: actual JPEG at 25 KB target and original SHA unchanged",flush=True)
     scroll_dialog_to("Max size in KB")
     tap("Max size in KB")
+    adb("shell","input","keyevent","KEYCODE_MOVE_END")
+    for _ in range(2): adb("shell","input","keyevent","KEYCODE_DEL")
     adb("shell","input","text","3")
     adb("shell","input","keyevent","KEYCODE_BACK")
     time.sleep(5)

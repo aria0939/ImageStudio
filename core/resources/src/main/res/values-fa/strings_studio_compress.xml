@@ -49,4 +49,6 @@
     <string name="studio_compress_empty_step_2">حجم فایل یا درصد را تعیین کرده و قالب را انتخاب کنید</string>
     <string name="studio_compress_empty_step_3">یک نسخه فشرده جدید ذخیره کنید</string>
     <string name="studio_compress_format_summary">قالب فعلی: %1$s</string>
+    <string name="studio_compress_quick_targets">حجم‌های پیشنهادی</string>
+    <string name="studio_compress_quick_kb">%1$d کیلوبایت</string>
 </resources>
