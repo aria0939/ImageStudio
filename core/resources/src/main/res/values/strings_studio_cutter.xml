@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_cutter_mask">Cut guide</string>
+    <string name="studio_cutter_output_image">Processed cut preview</string>
+    <string name="studio_cutter_vertical_title">Remove vertical strips</string>
+    <string name="studio_cutter_horizontal_title">Remove horizontal strips</string>
+    <string name="studio_cutter_explain">Set the band to remove, or keep it instead. The remaining parts join automatically.</string>
+    <string name="studio_cutter_presets">Centered band</string>
+    <string name="studio_cutter_no_cut">No cut</string>
+    <string name="studio_cutter_percent">%1$d%%</string>
+    <string name="studio_cutter_keep">Keep selected band</string>
+    <string name="studio_cutter_keep_hint">Keep the marked area and remove the outside parts.</string>
+    <string name="studio_cutter_remove_hint">Remove the marked area and join the outside parts.</string>
+</resources>

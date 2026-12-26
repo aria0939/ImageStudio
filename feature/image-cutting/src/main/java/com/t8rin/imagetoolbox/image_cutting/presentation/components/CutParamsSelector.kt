@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import com.t8rin.imagetoolbox.core.resources.Icons
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -45,94 +49,65 @@ import com.t8rin.imagetoolbox.image_cutting.domain.PivotPair
 @Composable
 internal fun CutParamsSelector(
     value: CutParams,
-    onValueChange: (CutParams) -> Unit
+    onValueChange: (CutParams) -> Unit,
+    vertical: Boolean
 ) {
     val params by rememberUpdatedState(value)
-    val layoutDirection = LocalLayoutDirection.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val current = if (vertical) params.vertical else params.horizontal
+    val inverse = if (vertical) params.inverseVertical else params.inverseHorizontal
+    // A centred band has the same physical bounds in both layout directions.
+    val presets = listOf(null, PivotPair(.375f, .625f, rtl), PivotPair(.25f, .75f, rtl), PivotPair(.125f, .875f, rtl))
+    val selected = if (current == null || current == PivotPair(0f, 1f)) 0 else presets.indexOf(current)
+    fun updateBand(band: PivotPair?) {
+        onValueChange(
+            if (vertical) params.copy(vertical = band)
+            else params.copy(horizontal = band)
+        )
+    }
 
     Column {
-        EnhancedRangeSliderItem(
-            value = params.vertical?.let { it.start..it.end } ?: 0f..1f,
-            valueRange = 0f..1f,
-            icon = Icons.Rounded.BorderVertical,
-            title = stringResource(R.string.vertical_pivot_line),
-            internalStateTransformation = {
-                it.start.roundTo(3)..it.endInclusive.roundTo(3)
+        Text(
+            text = stringResource(R.string.studio_cutter_presets),
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(6.dp))
+        StudioJellyGrid(
+            labels = listOf(stringResource(R.string.studio_cutter_no_cut)) + listOf(25, 50, 75).map {
+                stringResource(R.string.studio_cutter_percent, it)
             },
-            onValueChange = {
-                onValueChange(
-                    params.copy(
-                        vertical = PivotPair(
-                            start = it.start,
-                            end = it.endInclusive,
-                            isRtl = layoutDirection == LayoutDirection.Rtl
-                        )
-                    )
-                )
-            },
-            additionalContent = {
-                PreferenceRowSwitch(
-                    title = stringResource(R.string.inverse_selection),
-                    subtitle = stringResource(R.string.inverse_vertical_selection_sub),
-                    startIcon = Icons.Rounded.SelectInverse,
-                    checked = params.inverseVertical,
-                    onClick = {
-                        onValueChange(
-                            params.copy(
-                                inverseVertical = it
-                            )
-                        )
-                    },
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    shape = ShapeDefaults.small,
-                    modifier = Modifier.padding(
-                        start = 4.dp,
-                        end = 4.dp,
-                        bottom = 4.dp
-                    )
-                )
-            }
+            selectedIndex = selected,
+            columns = 4,
+            onSelect = { updateBand(presets[it]) }
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(if (inverse) R.string.studio_cutter_keep_hint else R.string.studio_cutter_remove_hint),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp
         )
         Spacer(Modifier.height(8.dp))
         EnhancedRangeSliderItem(
-            value = params.horizontal?.let { it.start..it.end } ?: 0f..1f,
+            value = current?.let { it.start..it.end } ?: 0f..1f,
             valueRange = 0f..1f,
-            icon = Icons.Rounded.BorderHorizontal,
-            title = stringResource(R.string.horizontal_pivot_line),
+            icon = if (vertical) Icons.Rounded.BorderVertical else Icons.Rounded.BorderHorizontal,
+            title = stringResource(if (vertical) R.string.vertical_pivot_line else R.string.horizontal_pivot_line),
             internalStateTransformation = {
                 it.start.roundTo(3)..it.endInclusive.roundTo(3)
             },
-            onValueChange = {
-                onValueChange(
-                    params.copy(
-                        horizontal = PivotPair(
-                            start = it.start,
-                            end = it.endInclusive,
-                            isRtl = layoutDirection == LayoutDirection.Rtl
-                        )
-                    )
-                )
-            },
+            onValueChange = { updateBand(PivotPair(it.start, it.endInclusive, rtl)) },
             additionalContent = {
                 PreferenceRowSwitch(
-                    title = stringResource(R.string.inverse_selection),
-                    subtitle = stringResource(R.string.inverse_horizontal_selection_sub),
+                    title = stringResource(R.string.studio_cutter_keep),
+                    subtitle = stringResource(R.string.studio_cutter_keep_hint),
                     startIcon = Icons.Rounded.SelectInverse,
-                    checked = params.inverseHorizontal,
+                    checked = inverse,
                     onClick = {
-                        onValueChange(
-                            params.copy(
-                                inverseHorizontal = it
-                            )
-                        )
+                        onValueChange(if (vertical) params.copy(inverseVertical = it) else params.copy(inverseHorizontal = it))
                     },
                     containerColor = MaterialTheme.colorScheme.surface,
                     shape = ShapeDefaults.small,
-                    modifier = Modifier.padding(
-                        start = 4.dp,
-                        end = 4.dp,
-                        bottom = 4.dp
-                    )
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp)
                 )
             }
         )

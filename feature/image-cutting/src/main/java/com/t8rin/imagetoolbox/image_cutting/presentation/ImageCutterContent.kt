@@ -18,10 +18,33 @@
 package com.t8rin.imagetoolbox.image_cutting.presentation
 
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingStatus
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingThumbnails
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
+import com.t8rin.imagetoolbox.core.ui.widget.modifier.fadingEdges
+import com.t8rin.imagetoolbox.core.ui.widget.enhanced.enhancedHorizontalScroll
+import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.rememberFileSize
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,8 +64,6 @@ import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.safeAspectRatio
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.CompareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ZoomButton
@@ -57,8 +78,6 @@ import com.t8rin.imagetoolbox.core.ui.widget.image.AutoFilePicker
 import com.t8rin.imagetoolbox.core.ui.widget.image.ImageCounter
 import com.t8rin.imagetoolbox.core.ui.widget.image.ImageNotPickedWidget
 import com.t8rin.imagetoolbox.core.ui.widget.image.Picture
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.animateContentSizeNoClip
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.container
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.detectSwipes
 import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.PickImageFromUrisSheet
@@ -101,7 +120,25 @@ fun ImageCutterContent(
 
     var showPickImageFromUrisSheet by rememberSaveable { mutableStateOf(false) }
 
-    AdaptiveLayoutScreen(
+    var section by rememberSaveable { mutableStateOf(0) }
+    var showOutput by rememberSaveable { mutableStateOf(false) }
+
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.image_cutting),
+        jellyFocus = true,
+        controlsKey = section,
+        underTopAppBarContent = { GlassProcessingStatus() },
+        controlsNavigation = {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                StudioJellyGrid(
+                    labels = listOf(stringResource(R.string.vertical), stringResource(R.string.horizontal), stringResource(R.string.studio_compress_section_format)),
+                    selectedIndex = section,
+                    columns = 3,
+                    onSelect = { section = it },
+                    modifier = Modifier.padding(4.dp)
+                )
+            }
+        },
         isLoading = component.isImageLoading,
         shouldDisableBackHandler = !component.haveChanges,
         title = {
@@ -109,11 +146,13 @@ fun ImageCutterContent(
                 title = stringResource(R.string.image_cutting),
                 input = component.uris,
                 isLoading = component.isImageLoading,
-                size = null
+                size = rememberFileSize(component.selectedUri)
             )
         },
         onGoBack = onBack,
         actions = {
+            val scroll = rememberScrollState()
+            Row(Modifier.fadingEdges(scroll).enhancedHorizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
             var editSheetData by remember {
                 mutableStateOf(listOf<Uri>())
             }
@@ -155,55 +194,78 @@ fun ImageCutterContent(
                     modifier = Modifier.padding(2.dp)
                 )
             }
+            }
         },
         imagePreview = {
-            Box(
-                modifier = Modifier
-                    .container()
-                    .padding(4.dp)
-                    .animateContentSizeNoClip(
-                        alignment = Alignment.Center
+            GlassPanel(Modifier.fillMaxSize(), radius = 18.dp) {
+                Column(Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    StudioJellyGrid(
+                        labels = listOf(stringResource(R.string.studio_cutter_mask), stringResource(R.string.studio_compress_preview_output)),
+                        selectedIndex = if (showOutput) 1 else 0,
+                        columns = 2,
+                        onSelect = { showOutput = it == 1 }
                     )
-                    .detectSwipes(
-                        onSwipeRight = component::selectLeftUri,
-                        onSwipeLeft = component::selectRightUri
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                CutPreview(
-                    uri = component.selectedUri,
-                    params = component.params,
-                    isLoadingFromDifferentPlace = component.isImageLoading
-                )
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF090E16))
+                            .detectSwipes(onSwipeRight = component::selectLeftUri, onSwipeLeft = component::selectRightUri),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (showOutput) {
+                            Picture(
+                                model = component.selectedUri,
+                                transformations = component.rememberCutTransformations(component.selectedUri),
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Fit,
+                                size = 1200,
+                                isLoadingFromDifferentPlace = component.isImageLoading,
+                                contentDescription = stringResource(R.string.studio_cutter_output_image)
+                            )
+                        } else {
+                            CutPreview(
+                                uri = component.selectedUri,
+                                params = component.params,
+                                modifier = Modifier.padding(7.dp),
+                                isLoadingFromDifferentPlace = component.isImageLoading
+                            )
+                        }
+                    }
+                }
             }
         },
         controls = {
             ImageCounter(
                 imageCount = component.uris?.size?.takeIf { it > 1 },
-                onRepick = {
-                    showPickImageFromUrisSheet = true
+                onRepick = { showPickImageFromUrisSheet = true }
+            )
+            GlassProcessingThumbnails(
+                uris = component.uris,
+                selectedUri = component.selectedUri,
+                onSelect = component::updateSelectedUri
+            )
+            if (section < 2) {
+                GlassProcessingSection(title = stringResource(if (section == 0) R.string.studio_cutter_vertical_title else R.string.studio_cutter_horizontal_title)) {
+                    Text(stringResource(R.string.studio_cutter_explain), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    CutParamsSelector(
+                        value = component.params,
+                        onValueChange = component::updateParams,
+                        vertical = section == 0
+                    )
                 }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            val params = component.params
-            CutParamsSelector(
-                value = params,
-                onValueChange = component::updateParams
-            )
-            Spacer(Modifier.height(8.dp))
-            ImageFormatSelector(
-                value = component.imageFormat,
-                onValueChange = component::setImageFormat,
-                quality = component.quality,
-            )
-            if (component.imageFormat.canChangeCompressionValue) {
-                Spacer(Modifier.height(8.dp))
+            } else {
+                GlassProcessingSection(title = stringResource(R.string.image_format)) {
+                    ImageFormatSelector(
+                        value = component.imageFormat,
+                        onValueChange = component::setImageFormat,
+                        quality = component.quality
+                    )
+                    QualitySelector(
+                        imageFormat = component.imageFormat,
+                        quality = component.quality,
+                        onQualityChange = component::setQuality
+                    )
+                }
             }
-            QualitySelector(
-                imageFormat = component.imageFormat,
-                quality = component.quality,
-                onQualityChange = component::setQuality
-            )
         },
         buttons = { actions ->
             var showFolderSelectionDialog by rememberSaveable {
@@ -212,8 +274,10 @@ fun ImageCutterContent(
             var showOneTimeImagePickingDialog by rememberSaveable {
                 mutableStateOf(false)
             }
-            BottomButtonsBlock(
+            StudioProcessingActions(
                 isNoData = component.uris.isNullOrEmpty(),
+                primaryButtonText = stringResource(R.string.save),
+                roundedSave = true,
                 onSecondaryButtonClick = pickImage,
                 onPrimaryButtonClick = {
                     saveBitmaps(null)
@@ -222,7 +286,7 @@ fun ImageCutterContent(
                     showFolderSelectionDialog = true
                 },
                 actions = {
-                    if (isPortrait) actions()
+                    actions()
                 },
                 onSecondaryButtonLongClick = {
                     showOneTimeImagePickingDialog = true

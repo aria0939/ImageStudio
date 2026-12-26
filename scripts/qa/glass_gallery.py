@@ -1074,11 +1074,69 @@ def batch_transparent():
 
 
 
+def image_cutting():
+    open_picker(1)
+    find_action("Image Cutting")
+    capture("42-cutter-loaded","Centered band")
+    tap("50%")
+    capture("42-cutter-center-band","50%")
+    assert find(read_ui(),"Cut guide"),"Cut guide missing"
+    tap("Output image preview")
+    wait_for("Processed cut preview")
+    time.sleep(3)
+    snapshot("42-cutter-output-preview")
+    tap("Horizontal")
+    capture("42-cutter-horizontal","Centered band")
+    tap("25%")
+    capture("42-cutter-horizontal-band","25%")
+    tap("No cut")
+    tap("Format")
+    scroll_dialog_to("PNG")
+    tap("PNG")
+    capture("42-cutter-format","Image Format")
+    src="/sdcard/Pictures/StudioQA/StudioQA-1.png"
+    before_sha=adb("shell","sha256sum",src)
+    source=decode_png((OUT/"StudioQA-1.png").read_bytes())
+    def file_paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+    before=file_paths()
+    tap("Save",bottom=True)
+    verified=False
+    for _ in range(18):
+        for i,path in enumerate(sorted(file_paths()-before)):
+            target=OUT/f"42-cutter-result-{i}.png"
+            adb("pull",path,str(target))
+            blob=target.read_bytes()
+            if not blob.startswith(b"\x89PNG\r\n\x1a\n") or struct.unpack(">II",blob[16:24])!=(384,512):
+                continue
+            w,h,c,rows=decode_png(blob);sw,sh,sc,srows=source
+            assert (sw,sh)==(768,512) and c in (3,4) and sc==3
+            # The known source halves are disjoint: first 192 and last 192
+            # columns, with the original middle band removed. Test actual colors.
+            samples=[(x,y) for x in (4,30,96,150,190,192,218,285,350,380) for y in range(36,500,24)]
+            def matches(x,y):
+                original_x=x if x<192 else x+384
+                left=rows[y][x*c:x*c+3]
+                right=srows[y][original_x*sc:original_x*sc+3]
+                return all(abs(a-b)<=1 for a,b in zip(left,right))
+            assert all(matches(x,y) for x,y in samples),"Export did not join the expected two outer source strips"
+            verified=True
+            break
+        if verified: break
+        time.sleep(2)
+    assert verified,"No actual PNG with 384 x 512 cut dimensions"
+    assert adb("shell","sha256sum",src)==before_sha,"Image Cutting overwrote source"
+    print("PASS: actual 384 x 512 PNG joins both exterior bands; source unchanged",flush=True)
+    tap("Vertical")
+    scroll_dialog_to("Keep selected band")
+    tap("Keep selected band")
+    snapshot("42-cutter-keep-band")
+
 def main():
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("native-batch-rename",batch)]:
+    for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("native-batch-rename",batch)]:
         try:
             fn()
         except Exception as e:

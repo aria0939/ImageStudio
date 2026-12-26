@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_cutter_mask">راهنمای برش</string>
+    <string name="studio_cutter_output_image">پیش‌نمایش برش نهایی</string>
+    <string name="studio_cutter_vertical_title">حذف نوار عمودی</string>
+    <string name="studio_cutter_horizontal_title">حذف نوار افقی</string>
+    <string name="studio_cutter_explain">نوار مورد نظر را برای حذف یا نگه‌داشتن مشخص کنید. قسمت‌های باقی‌مانده خودکار به هم می‌پیوندند.</string>
+    <string name="studio_cutter_presets">نوار مرکزی</string>
+    <string name="studio_cutter_no_cut">بدون برش</string>
+    <string name="studio_cutter_percent">%1$d٪</string>
+    <string name="studio_cutter_keep">نگه‌داشتن نوار انتخابی</string>
+    <string name="studio_cutter_keep_hint">قسمت مشخص‌شده را نگه دارید و بخش‌های بیرونی را حذف کنید.</string>
+    <string name="studio_cutter_remove_hint">قسمت مشخص‌شده حذف و بخش‌های بیرونی به هم متصل می‌شوند.</string>
+</resources>
