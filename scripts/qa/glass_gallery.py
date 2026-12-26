@@ -1372,7 +1372,7 @@ def draw_studio():
         tap("Save",bottom=True)
         for _ in range(20):
             for path in sorted(paths()-before):
-                target=OUT/f"45-draw-{label}.png"
+                target=OUT/f"45-draw-export-{label}.png"
                 adb("pull",path,str(target))
                 blob=target.read_bytes()
                 if not blob.startswith(b"\x89PNG\r\n\x1a\n") or struct.unpack(">II",blob[16:24])!=(768,512):
@@ -1383,18 +1383,45 @@ def draw_studio():
                     return max(abs(rows[y][x*c+k]-srows[y][x*sc+k]) for k in range(3))
                 assert max(diff(x,y) for x,y in [(8,8),(w-9,8),(8,h-9),(w-9,h-9)])<=4,"Drawing changed untouched corners"
                 changed=sum(diff(x,y)>12 for y in range(140,373,3) for x in range(150,620,3))
+                # The app's native save confirmation is a FullscreenPopup
+                # (ToastHost) with a 3.5–6.5s timeout. It overlaps the Undo dock.
+                # Wait until it is gone before sending the next touch.
+                time.sleep(7)
+                for _ in range(12):
+                    ui=read_ui()
+                    if not any((n.get("text") or "").startswith("Saved to ") for n in ET.fromstring(ui).iter("node")):
+                        break
+                    time.sleep(1)
+                else:
+                    raise AssertionError("Draw save confirmation did not dismiss")
                 return changed
             time.sleep(2)
         raise AssertionError("Missing full-resolution Draw export: "+label)
+    def history_enabled(raw,label):
+        root=ET.fromstring(raw)
+        for parent in root.iter("node"):
+            if parent.get("clickable")=="true" and any(n.get("content-desc")==label for n in parent):
+                return parent.get("enabled")=="true"
+        raise AssertionError("Missing native history control: "+label)
+    def verify_history(undo,redo):
+        for _ in range(12):
+            raw=read_ui()
+            if history_enabled(raw,"Undo")==undo and history_enabled(raw,"Redo")==redo:
+                return
+            time.sleep(1)
+        snapshot("45-draw-history-state-failure")
+        raise AssertionError(("Draw history buttons did not change",undo,redo))
     changed=export("painted")
     assert changed>45, ("No actual painted stroke",changed)
+    verify_history(True,False)
     tap("Undo")
-    time.sleep(2)
+    verify_history(False,True)
     capture("45-draw-undone","Drawing canvas")
     undone=export("undone")
     assert undone<changed*.1,("Undo did not remove the stroke",changed,undone)
     tap("Redo")
-    time.sleep(2)
+    verify_history(True,False)
+    capture("45-draw-redone","Drawing canvas")
     redone=export("redone")
     assert redone>=changed*.9,("Redo did not restore the stroke",changed,redone)
     assert adb("shell","sha256sum",src)==before_sha,"Draw overwrote the original"
