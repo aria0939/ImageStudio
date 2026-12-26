@@ -1321,11 +1321,76 @@ def filter_studio():
     assert [adb("shell","sha256sum",src) for src in sources]==hashes, "Filter Studio overwrote original PNGs"
     print("PASS: actual two full-size monochrome vignette PNGs, undo restored stack and source hashes unchanged",flush=True)
 
+def draw_studio():
+    open_picker(1)
+    find_action("Draw")
+    if find(read_ui(),"Draw on image") and not find(read_ui(),"Drawing canvas"):
+        tap("Draw on image",bottom=True)
+    capture("45-draw-loaded","Drawing canvas")
+    scroll_dialog_to("Quick brush presets")
+    tap("Precision")
+    capture("45-draw-precision","Precision")
+    tap("Bold")
+    capture("45-draw-bold","Bold")
+    tap("Shape")
+    capture("45-draw-shape","Draw Path Mode")
+    tap("Canvas")
+    capture("45-draw-guides","Helper Grid")
+    tap("Export")
+    scroll_dialog_to("PNG")
+    tap("PNG")
+    capture("45-draw-export","PNG")
+    tap("Focus preview")
+    raw=wait_for("Drawing canvas")
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",find(raw,"Drawing canvas")[0].get("bounds","")))
+    cy=(y1+y2)//2
+    adb("shell","input","swipe",str(x1+(x2-x1)*3//10),str(cy),str(x1+(x2-x1)*7//10),str(cy),"650")
+    time.sleep(2)
+    capture("45-draw-stroke","Drawing canvas")
+    src="/sdcard/Pictures/StudioQA/StudioQA-1.png"
+    before_sha=adb("shell","sha256sum",src)
+    _,_,sc,srows=decode_png((OUT/"StudioQA-1.png").read_bytes())
+    def paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+    def export(label):
+        before=paths()
+        tap("Save",bottom=True)
+        for _ in range(20):
+            for path in sorted(paths()-before):
+                target=OUT/f"45-draw-{label}.png"
+                adb("pull",path,str(target))
+                blob=target.read_bytes()
+                if not blob.startswith(b"\x89PNG\r\n\x1a\n") or struct.unpack(">II",blob[16:24])!=(768,512):
+                    continue
+                w,h,c,rows=decode_png(blob)
+                assert c in (3,4),c
+                def diff(x,y):
+                    return max(abs(rows[y][x*c+k]-srows[y][x*sc+k]) for k in range(3))
+                assert max(diff(x,y) for x,y in [(8,8),(w-9,8),(8,h-9),(w-9,h-9)])<=4,"Drawing changed untouched corners"
+                changed=sum(diff(x,y)>12 for y in range(140,373,3) for x in range(150,620,3))
+                return changed
+            time.sleep(2)
+        raise AssertionError("Missing full-resolution Draw export: "+label)
+    changed=export("painted")
+    assert changed>45, ("No actual painted stroke",changed)
+    tap("Undo")
+    time.sleep(2)
+    capture("45-draw-undone","Drawing canvas")
+    undone=export("undone")
+    assert undone<changed*.1,("Undo did not remove the stroke",changed,undone)
+    tap("Redo")
+    time.sleep(2)
+    redone=export("redone")
+    assert redone>=changed*.9,("Redo did not restore the stroke",changed,redone)
+    assert adb("shell","sha256sum",src)==before_sha,"Draw overwrote the original"
+    print("PASS: native Draw stroke, undo and redo verified from actual 768x512 PNG pixels; source unchanged",changed,undone,redone,flush=True)
+
+
 def main():
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("native-batch-rename",batch)]:
+    for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]:
         try:
             fn()
         except Exception as e:

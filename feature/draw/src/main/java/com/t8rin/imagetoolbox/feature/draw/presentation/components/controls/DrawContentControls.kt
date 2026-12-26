@@ -22,12 +22,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -35,11 +30,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
 import com.t8rin.imagetoolbox.core.domain.model.GradientGeometry
 import com.t8rin.imagetoolbox.core.domain.model.GradientPalette
 import com.t8rin.imagetoolbox.core.domain.model.Pt
@@ -47,7 +44,6 @@ import com.t8rin.imagetoolbox.core.domain.model.pt
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.BackgroundColor
-import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
 import com.t8rin.imagetoolbox.core.ui.widget.controls.SaveExifWidget
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.AlphaSelector
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.BackgroundColorSelector
@@ -55,7 +51,6 @@ import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.HelperGridParams
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.ImageFormatSelector
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.MagnifierEnabledSelector
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.container
 import com.t8rin.imagetoolbox.core.ui.widget.saver.ColorSaver
 import com.t8rin.imagetoolbox.feature.draw.domain.DrawBehavior
 import com.t8rin.imagetoolbox.feature.draw.domain.DrawLineStyle
@@ -78,7 +73,7 @@ internal fun DrawContentControls(
     component: DrawComponent,
     onDetectFaces: (Boolean) -> Unit,
     isFaceDetectionEnabled: Boolean,
-    secondaryControls: @Composable () -> Unit,
+    section: Int,
     drawColor: Color,
     onDrawColorChange: (Color) -> Unit,
     gradientPalette: GradientPalette,
@@ -103,26 +98,60 @@ internal fun DrawContentControls(
 ) {
     var showPickColorSheet by rememberSaveable { mutableStateOf(false) }
 
-    val isPortrait by isPortraitOrientationAsState()
 
     val drawMode = component.drawMode
     val drawPathMode = component.drawPathMode
     val drawLineStyle = component.drawLineStyle
 
-    Column(
-        modifier = Modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        if (!isPortrait) {
-            Row(
-                modifier = Modifier
-                    .padding(vertical = 8.dp)
-                    .container(shape = ShapeDefaults.circle)
-            ) {
-                secondaryControls()
+    when (section) {
+        0 -> GlassProcessingSection(title = stringResource(R.string.studio_draw_brush_title)) {
+            if (drawMode is DrawMode.Pen && drawPathMode.canChangeStrokeWidth) {
+                val sizes = listOf(4f, 20f, 60f)
+                val softness = listOf(0f, 0f, 15f)
+                val opacity = listOf(1f, 1f, .65f)
+                Text(stringResource(R.string.studio_draw_presets), color = MaterialTheme.colorScheme.onSurface)
+                StudioJellyGrid(
+                    labels = listOf(
+                        stringResource(R.string.studio_draw_precision),
+                        stringResource(R.string.studio_draw_bold),
+                        stringResource(R.string.studio_draw_soft)
+                    ),
+                    selectedIndex = sizes.indices.firstOrNull {
+                        strokeWidth.value == sizes[it] && brushSoftness.value == softness[it] && alpha == opacity[it]
+                    } ?: -1,
+                    columns = 3,
+                    onSelect = {
+                        onStrokeWidthChange(sizes[it].pt)
+                        onBrushSoftnessChange(softness[it].pt)
+                        onAlphaChange(opacity[it])
+                    }
+                )
             }
-        }
+        DrawModeSelector(
+            modifier = Modifier.fillMaxWidth(),
+            value = drawMode,
+            strokeWidth = strokeWidth,
+            onValueChange = component::updateDrawMode,
+            canDetectFaces = component.imageBitmap != null,
+            isDetectingFaces = component.isDetectingFaces,
+            isFaceDetectionEnabled = isFaceDetectionEnabled,
+            onDetectFaces = onDetectFaces,
+            values = remember(drawLineStyle) {
+                derivedStateOf {
+                    if (drawLineStyle == DrawLineStyle.None) {
+                        DrawMode.entries
+                    } else {
+                        listOf(
+                            DrawMode.Pen,
+                            DrawMode.Highlighter,
+                            DrawMode.Neon
+                        )
+                    }
+                }
+            }.value,
+            addFiltersSheetComponent = component.addFiltersSheetComponent,
+            filterTemplateCreationSheetComponent = component.filterTemplateCreationSheetComponent
+        )
         AnimatedVisibility(
             visible = drawMode !is DrawMode.SpotHeal && drawMode !is DrawMode.Warp,
             enter = fadeIn() + expandVertically(),
@@ -192,17 +221,6 @@ internal fun DrawContentControls(
                 onValueChange = { onBrushSoftnessChange(it.pt) }
             )
         }
-        if (component.drawBehavior is DrawBehavior.Background) {
-            BackgroundColorSelector(
-                value = component.backgroundColor,
-                gradient = component.backgroundGradient,
-                onGradientChange = component::updateBackgroundGradient,
-                onValueChange = component::updateBackgroundColor,
-                icon = Icons.Outlined.BackgroundColor,
-                modifier = Modifier.fillMaxWidth(),
-                shape = ShapeDefaults.extraLarge
-            )
-        }
         AnimatedVisibility(
             visible = drawMode.supportsAlpha,
             enter = fadeIn() + expandVertically(),
@@ -215,31 +233,8 @@ internal fun DrawContentControls(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        DrawModeSelector(
-            modifier = Modifier.fillMaxWidth(),
-            value = drawMode,
-            strokeWidth = strokeWidth,
-            onValueChange = component::updateDrawMode,
-            canDetectFaces = component.imageBitmap != null,
-            isDetectingFaces = component.isDetectingFaces,
-            isFaceDetectionEnabled = isFaceDetectionEnabled,
-            onDetectFaces = onDetectFaces,
-            values = remember(drawLineStyle) {
-                derivedStateOf {
-                    if (drawLineStyle == DrawLineStyle.None) {
-                        DrawMode.entries
-                    } else {
-                        listOf(
-                            DrawMode.Pen,
-                            DrawMode.Highlighter,
-                            DrawMode.Neon
-                        )
-                    }
-                }
-            }.value,
-            addFiltersSheetComponent = component.addFiltersSheetComponent,
-            filterTemplateCreationSheetComponent = component.filterTemplateCreationSheetComponent
-        )
+        }
+        1 -> GlassProcessingSection(title = stringResource(R.string.studio_draw_shape_title)) {
         AnimatedVisibility(
             visible = drawMode !is DrawMode.Warp,
             enter = fadeIn() + expandVertically(),
@@ -305,6 +300,19 @@ internal fun DrawContentControls(
                 onValueChange = component::updateDrawLineStyle
             )
         }
+        }
+        2 -> GlassProcessingSection(title = stringResource(R.string.studio_draw_canvas_title)) {
+        if (component.drawBehavior is DrawBehavior.Background) {
+            BackgroundColorSelector(
+                value = component.backgroundColor,
+                gradient = component.backgroundGradient,
+                onGradientChange = component::updateBackgroundGradient,
+                onValueChange = component::updateBackgroundColor,
+                icon = Icons.Outlined.BackgroundColor,
+                modifier = Modifier.fillMaxWidth(),
+                shape = ShapeDefaults.extraLarge
+            )
+        }
         HelperGridParamsSelector(
             value = component.helperGridParams,
             onValueChange = component::updateHelperGridParams,
@@ -314,6 +322,8 @@ internal fun DrawContentControls(
             modifier = Modifier.fillMaxWidth(),
             shape = ShapeDefaults.extraLarge,
         )
+        }
+        else -> GlassProcessingSection(title = stringResource(R.string.studio_erase_export)) {
         SaveExifWidget(
             modifier = Modifier.fillMaxWidth(),
             checked = component.saveExif,
@@ -321,11 +331,12 @@ internal fun DrawContentControls(
             onCheckedChange = component::setSaveExif
         )
         ImageFormatSelector(
-            modifier = Modifier.navigationBarsPadding(),
+            modifier = Modifier.fillMaxWidth(),
             forceEnabled = component.drawBehavior is DrawBehavior.Background,
             value = component.imageFormat,
             onValueChange = component::setImageFormat
         )
+        }
     }
 
     var colorPickerColor by rememberSaveable(showPickColorSheet, stateSaver = ColorSaver) {

@@ -10429,4 +10429,17 @@
     <string name="help_tip_tiff_extract_pages_step_1">Open a TIFF file. All pages are selected initially.</string>
     <string name="help_tip_tiff_extract_pages_step_2">Clear the selection and tap the pages you want, or leave all pages selected.</string>
     <string name="help_tip_tiff_extract_pages_step_3">Choose an output format and save. Use PNG to avoid further compression loss.</string>
+    <string name="studio_draw_title">Draw Studio</string>
+    <string name="studio_draw_subtitle">Paint, shape and annotate</string>
+    <string name="studio_draw_canvas_label">Drawing canvas</string>
+    <string name="studio_draw_brush">Brush</string>
+    <string name="studio_draw_shape">Shape</string>
+    <string name="studio_draw_canvas">Canvas</string>
+    <string name="studio_draw_brush_title">Brush and paint</string>
+    <string name="studio_draw_shape_title">Shapes and strokes</string>
+    <string name="studio_draw_canvas_title">Canvas guides</string>
+    <string name="studio_draw_presets">Quick brush presets</string>
+    <string name="studio_draw_precision">Precision</string>
+    <string name="studio_draw_bold">Bold</string>
+    <string name="studio_draw_soft">Soft</string>
 </resources>

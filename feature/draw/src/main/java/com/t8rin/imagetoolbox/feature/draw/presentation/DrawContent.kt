@@ -33,14 +33,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -57,9 +55,6 @@ import com.t8rin.imagetoolbox.core.domain.model.pt
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.Delete
-import com.t8rin.imagetoolbox.core.resources.icons.Healing
-import com.t8rin.imagetoolbox.core.resources.icons.Save
-import com.t8rin.imagetoolbox.core.resources.icons.Tune
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.rememberAppColorTuple
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
@@ -68,8 +63,24 @@ import com.t8rin.imagetoolbox.core.ui.utils.helper.AppToastHost
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
 import com.t8rin.imagetoolbox.core.ui.utils.provider.LocalScreenSize
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveBottomScaffoldLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.ExitWithoutSavingDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.LoadingDialog
@@ -83,7 +94,6 @@ import com.t8rin.imagetoolbox.core.ui.widget.saver.GradientGeometrySaver
 import com.t8rin.imagetoolbox.core.ui.widget.saver.GradientPaletteSaver
 import com.t8rin.imagetoolbox.core.ui.widget.saver.PtSaver
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ProcessImagesPreferenceSheet
-import com.t8rin.imagetoolbox.core.ui.widget.text.TopAppBarTitle
 import com.t8rin.imagetoolbox.core.ui.widget.utils.AutoContentBasedColors
 import com.t8rin.imagetoolbox.feature.draw.domain.DrawBehavior
 import com.t8rin.imagetoolbox.feature.draw.domain.DrawMode
@@ -93,7 +103,6 @@ import com.t8rin.imagetoolbox.feature.draw.presentation.components.controls.Draw
 import com.t8rin.imagetoolbox.feature.draw.presentation.components.controls.DrawContentNoDataControls
 import com.t8rin.imagetoolbox.feature.draw.presentation.components.controls.DrawContentSecondaryControls
 import com.t8rin.imagetoolbox.feature.draw.presentation.screenLogic.DrawComponent
-import kotlinx.coroutines.launch
 
 @Composable
 fun DrawContent(
@@ -104,7 +113,6 @@ fun DrawContent(
 
     val appColorTuple = rememberAppColorTuple()
 
-    val scope = rememberCoroutineScope()
 
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -242,43 +250,45 @@ fun DrawContent(
     }
     val canShowScreenData = component.drawBehavior !is DrawBehavior.None
 
-    AdaptiveBottomScaffoldLayoutScreen(
-        isLoading = component.isImageLoading,
-        title = {
-            TopAppBarTitle(
-                title = stringResource(R.string.draw),
-                input = component.drawBehavior.takeIf { it !is DrawBehavior.None },
-                isLoading = component.isImageLoading,
-                size = null,
-                originalSize = null
-            )
+    var section by rememberSaveable { mutableStateOf(0) }
+    val canvasLabel = stringResource(R.string.studio_draw_canvas_label)
+
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.studio_draw_title),
+        jellyFocus = true,
+        previewFraction = .39f,
+        previewMaxHeight = 340.dp,
+        clearFocusOnBackgroundTap = false,
+        controlsKey = section,
+        underTopAppBarContent = {},
+        controlsNavigation = {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                StudioJellyGrid(
+                    labels = listOf(
+                        stringResource(R.string.studio_draw_brush),
+                        stringResource(R.string.studio_draw_shape),
+                        stringResource(R.string.studio_draw_canvas),
+                        stringResource(R.string.studio_erase_export)
+                    ),
+                    selectedIndex = section,
+                    columns = 4,
+                    onSelect = { section = it },
+                    modifier = Modifier.padding(4.dp)
+                )
+            }
         },
+        isLoading = component.isImageLoading,
+        title = { Text(stringResource(R.string.studio_draw_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant) },
         onGoBack = onBack,
         shouldDisableBackHandler = component.drawBehavior is DrawBehavior.None,
         actions = {
-            secondaryControls()
+            Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                secondaryControls()
+            }
         },
-        topAppBarPersistentActions = { scaffoldState ->
+        topAppBarPersistentActions = {
             if (component.drawBehavior == DrawBehavior.None) TopAppBarEmoji()
             else {
-                if (isPortrait) {
-                    EnhancedIconButton(
-                        onClick = {
-                            scope.launch {
-                                if (scaffoldState.bottomSheetState.currentValue == SheetValue.Expanded) {
-                                    scaffoldState.bottomSheetState.partialExpand()
-                                } else {
-                                    scaffoldState.bottomSheetState.expand()
-                                }
-                            }
-                        },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Tune,
-                            contentDescription = stringResource(R.string.properties)
-                        )
-                    }
-                }
                 var editSheetData by remember {
                     mutableStateOf(listOf<Uri>())
                 }
@@ -316,8 +326,11 @@ fun DrawContent(
                 }
             }
         },
-        mainContent = {
-            AnimatedContent(
+        imagePreview = {
+            GlassPanel(Modifier.fillMaxSize(), radius = 18.dp) {
+              Box(Modifier.fillMaxSize().padding(5.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF090E16)),
+                  contentAlignment = Alignment.Center) {
+                AnimatedContent(
                 targetState = imageBitmap,
                 transitionSpec = { fadeIn() togetherWith fadeOut() }
             ) { imageBitmap ->
@@ -349,9 +362,10 @@ fun DrawContent(
                                 .asPaddingValues()
                                 .calculateStartPadding(direction)
                         )
-                        .padding(16.dp)
+                        .padding(5.dp)
                         .aspectRatio(aspectRatio, isPortrait)
-                        .fillMaxSize(),
+                        .fillMaxSize()
+                        .semantics { contentDescription = canvasLabel },
                     panEnabled = panEnabled,
                     onRequestFiltering = component::filter,
                     drawPathMode = drawPathMode,
@@ -363,8 +377,10 @@ fun DrawContent(
                     onRemovePath = component::removePath
                 )
             }
+              }
+            }
         },
-        controls = { scaffoldState ->
+        controls = {
             DrawContentControls(
                 component = component,
                 isFaceDetectionEnabled = isRenderReady && !hasPendingSpotHeal,
@@ -373,10 +389,10 @@ fun DrawContent(
                         component.detectFaces(bitmap, useYuNet) {
                             AppToastHost.showToast(R.string.faces_not_found)
                         }
-                        scope.launch { scaffoldState.bottomSheetState.partialExpand() }
+
                     }
                 },
-                secondaryControls = secondaryControls,
+                section = section,
                 drawColor = drawColor,
                 onDrawColorChange = { drawColor = it },
                 gradientPalette = gradientPalette,
@@ -400,36 +416,34 @@ fun DrawContent(
                 onShowLineAngleChange = { showLineAngle = it }
             )
         },
-        buttons = {
+        buttons = { actions ->
             var showFolderSelectionDialog by rememberSaveable {
                 mutableStateOf(false)
             }
-            BottomButtonsBlock(
-                isNoData = component.drawBehavior is DrawBehavior.None,
+            if (canShowScreenData) StudioProcessingActions(
+                isNoData = false,
+                primaryButtonText = stringResource(if (hasPendingSpotHeal) R.string.apply else R.string.save),
+                roundedSave = true,
                 onSecondaryButtonClick = pickImage,
-                onSecondaryButtonLongClick = {
-                    showOneTimeImagePickingDialog = true
-                },
-                isSecondaryButtonVisible = component.drawBehavior !is DrawBehavior.Background,
+                onSecondaryButtonLongClick = { showOneTimeImagePickingDialog = true },
                 onPrimaryButtonClick = {
-                    if (hasPendingSpotHeal) component.applySpotHeal()
-                    else saveBitmap(null)
+                    if (isRenderReady) {
+                        if (hasPendingSpotHeal) component.applySpotHeal() else saveBitmap(null)
+                    }
                 },
-                primaryButtonIcon = if (hasPendingSpotHeal) Icons.Outlined.Healing else Icons.Rounded.Save,
-                primaryButtonText = if (hasPendingSpotHeal) stringResource(R.string.apply) else "",
-                primaryButtonContainerColor = if (hasPendingSpotHeal) {
-                    MaterialTheme.colorScheme.primary
-                } else MaterialTheme.colorScheme.primaryContainer,
-                isPrimaryButtonVisible = component.drawBehavior !is DrawBehavior.None,
+                onPrimaryButtonLongClick = { if (isRenderReady && !hasPendingSpotHeal) showFolderSelectionDialog = true },
+                actions = actions,
                 isPrimaryButtonEnabled = isRenderReady,
-                onPrimaryButtonLongClick = if (hasPendingSpotHeal) null else {
-                    { showFolderSelectionDialog = true }
-                },
-                actions = {
-                    if (isPortrait) it()
-                },
-                showNullDataButtonAsContainer = true,
-                drawBothStrokes = true
+                isSecondaryButtonVisible = component.drawBehavior !is DrawBehavior.Background,
+                allowPrimaryOptions = !hasPendingSpotHeal && isRenderReady
+            ) else StudioProcessingActions(
+                isNoData = true,
+                primaryButtonText = "",
+                onSecondaryButtonClick = pickImage,
+                onSecondaryButtonLongClick = { showOneTimeImagePickingDialog = true },
+                onPrimaryButtonClick = {},
+                onPrimaryButtonLongClick = {},
+                actions = {}
             )
             OneTimeSaveLocationSelectionDialog(
                 visible = showFolderSelectionDialog,
@@ -445,16 +459,13 @@ fun DrawContent(
                 visible = showOneTimeImagePickingDialog
             )
         },
-        enableNoDataScroll = false,
         noDataControls = {
             DrawContentNoDataControls(
                 component = component,
                 onPickImage = pickImage
             )
         },
-        canShowScreenData = canShowScreenData,
-        showActionsInTopAppBar = false,
-        mainContentWeight = 0.65f
+        canShowScreenData = canShowScreenData
     )
 
     LoadingDialog(

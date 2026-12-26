@@ -139,7 +139,10 @@ fun StudioProcessingActions(
     onSecondaryButtonLongClick: () -> Unit,
     actions: @Composable RowScope.() -> Unit,
     isPrimaryButtonVisible: Boolean = true,
-    roundedSave: Boolean = false
+    roundedSave: Boolean = false,
+    isPrimaryButtonEnabled: Boolean = true,
+    isSecondaryButtonVisible: Boolean = true,
+    allowPrimaryOptions: Boolean = true
 ) {
     GlassPanel(Modifier.fillMaxWidth().padding(bottom = 4.dp), surface = GlassSurface.Navigation) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp)) {
@@ -151,12 +154,12 @@ fun StudioProcessingActions(
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { actions() }
                     }
                     var showOptions by remember { mutableStateOf(false) }
-                    Box {
+                    if (isSecondaryButtonVisible || (isPrimaryButtonVisible && allowPrimaryOptions)) Box {
                         TextButton(onClick = { showOptions = true }) { Text(stringResource(R.string.studio_processing_options)) }
                         DropdownMenu(expanded = showOptions, onDismissRequest = { showOptions = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.studio_editor_sources)) },
+                            if (isSecondaryButtonVisible) DropdownMenuItem(text = { Text(stringResource(R.string.studio_editor_sources)) },
                                 onClick = { showOptions = false; onSecondaryButtonLongClick() })
-                            if (isPrimaryButtonVisible) DropdownMenuItem(
+                            if (isPrimaryButtonVisible && allowPrimaryOptions) DropdownMenuItem(
                                 text = { Text(stringResource(R.string.studio_editor_save_options)) },
                                 onClick = { showOptions = false; onPrimaryButtonLongClick() })
                         }
@@ -165,7 +168,7 @@ fun StudioProcessingActions(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f).heightIn(min = GlassNoir.Touch)
+                if (isSecondaryButtonVisible) Box(Modifier.weight(1f).heightIn(min = GlassNoir.Touch)
                     .clip(RoundedCornerShape(GlassNoir.ActionRadius))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .combinedClickable(onClick = onSecondaryButtonClick, onLongClick = onSecondaryButtonLongClick,
@@ -177,12 +180,12 @@ fun StudioProcessingActions(
                     val saveShape = RoundedCornerShape(if (roundedSave) 28.dp else GlassNoir.ActionRadius)
                     Box(Modifier.weight(1f).heightIn(min = GlassNoir.Touch)
                         .clip(saveShape)
-                        .background(if (roundedSave) Brush.horizontalGradient(listOf(Color(0xFF1767BF), Color(0xFF2342C8))) else GlassNoir.Action)
+                        .background(if (!isPrimaryButtonEnabled) Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant)) else if (roundedSave) Brush.horizontalGradient(listOf(Color(0xFF1767BF), Color(0xFF2342C8))) else GlassNoir.Action)
                         .then(if (roundedSave) Modifier.border(1.dp, Color(0xFF9CD9FF), saveShape) else Modifier)
-                        .combinedClickable(onClick = onPrimaryButtonClick, onLongClick = onPrimaryButtonLongClick,
+                        .combinedClickable(enabled = isPrimaryButtonEnabled, onClick = onPrimaryButtonClick, onLongClick = if (allowPrimaryOptions) onPrimaryButtonLongClick else null,
                             onLongClickLabel = stringResource(R.string.studio_editor_save_options), role = Role.Button)
                         .padding(8.dp), contentAlignment = Alignment.Center) {
-                        Text(primaryButtonText, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(primaryButtonText, fontWeight = FontWeight.Bold, color = if (isPrimaryButtonEnabled) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

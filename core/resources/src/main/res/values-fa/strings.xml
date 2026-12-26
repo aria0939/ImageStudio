@@ -10421,4 +10421,17 @@
     <string name="transfer_gamma_2_8">گامای ۲٫۸</string>
     <string name="opencv">اوپن‌سی‌وی</string>
     <string name="lama">لاما</string>
+    <string name="studio_draw_title">استودیوی طراحی</string>
+    <string name="studio_draw_subtitle">طراحی، اشکال و نشانه‌گذاری</string>
+    <string name="studio_draw_canvas_label">بوم طراحی</string>
+    <string name="studio_draw_brush">قلم‌مو</string>
+    <string name="studio_draw_shape">شکل</string>
+    <string name="studio_draw_canvas">بوم</string>
+    <string name="studio_draw_brush_title">قلم‌مو و رنگ</string>
+    <string name="studio_draw_shape_title">شکل‌ها و خطوط</string>
+    <string name="studio_draw_canvas_title">راهنمای بوم</string>
+    <string name="studio_draw_presets">پیش‌تنظیم قلم‌مو</string>
+    <string name="studio_draw_precision">ظریف</string>
+    <string name="studio_draw_bold">ضخیم</string>
+    <string name="studio_draw_soft">نرم</string>
 </resources>
