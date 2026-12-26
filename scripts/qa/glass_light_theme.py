@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Real Persian Image Cutting workbench against both actual Android themes."""
 import time
-from glass_gallery import adb, capture, find, bounds, read_ui, tap, wait_for, snapshot, seed_photos, launch_home, decode_png, OUT, PKG
+from glass_gallery import adb, capture, find, bounds, read_ui, tap, wait_for, snapshot, seed_photos, launch_home, decode_png, scroll_dialog_to, OUT, PKG
 from glass_b30_smoke import fa_open
 
 def cutter(mode):
@@ -37,6 +37,36 @@ def cutter(mode):
     tap("افقی")
     capture("43-fa-cutter-horizontal-"+mode,"حذف نوار افقی")
 
+def draw(mode):
+    adb("shell","cmd","uimode","night",mode)
+    time.sleep(2)
+    fa_open("Draw","نقاشی")
+    raw=read_ui()
+    if find(raw,"نقاشی روی تصویر") and not find(raw,"StudioQA-1.png"):
+        tap("نقاشی روی تصویر")
+    elif find(raw,"انتخاب عکس‌ها") and not find(raw,"StudioQA-1.png"):
+        tap("انتخاب عکس‌ها",bottom=True)
+    wait_for("StudioQA-1.png")
+    tap("StudioQA-1.png")
+    tap("انتخاب",bottom=True)
+    label="قلم‌مو و رنگ"
+    capture("45-fa-draw-brush-"+mode,label)
+    raw=read_ui()
+    w,h,c,rows=decode_png((OUT/("45-fa-draw-brush-"+mode+".png")).read_bytes())
+    cx,cy=bounds(find(raw,label)[0])
+    assert cx>w/2,"Draw Brush heading is not RTL"
+    samples=sorted(sum(rows[y][x*c:x*c+3])/3 for y in range(cy-6,cy+7,2)
+                   for x in range(int(w*.10),int(w*.22),3))
+    median=samples[len(samples)//2]
+    assert (median>190 if mode=="no" else median<105),(mode,median,"Draw Brush glass panel theme mismatch")
+    assert find(raw,"بوم طراحی") and find(raw,"ذخیره"),"Missing localized Draw canvas or save"
+    scroll_dialog_to("پیش‌تنظیم قلم‌مو")
+    capture("45-fa-draw-presets-"+mode,"پیش‌تنظیم قلم‌مو")
+    tap("خروجی")
+    scroll_dialog_to("PNG")
+    capture("45-fa-draw-export-"+mode,"PNG")
+    print("PASS: actual Persian RTL Draw Brush/Export in",mode,"theme; median RGB",median,flush=True)
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -47,3 +77,5 @@ if __name__=="__main__":
     adb("shell","cmd","locale","set-app-locales",PKG,"--user","0","--locales","fa")
     cutter("no")
     cutter("yes")
+    draw("no")
+    draw("yes")

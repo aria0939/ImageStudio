@@ -92,6 +92,29 @@ def tap(label, bottom=False):
     adb("shell", "input", "tap", str(x), str(y))
     time.sleep(1)
 
+def append_zip_name(old, suffix, evidence):
+    """Edit the actual focused filename; avoid flaky Ctrl+A on Android IME."""
+    raw=wait_for(old)
+    fields=[n for n in find(raw,old) if n.get("class")=="android.widget.EditText"]
+    assert len(fields)==1, "ZIP filename editor missing"
+    x,y=bounds(fields[0])
+    adb("shell","input","tap",str(x),str(y))
+    time.sleep(1)
+    raw=read_ui()
+    focused=[n for n in find(raw,old) if n.get("class")=="android.widget.EditText" and n.get("focused")=="true"]
+    assert len(focused)==1,"ZIP filename editor did not receive focus"
+    snapshot(evidence+"-focused")
+    adb("shell","input","keyevent","KEYCODE_MOVE_END")
+    adb("shell","input","text",suffix)
+    expected=old+suffix
+    raw=wait_for(expected)
+    assert any(n.get("class")=="android.widget.EditText" and n.get("focused")=="true" for n in find(raw,expected)), "ZIP editor did not accept intended name"
+    snapshot(evidence+"-typed")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    raw=wait_for(expected)
+    assert any(n.get("class")=="android.widget.EditText" for n in find(raw,expected)), "ZIP editor lost filename on keyboard dismissal"
+    snapshot(evidence+"-confirmed")
+
 def capture(name, label):
     raw = wait_for(label)
     (OUT / f"{name}.xml").write_bytes(raw)
@@ -1015,11 +1038,7 @@ def batch_transparent():
     assert not find(raw,"Foreground mask canvas"),"Manual refinement could not be applied"
     capture("36-refine-applied","2 of 2 images ready")
     tap("Review ZIP");capture("36-transparent-export-review","2 validated files in this ZIP.")
-    tap("ImageStudio-batch")
-    adb("shell","input","keycombination","KEYCODE_CTRL_LEFT","KEYCODE_A")
-    adb("shell","input","text","ImageStudio-batch-transparent")
-    adb("shell","input","keyevent","KEYCODE_BACK")
-    wait_for("ImageStudio-batch-transparent")
+    append_zip_name("ImageStudio-batch", "-transparent", "45-zip-rename")
     tap("Save all as ZIP");tap("SAVE",bottom=True)
     capture("36-transparent-archive","New file saved and its bytes verified.")
     paths=adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name ImageStudio-batch-transparent.zip 2>/dev/null || true").decode().splitlines()
@@ -1067,11 +1086,7 @@ def batch_transparent():
         time.sleep(1)
     assert not find(raw,"Subject position canvas"),"Position edit not applied"
     tap("Review ZIP");wait_for("2 validated files in this ZIP.")
-    tap("ImageStudio-batch-transparent")
-    adb("shell","input","keycombination","KEYCODE_CTRL_LEFT","KEYCODE_A")
-    adb("shell","input","text","ImageStudio-batch-transparent-position")
-    adb("shell","input","keyevent","KEYCODE_BACK")
-    wait_for("ImageStudio-batch-transparent-position")
+    append_zip_name("ImageStudio-batch-transparent", "-position", "45-zip-position-rename")
     tap("Save all as ZIP");tap("SAVE",bottom=True)
     capture("37-position-archive","New file saved and its bytes verified.")
     paths=adb("shell","find /sdcard/Download /sdcard/Documents /sdcard/Pictures -name ImageStudio-batch-transparent-position.zip 2>/dev/null || true").decode().splitlines()
