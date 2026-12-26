@@ -1,0 +1,90 @@
+name: ImageStudio Draw baseline
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - redesign/glass-noir
+    paths:
+      - '.github/workflows/draw_baseline.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/redesign/glass-noir'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: Prepare emulator and unchanged application
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force --name imagestudio-draw --package 'system-images;android-35;google_apis;x86_64'
+          if ! command -v 7zz > /dev/null && ! command -v 7z > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y 7zip
+          fi
+          bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+      - name: Capture actual existing Draw tool
+        run: |
+          set -euo pipefail
+          qa="$RUNNER_TEMP/draw-baseline"
+          mkdir -p "$qa"
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-draw -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$qa/emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          adb install -r -g "$apk"
+          adb shell cmd locale set-app-locales ru.tech.imageresizershrinker.debug --user 0 --locales en
+          adb shell wm size 393x873
+          adb shell wm density 160
+          python3 - "$qa" <<'PY'
+          import sys
+          sys.path.insert(0,"scripts/qa")
+          import glass_gallery as g
+          g.seed_photos()
+          g.adb("shell","pm","grant",g.PKG,"android.permission.READ_MEDIA_IMAGES")
+          try:
+              g.open_picker(1)
+              g.find_action("Draw")
+              if g.find(g.read_ui(), "Draw on image") and not g.find(g.read_ui(), "Properties"):
+                  g.tap("Draw on image", bottom=True)
+              g.capture("draw-loaded", "Properties")
+              g.tap("Properties")
+              g.snapshot("draw-controls-open")
+              g.scroll_dialog_to("Line width")
+              g.capture("draw-controls", "Line width")
+              g.scroll_dialog_to("Draw mode")
+              g.capture("draw-mode", "Draw mode")
+              g.scroll_dialog_to("Draw Path Mode")
+              g.capture("draw-shapes", "Draw Path Mode")
+              g.scroll_dialog_to("Image Format")
+              g.capture("draw-export", "Image Format")
+          except Exception:
+              g.snapshot("draw-failure")
+              raise
+          PY
+      - name: Upload baseline screenshots and UI evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: glass-draw-baseline
+          path: ${{ runner.temp }}/draw-baseline/
+          if-no-files-found: warn
+          retention-days: 7
