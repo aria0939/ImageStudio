@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_limits_bounds">Bounds</string>
+    <string name="studio_limits_behavior">Behavior</string>
+    <string name="studio_limits_quick">Quick max edge</string>
+    <string name="studio_limits_preset">%1$d px</string>
+    <string name="studio_limits_explain">Limits preserve the image proportions. Each edge is a maximum, not a crop.</string>
+    <string name="studio_limits_planned">Planned output dimensions</string>
+    <string name="studio_limits_dimensions">%1$d × %2$d px</string>
+    <string name="studio_limits_set_bounds">Set a limit</string>
+    <string name="studio_limits_skipped">Skip this image</string>
+</resources>

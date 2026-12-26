@@ -589,6 +589,40 @@ def conversion_workspace(route,tag):
     capture("17-"+tag+"-canvas",route)
     tap("Adjust & export")
     capture("17-"+tag+"-adjust","Adjust & export")
+    if tag=="limits":
+        scroll_dialog_to("512 px")
+        tap("512 px")
+        scroll_dialog_to("512 × 341 px")
+        capture("41-limits-plan","512 × 341 px")
+        tap("Output image preview")
+        time.sleep(3)
+        snapshot("41-limits-preview")
+        source_path="/sdcard/Pictures/StudioQA/StudioQA-1.png"
+        source_sha=adb("shell","sha256sum",source_path)
+        def png_paths():
+            return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+        before=png_paths()
+        tap("Save",bottom=True)
+        verified=False
+        for _ in range(18):
+            for i,path in enumerate(sorted(png_paths()-before)):
+                dest=OUT/f"41-limits-output-{i}.png"
+                adb("pull",path,str(dest))
+                data=dest.read_bytes()
+                if data.startswith(b"\x89PNG\r\n\x1a\n") and len(data)>24 and struct.unpack(">II",data[16:24])==(512,341):
+                    verified=True
+                    break
+            if verified: break
+            time.sleep(2)
+        assert verified, "No actual PNG saved at planned 512 x 341 dimensions"
+        assert adb("shell","sha256sum",source_path)==source_sha, "Limits resize overwrote its source"
+        print("PASS: actual 512 x 341 PNG matches limit plan, original SHA unchanged",flush=True)
+        tap("Behavior")
+        scroll_dialog_to("Auto Rotate")
+        capture("41-limits-behavior","Auto Rotate")
+        tap("Format")
+        scroll_dialog_to("Image Format")
+        capture("41-limits-format","Image Format")
 
 def pdf_create():
     launch_home()

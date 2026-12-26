@@ -18,7 +18,8 @@
 package com.t8rin.imagetoolbox.feature.limits_resize.data
 
 import android.graphics.Bitmap
-import com.t8rin.imagetoolbox.core.data.utils.aspectRatio
+import com.t8rin.imagetoolbox.core.domain.model.IntegerSize
+import com.t8rin.imagetoolbox.feature.limits_resize.domain.planLimitsResize
 import com.t8rin.imagetoolbox.core.domain.coroutines.DispatchersHolder
 import com.t8rin.imagetoolbox.core.domain.image.ImageScaler
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageScaleMode
@@ -41,112 +42,13 @@ internal class AndroidLimitsImageScaler @Inject constructor(
         resizeType: LimitsResizeType,
         imageScaleMode: ImageScaleMode
     ): Bitmap? = withContext(defaultDispatcher) {
-        val widthInternal = width.takeIf { it > 0 } ?: Int.MAX_VALUE
-        val heightInternal = height.takeIf { it > 0 } ?: Int.MAX_VALUE
-
-        resizeType.resizeWithLimits(
+        val source = IntegerSize(image.width, image.height)
+        val output = planLimitsResize(source, width, height, resizeType) ?: return@withContext null
+        if (output == source) image else scaleImage(
             image = image,
-            width = widthInternal,
-            height = heightInternal,
+            width = output.width,
+            height = output.height,
             imageScaleMode = imageScaleMode
         )
     }
-
-    private suspend fun LimitsResizeType.resizeWithLimits(
-        image: Bitmap,
-        width: Int,
-        height: Int,
-        imageScaleMode: ImageScaleMode
-    ): Bitmap? {
-        val limitWidth: Int
-        val limitHeight: Int
-
-        if (autoRotateLimitBox && image.aspectRatio < 1f) {
-            limitWidth = height
-            limitHeight = width
-        } else {
-            limitWidth = width
-            limitHeight = height
-        }
-
-        val limitAspectRatio = limitWidth / limitHeight.toFloat()
-
-        if (image.height > limitHeight || image.width > limitWidth) {
-            return when {
-                image.aspectRatio > limitAspectRatio -> {
-                    scaleImage(
-                        image = image,
-                        width = limitWidth,
-                        height = (limitWidth / image.aspectRatio).toInt(),
-                        imageScaleMode = imageScaleMode
-                    )
-                }
-
-                image.aspectRatio < limitAspectRatio -> {
-                    scaleImage(
-                        image = image,
-                        width = (limitHeight * image.aspectRatio).toInt(),
-                        height = limitHeight,
-                        imageScaleMode = imageScaleMode
-                    )
-                }
-
-                else -> {
-                    scaleImage(
-                        image = image,
-                        width = limitWidth,
-                        height = limitHeight,
-                        imageScaleMode = imageScaleMode
-                    )
-                }
-            }
-        } else {
-            return when (this) {
-                is LimitsResizeType.Recode -> image
-
-                is LimitsResizeType.Zoom -> {
-                    when {
-                        limitHeight == Int.MAX_VALUE -> {
-                            val newHeight = (limitWidth / image.aspectRatio).toInt()
-                            scaleImage(
-                                image = image,
-                                width = limitWidth,
-                                height = newHeight,
-                                imageScaleMode = imageScaleMode
-                            )
-                        }
-
-                        limitWidth == Int.MAX_VALUE -> {
-                            val newWidth = (limitHeight * image.aspectRatio).toInt()
-                            scaleImage(
-                                image = image,
-                                width = newWidth,
-                                height = limitHeight,
-                                imageScaleMode = imageScaleMode
-                            )
-                        }
-
-                        else -> {
-                            val widthRatio = limitWidth.toDouble() / image.width
-                            val heightRatio = limitHeight.toDouble() / image.height
-                            val ratio = minOf(widthRatio, heightRatio)
-
-                            val newWidth = (image.width * ratio).toInt()
-                            val newHeight = (image.height * ratio).toInt()
-
-                            scaleImage(
-                                image = image,
-                                width = newWidth,
-                                height = newHeight,
-                                imageScaleMode = imageScaleMode
-                            )
-                        }
-                    }
-                }
-
-                is LimitsResizeType.Skip -> null
-            }
-        }
-    }
-
 }

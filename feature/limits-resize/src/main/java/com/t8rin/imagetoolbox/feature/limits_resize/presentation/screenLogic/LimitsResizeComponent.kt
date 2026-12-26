@@ -33,6 +33,7 @@ import com.t8rin.imagetoolbox.core.domain.image.model.ImageFormat
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageInfo
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageScaleMode
 import com.t8rin.imagetoolbox.core.domain.image.model.Quality
+import com.t8rin.imagetoolbox.core.domain.image.model.ResizeType
 import com.t8rin.imagetoolbox.core.domain.model.ColorModel
 import com.t8rin.imagetoolbox.core.domain.model.IntegerSize
 import com.t8rin.imagetoolbox.core.domain.saving.FileController
@@ -51,6 +52,7 @@ import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
 import com.t8rin.imagetoolbox.core.ui.utils.state.update
 import com.t8rin.imagetoolbox.feature.limits_resize.domain.LimitsImageScaler
 import com.t8rin.imagetoolbox.feature.limits_resize.domain.LimitsResizeType
+import com.t8rin.imagetoolbox.feature.limits_resize.domain.planLimitsResize
 import com.t8rin.imagetoolbox.feature.limits_resize.presentation.screenLogic.LimitsResizeComponent.HistorySnapshot
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -277,6 +279,33 @@ class LimitsResizeComponent @AssistedInject internal constructor(
         if (register) {
             registerChanges()
         }
+    }
+
+    val plannedSize: IntegerSize?
+        get() = originalSize?.let { planLimitsResize(it, imageInfo.width, imageInfo.height, resizeType) }
+
+    /** A bounded visual preview; the plan and saved file retain full pixel dimensions. */
+    suspend fun renderPlannedPreview(source: Bitmap, size: IntegerSize): Bitmap {
+        val ratio = minOf(1.0, 1200.0 / maxOf(size.width, size.height))
+        val w = (size.width * ratio).toInt().coerceAtLeast(1)
+        val h = (size.height * ratio).toInt().coerceAtLeast(1)
+        return if (w == source.width && h == source.height) source else imageScaler.scaleImage(
+            image = source,
+            width = w,
+            height = h,
+            resizeType = ResizeType.Explicit,
+            imageScaleMode = imageInfo.imageScaleMode
+        )
+    }
+
+    /** Apply both axes as a single undoable action, not two intermediate sizes. */
+    fun applyLimitPreset(width: Int, height: Int) {
+        if (imageInfo.width == width && imageInfo.height == height) return
+        finalizePendingHistoryTransaction()
+        val beforeSnapshot = currentHistorySnapshot()
+        _imageInfo.value = imageInfo.copy(width = width, height = height)
+        updateCanSave(register = false)
+        commitHistoryFrom(beforeSnapshot)
     }
 
     fun updateWidth(i: Int) {

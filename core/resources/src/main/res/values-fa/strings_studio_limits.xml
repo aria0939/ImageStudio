@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_limits_bounds">ابعاد</string>
+    <string name="studio_limits_behavior">رفتار</string>
+    <string name="studio_limits_quick">حداکثر ضلع پیشنهادی</string>
+    <string name="studio_limits_preset">%1$d پیکسل</string>
+    <string name="studio_limits_explain">تناسب تصویر حفظ می‌شود. هر ضلع حداکثر اندازه است، نه برش.</string>
+    <string name="studio_limits_planned">ابعاد پیش‌بینی‌شده خروجی</string>
+    <string name="studio_limits_dimensions">%1$d × %2$d پیکسل</string>
+    <string name="studio_limits_set_bounds">محدودیت را تعیین کنید</string>
+    <string name="studio_limits_skipped">از این تصویر عبور شود</string>
+</resources>

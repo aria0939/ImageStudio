@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.border
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,7 +45,10 @@ fun StudioProcessingWorkspace(
     noDataControls: @Composable () -> Unit,
     canShowScreenData: Boolean,
     underTopAppBarContent: @Composable ColumnScope.() -> Unit,
-    isLoading: Boolean
+    isLoading: Boolean,
+    controlsNavigation: (@Composable () -> Unit)? = null,
+    jellyFocus: Boolean = false,
+    controlsKey: Any? = null
 ) {
     var focusPreview by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = !shouldDisableBackHandler || focusPreview) {
@@ -74,11 +79,21 @@ fun StudioProcessingWorkspace(
                             Box(Modifier.weight(1f).fillMaxWidth()) { imagePreview() }
                             if (compactHeight > 350.dp) underTopAppBarContent()
                         }
-                        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)) { controls() }
+                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            controlsNavigation?.invoke()
+                            key(controlsKey) {
+                                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)) { controls() }
+                            }
+                        }
                     }
                 } else {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (jellyFocus) StudioJellyGrid(
+                        labels = listOf(stringResource(R.string.studio_processing_adjust), stringResource(R.string.studio_processing_canvas)),
+                        selectedIndex = if (focusPreview) 1 else 0,
+                        columns = 2,
+                        onSelect = { focusPreview = it == 1 }
+                    ) else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = !focusPreview, onClick = { focusPreview = false },
                             label = { Text(stringResource(R.string.studio_processing_adjust)) }, modifier = Modifier.weight(1f))
                         FilterChip(selected = focusPreview, onClick = { focusPreview = true },
@@ -89,10 +104,13 @@ fun StudioProcessingWorkspace(
                         underTopAppBarContent()
                     } else {
                         if (!keyboard && compactHeight > 480.dp) Box(Modifier.fillMaxWidth().height(canvasHeight)) { imagePreview() }
-                        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            controls()
-                            underTopAppBarContent()
+                        controlsNavigation?.invoke()
+                        key(controlsKey) {
+                            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                controls()
+                                underTopAppBarContent()
+                            }
                         }
                     }
                 }
@@ -116,7 +134,8 @@ fun StudioProcessingActions(
     onPrimaryButtonLongClick: () -> Unit,
     onSecondaryButtonLongClick: () -> Unit,
     actions: @Composable RowScope.() -> Unit,
-    isPrimaryButtonVisible: Boolean = true
+    isPrimaryButtonVisible: Boolean = true,
+    roundedSave: Boolean = false
 ) {
     GlassPanel(Modifier.fillMaxWidth().padding(bottom = 4.dp), surface = GlassSurface.Navigation) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp)) {
@@ -151,9 +170,11 @@ fun StudioProcessingActions(
                     Text(stringResource(R.string.studio_choose_photos), fontWeight = FontWeight.SemiBold)
                 }
                 if (!isNoData && isPrimaryButtonVisible) {
+                    val saveShape = RoundedCornerShape(if (roundedSave) 28.dp else GlassNoir.ActionRadius)
                     Box(Modifier.weight(1f).heightIn(min = GlassNoir.Touch)
-                        .clip(RoundedCornerShape(GlassNoir.ActionRadius))
-                        .background(GlassNoir.Action)
+                        .clip(saveShape)
+                        .background(if (roundedSave) Brush.horizontalGradient(listOf(Color(0xFF52A7FF), Color(0xFF2342C8))) else GlassNoir.Action)
+                        .then(if (roundedSave) Modifier.border(1.dp, Color(0xFF9CD9FF), saveShape) else Modifier)
                         .combinedClickable(onClick = onPrimaryButtonClick, onLongClick = onPrimaryButtonLongClick,
                             onLongClickLabel = stringResource(R.string.studio_editor_save_options), role = Role.Button)
                         .padding(8.dp), contentAlignment = Alignment.Center) {

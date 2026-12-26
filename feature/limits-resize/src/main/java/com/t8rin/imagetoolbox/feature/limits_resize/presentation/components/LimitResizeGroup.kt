@@ -43,45 +43,27 @@ fun LimitsResizeSelector(
     value: LimitsResizeType,
     onValueChange: (LimitsResizeType) -> Unit
 ) {
-    EnhancedButtonGroup(
-        modifier = Modifier
-            .container(shape = ShapeDefaults.extraLarge)
-            .padding(start = 3.dp, end = 2.dp),
-        enabled = enabled,
-        title = {
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.fallback_option),
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-        },
-        items = listOf(
-            stringResource(R.string.skip),
-            stringResource(R.string.recode),
-            stringResource(R.string.zoom)
-        ),
-        selectedIndex = when (value) {
-            is LimitsResizeType.Skip -> 0
-            is LimitsResizeType.Recode -> 1
-            is LimitsResizeType.Zoom -> 2
-        },
-        onIndexChange = {
-            onValueChange(
-                when (it) {
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(text = stringResource(R.string.fallback_option), fontWeight = FontWeight.SemiBold)
+        com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid(
+            labels = listOf(stringResource(R.string.skip), stringResource(R.string.recode), stringResource(R.string.zoom)),
+            selectedIndex = when (value) {
+                is LimitsResizeType.Skip -> 0
+                is LimitsResizeType.Recode -> 1
+                is LimitsResizeType.Zoom -> 2
+            },
+            columns = 3,
+            enabled = { enabled },
+            onSelect = { index ->
+                onValueChange(when (index) {
                     0 -> LimitsResizeType.Skip(value.autoRotateLimitBox)
                     1 -> LimitsResizeType.Recode(value.autoRotateLimitBox)
                     else -> LimitsResizeType.Zoom(value.autoRotateLimitBox)
-                }
-            )
-        }
-    )
+                })
+            }
+        )
+    }
 }
