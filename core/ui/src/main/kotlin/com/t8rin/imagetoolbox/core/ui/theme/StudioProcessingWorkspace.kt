@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.t8rin.imagetoolbox.core.resources.Icons
@@ -48,19 +49,22 @@ fun StudioProcessingWorkspace(
     isLoading: Boolean,
     controlsNavigation: (@Composable () -> Unit)? = null,
     jellyFocus: Boolean = false,
-    controlsKey: Any? = null
+    controlsKey: Any? = null,
+    previewFraction: Float = 0.30f,
+    previewMaxHeight: Dp = 280.dp,
+    clearFocusOnBackgroundTap: Boolean = true
 ) {
     var focusPreview by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = !shouldDisableBackHandler || focusPreview) {
         if (focusPreview) focusPreview = false else onGoBack()
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-        .windowInsetsPadding(WindowInsets.safeDrawing).imePadding().clearFocusOnTap(true)
+        .windowInsetsPadding(WindowInsets.safeDrawing).imePadding().clearFocusOnTap(clearFocusOnBackgroundTap)
         .padding(horizontal = GlassNoir.CompactPadding)) {
         val wide = maxWidth >= 600.dp
         val compactHeight = maxHeight
         val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-        val canvasHeight = (compactHeight * 0.30f).coerceIn(100.dp, 280.dp)
+        val canvasHeight = (compactHeight * previewFraction).coerceIn(100.dp, previewMaxHeight)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 GlassPanel(radius = GlassNoir.TileRadius) {

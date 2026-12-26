@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_erase_canvas">بوم ویرایش پس‌زمینه</string>
+    <string name="studio_erase_brush">دستی</string>
+    <string name="studio_erase_ai">حذف خودکار</string>
+    <string name="studio_erase_export">خروجی</string>
+    <string name="studio_erase_subtitle">حذف یا بازیابی دقیق</string>
+    <string name="studio_erase_result">نتیجه</string>
+    <string name="studio_erase_guide">راهنمای تصویر اصلی</string>
+    <string name="studio_erase_manual_title">اصلاح دستی</string>
+    <string name="studio_erase_remove">پاک‌کردن</string>
+    <string name="studio_erase_draw_hint">روی تصویر بکشید تا بخشی حذف یا بازیابی شود.</string>
+    <string name="studio_erase_pan_hint">حالت جابه‌جایی فعال است. برای نقاشی آن را خاموش کنید.</string>
+    <string name="studio_erase_brush_sizes">اندازه‌های سریع قلم</string>
+    <string name="studio_erase_size_pt">%1$d پوینت</string>
+    <string name="studio_erase_ai_title">حذف خودکار پس‌زمینه</string>
+</resources>

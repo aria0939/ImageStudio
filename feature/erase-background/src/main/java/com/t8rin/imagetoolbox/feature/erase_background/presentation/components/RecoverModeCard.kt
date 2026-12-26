@@ -64,6 +64,7 @@ fun RecoverModeButton(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    actionDescription: String = "Brush",
 ) {
     EnhancedIconButton(
         modifier = modifier,
@@ -83,7 +84,7 @@ fun RecoverModeButton(
     ) {
         Icon(
             imageVector = if (selected) Icons.Rounded.Healing else Icons.Outlined.Healing,
-            contentDescription = "Brush"
+            contentDescription = actionDescription
         )
     }
 }

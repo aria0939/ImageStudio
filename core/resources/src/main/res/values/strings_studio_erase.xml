@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_erase_canvas">Background editing canvas</string>
+    <string name="studio_erase_brush">Manual</string>
+    <string name="studio_erase_ai">Auto remove</string>
+    <string name="studio_erase_export">Export</string>
+    <string name="studio_erase_subtitle">Remove or restore precisely</string>
+    <string name="studio_erase_result">Result</string>
+    <string name="studio_erase_guide">Original guide</string>
+    <string name="studio_erase_manual_title">Manual refinement</string>
+    <string name="studio_erase_remove">Erase</string>
+    <string name="studio_erase_draw_hint">Paint on the image to remove or restore an area.</string>
+    <string name="studio_erase_pan_hint">Pan is active. Turn it off to paint.</string>
+    <string name="studio_erase_brush_sizes">Quick brush sizes</string>
+    <string name="studio_erase_size_pt">%1$d pt</string>
+    <string name="studio_erase_ai_title">Automatic removal</string>
+</resources>

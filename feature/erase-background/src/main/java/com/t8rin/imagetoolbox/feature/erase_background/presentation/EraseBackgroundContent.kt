@@ -23,21 +23,33 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
+import com.t8rin.imagetoolbox.core.ui.widget.enhanced.enhancedHorizontalScroll
+import com.t8rin.imagetoolbox.core.ui.widget.modifier.fadingEdges
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -45,7 +57,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,7 +64,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageFormatGroup
@@ -62,7 +72,6 @@ import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.Delete
 import com.t8rin.imagetoolbox.core.resources.icons.Redo
-import com.t8rin.imagetoolbox.core.resources.icons.Tune
 import com.t8rin.imagetoolbox.core.resources.icons.Undo
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
 import com.t8rin.imagetoolbox.core.ui.theme.outlineVariant
@@ -71,8 +80,6 @@ import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
 import com.t8rin.imagetoolbox.core.ui.utils.provider.LocalScreenSize
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveBottomScaffoldLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.PanModeButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.controls.SaveExifWidget
@@ -88,13 +95,11 @@ import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedIconButton
 import com.t8rin.imagetoolbox.core.ui.widget.image.AutoFilePicker
 import com.t8rin.imagetoolbox.core.ui.widget.image.ImageNotPickedWidget
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.container
 import com.t8rin.imagetoolbox.core.ui.widget.other.BoxAnimatedVisibility
 import com.t8rin.imagetoolbox.core.ui.widget.other.DrawLockScreenOrientation
 import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
 import com.t8rin.imagetoolbox.core.ui.widget.saver.PtSaver
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ProcessImagesPreferenceSheet
-import com.t8rin.imagetoolbox.core.ui.widget.text.TopAppBarTitle
 import com.t8rin.imagetoolbox.core.ui.widget.utils.AutoContentBasedColors
 import com.t8rin.imagetoolbox.feature.draw.domain.DrawMode
 import com.t8rin.imagetoolbox.feature.draw.domain.DrawPathMode
@@ -107,10 +112,8 @@ import com.t8rin.imagetoolbox.feature.erase_background.presentation.components.M
 import com.t8rin.imagetoolbox.feature.erase_background.presentation.components.MobileSAMSelectionState
 import com.t8rin.imagetoolbox.feature.erase_background.presentation.components.OriginalImagePreviewAlphaSelector
 import com.t8rin.imagetoolbox.feature.erase_background.presentation.components.RecoverModeButton
-import com.t8rin.imagetoolbox.feature.erase_background.presentation.components.RecoverModeCard
 import com.t8rin.imagetoolbox.feature.erase_background.presentation.components.TrimImageToggle
 import com.t8rin.imagetoolbox.feature.erase_background.presentation.screenLogic.EraseBackgroundComponent
-import kotlinx.coroutines.launch
 
 @Composable
 fun EraseBackgroundContent(
@@ -118,7 +121,6 @@ fun EraseBackgroundContent(
 ) {
     val settingsState = LocalSettingsState.current
 
-    val scope = rememberCoroutineScope()
 
     AutoContentBasedColors(component.bitmap)
 
@@ -226,28 +228,52 @@ fun EraseBackgroundContent(
 
     val canShowScreenData = component.bitmap != null
 
-    AdaptiveBottomScaffoldLayoutScreen(
+    var section by rememberSaveable { mutableStateOf(0) }
+    var showGuide by rememberSaveable { mutableStateOf(false) }
+    val canvasLabel = stringResource(R.string.studio_erase_canvas)
+
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.background_remover),
+        jellyFocus = true,
+        previewFraction = .38f,
+        previewMaxHeight = 340.dp,
+        clearFocusOnBackgroundTap = false,
+        controlsKey = section,
+        underTopAppBarContent = {},
+        controlsNavigation = {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                StudioJellyGrid(
+                    labels = listOf(stringResource(R.string.studio_erase_brush), stringResource(R.string.studio_erase_ai), stringResource(R.string.studio_erase_export)),
+                    selectedIndex = section,
+                    columns = 3,
+                    onSelect = { section = it },
+                    modifier = Modifier.padding(4.dp)
+                )
+            }
+        },
         isLoading = component.isImageLoading,
         title = {
-            TopAppBarTitle(
-                title = stringResource(R.string.background_remover),
-                input = component.bitmap,
-                isLoading = component.isImageLoading,
-                size = null,
-                originalSize = null
+            Text(
+                stringResource(R.string.studio_erase_subtitle),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp
             )
         },
         onGoBack = onBack,
         shouldDisableBackHandler = !component.haveChanges,
         actions = {
-            secondaryControls()
-            RecoverModeButton(
-                selected = component.isRecoveryOn,
-                enabled = !panEnabled,
-                onClick = component::toggleEraser
-            )
+            val scroll = rememberScrollState()
+            Row(Modifier.fadingEdges(scroll).enhancedHorizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+                secondaryControls()
+                RecoverModeButton(
+                    selected = component.isRecoveryOn,
+                    enabled = !panEnabled,
+                    onClick = component::toggleEraser,
+                    actionDescription = stringResource(if (component.isRecoveryOn) R.string.studio_erase_remove else R.string.restore_background)
+                )
+            }
         },
-        topAppBarPersistentActions = { scaffoldState ->
+        topAppBarPersistentActions = {
             (activeSelection ?: retainedSelection)?.let { state ->
                 MobileSAMSelectionSheet(
                     state = state,
@@ -263,31 +289,13 @@ fun EraseBackgroundContent(
                     onApply = {
                         if (component.samSelection === state) {
                             component.applySubjectSelection(it)
-                            scope.launch { scaffoldState.bottomSheetState.partialExpand() }
+                            section = 0
                         }
                     }
                 )
             }
             if (component.bitmap == null) TopAppBarEmoji()
             else {
-                if (isPortrait) {
-                    EnhancedIconButton(
-                        onClick = {
-                            scope.launch {
-                                if (scaffoldState.bottomSheetState.currentValue == SheetValue.Expanded) {
-                                    scaffoldState.bottomSheetState.partialExpand()
-                                } else {
-                                    scaffoldState.bottomSheetState.expand()
-                                }
-                            }
-                        },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Tune,
-                            contentDescription = stringResource(R.string.properties)
-                        )
-                    }
-                }
                 var editSheetData by remember {
                     mutableStateOf(listOf<Uri>())
                 }
@@ -322,162 +330,160 @@ fun EraseBackgroundContent(
                 }
             }
         },
-        mainContent = {
-            AnimatedContent(
-                targetState = remember(component.bitmap) {
-                    derivedStateOf {
-                        component.bitmap?.copy(
-                            Bitmap.Config.ARGB_8888,
-                            true
-                        )?.asImageBitmap() ?: ImageBitmap(
-                            screenSize.widthPx,
-                            screenSize.heightPx
-                        )
-                    }
-                }.value,
-                transitionSpec = { fadeIn() togetherWith fadeOut() }
-            ) { imageBitmap ->
-                val direction = LocalLayoutDirection.current
-                val aspectRatio = imageBitmap.width / imageBitmap.height.toFloat()
-                BitmapEraser(
-                    imageBitmapForShader = component.internalBitmap?.asImageBitmap(),
-                    imageBitmap = imageBitmap,
-                    paths = component.paths,
-                    strokeWidth = strokeWidth,
-                    brushSoftness = brushSoftness,
-                    onAddPath = component::addPath,
-                    isRecoveryOn = component.isRecoveryOn,
-                    modifier = Modifier
-                        .padding(
-                            start = WindowInsets
-                                .displayCutout
-                                .asPaddingValues()
-                                .calculateStartPadding(direction)
-                        )
-                        .padding(16.dp)
-                        .aspectRatio(
-                            ratio = aspectRatio,
-                            matchHeightConstraintsFirst = isPortrait
-                        )
-                        .fillMaxSize(),
-                    panEnabled = panEnabled,
-                    originalImagePreviewAlpha = originalImagePreviewAlpha,
-                    drawPathMode = drawPathMode,
-                    helperGridParams = component.helperGridParams
-                )
-            }
-        },
-        controls = { scaffoldState ->
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                if (!isPortrait) {
-                    Row(
-                        modifier = Modifier
-                            .padding(vertical = 8.dp)
-                            .container(shape = ShapeDefaults.circle)
-                    ) {
-                        secondaryControls()
-                    }
-                }
-                RecoverModeCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    selected = component.isRecoveryOn,
-                    enabled = !panEnabled,
-                    onClick = component::toggleEraser
-                )
-                AutoEraseBackgroundCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { modelType, refineEdges ->
-                        scope.launch {
-                            scaffoldState.bottomSheetState.partialExpand()
-                            component.autoEraseBackground(
-                                modelType = modelType,
-                                refineEdges = refineEdges
+        imagePreview = {
+            GlassPanel(Modifier.fillMaxSize(), radius = 18.dp) {
+                Column(Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    StudioJellyGrid(
+                        labels = listOf(stringResource(R.string.studio_erase_result), stringResource(R.string.studio_erase_guide)),
+                        selectedIndex = if (showGuide) 1 else 0,
+                        columns = 2,
+                        onSelect = { showGuide = it == 1 }
+                    )
+                    Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF090E16)),
+                        contentAlignment = Alignment.Center) {
+
+                        AnimatedContent(
+                            targetState = remember(component.bitmap) {
+                                derivedStateOf {
+                                    component.bitmap?.copy(
+                                        Bitmap.Config.ARGB_8888,
+                                        true
+                                    )?.asImageBitmap() ?: ImageBitmap(
+                                        screenSize.widthPx,
+                                        screenSize.heightPx
+                                    )
+                                }
+                            }.value,
+                            transitionSpec = { fadeIn() togetherWith fadeOut() }
+                        ) { imageBitmap ->
+                            val aspectRatio = imageBitmap.width / imageBitmap.height.toFloat()
+                            BitmapEraser(
+                                imageBitmapForShader = component.internalBitmap?.asImageBitmap(),
+                                imageBitmap = imageBitmap,
+                                paths = component.paths,
+                                strokeWidth = strokeWidth,
+                                brushSoftness = brushSoftness,
+                                onAddPath = component::addPath,
+                                isRecoveryOn = component.isRecoveryOn,
+                                modifier = Modifier
+                                    .padding(5.dp)
+                                    .aspectRatio(
+                                        ratio = aspectRatio,
+                                        matchHeightConstraintsFirst = isPortrait
+                                    )
+                                    .fillMaxSize()
+                                    .semantics { contentDescription = canvasLabel },
+                                panEnabled = panEnabled,
+                                originalImagePreviewAlpha = if (showGuide) originalImagePreviewAlpha else 0f,
+                                drawPathMode = drawPathMode,
+                                helperGridParams = component.helperGridParams
                             )
                         }
-                    },
-                    onReset = component::resetImage,
-                    onSelectSubject = component::prepareSubjectSelection,
-                    isSelectingSubject = component.isPreparingSubjectSelection,
-                    state = component.bgModelState
-                )
-                OriginalImagePreviewAlphaSelector(
-                    value = originalImagePreviewAlpha,
-                    onValueChange = {
-                        originalImagePreviewAlpha = it
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                DrawPathModeSelector(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = drawPathMode,
-                    onValueChange = component::updateDrawPathMode,
-                    values = remember {
-                        listOf(
-                            DrawPathMode.Free,
-                            DrawPathMode.FloodFill(),
-                            DrawPathMode.Spray(),
-                            DrawPathMode.Line,
-                            DrawPathMode.Lasso,
-                            DrawPathMode.Rect(),
-                            DrawPathMode.Oval
-                        )
-                    },
-                    drawMode = DrawMode.Pen
-                )
-                BoxAnimatedVisibility(drawPathMode.canChangeStrokeWidth) {
-                    LineWidthSelector(
-                        modifier = Modifier.fillMaxWidth(),
-                        value = strokeWidth.value,
-                        onValueChange = { strokeWidth = it.pt }
-                    )
+                    }
                 }
-                BrushSoftnessSelector(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = brushSoftness.value,
-                    onValueChange = { brushSoftness = it.pt }
-                )
-                TrimImageToggle(
-                    checked = component.trimImage,
-                    onCheckedChange = { component.setTrimImage(it) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                HelperGridParamsSelector(
-                    value = component.helperGridParams,
-                    onValueChange = component::updateHelperGridParams,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                MagnifierEnabledSelector(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = ShapeDefaults.extraLarge,
-                )
-                SaveExifWidget(
-                    imageFormat = component.imageFormat,
-                    checked = component.saveExif,
-                    onCheckedChange = component::setSaveExif,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                ImageFormatSelector(
-                    modifier = Modifier.navigationBarsPadding(),
-                    entries = ImageFormatGroup.alphaContainedEntries,
-                    value = component.imageFormat,
-                    onValueChange = component::setImageFormat
-                )
             }
         },
-        buttons = {
+        controls = {
+            when (section) {
+                0 -> GlassProcessingSection(title = stringResource(R.string.studio_erase_manual_title)) {
+                    StudioJellyGrid(
+                        labels = listOf(stringResource(R.string.studio_erase_remove), stringResource(R.string.restore_background)),
+                        selectedIndex = if (component.isRecoveryOn) 1 else 0,
+                        columns = 2,
+                        onSelect = { if ((it == 1) != component.isRecoveryOn) component.toggleEraser() },
+                        enabled = { !panEnabled }
+                    )
+                    Text(stringResource(if (panEnabled) R.string.studio_erase_pan_hint else R.string.studio_erase_draw_hint),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    BoxAnimatedVisibility(drawPathMode.canChangeStrokeWidth) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val sizes = listOf(8, 20, 50, 80)
+                            Text(stringResource(R.string.studio_erase_brush_sizes), fontWeight = FontWeight.SemiBold)
+                            StudioJellyGrid(
+                                labels = sizes.map { stringResource(R.string.studio_erase_size_pt, it) },
+                                selectedIndex = sizes.indexOfFirst { strokeWidth.value == it.toFloat() },
+                                columns = 4,
+                                onSelect = { strokeWidth = sizes[it].toFloat().pt }
+                            )
+                            LineWidthSelector(
+                                modifier = Modifier.fillMaxWidth(),
+                                value = strokeWidth.value,
+                                onValueChange = { strokeWidth = it.pt }
+                            )
+                        }
+                    }
+                    DrawPathModeSelector(
+                        modifier = Modifier.fillMaxWidth(),
+                        value = drawPathMode,
+                        onValueChange = component::updateDrawPathMode,
+                        values = remember {
+                            listOf(DrawPathMode.Free, DrawPathMode.FloodFill(), DrawPathMode.Spray(),
+                                DrawPathMode.Line, DrawPathMode.Lasso, DrawPathMode.Rect(), DrawPathMode.Oval)
+                        },
+                        drawMode = DrawMode.Pen
+                    )
+                    BrushSoftnessSelector(
+                        modifier = Modifier.fillMaxWidth(),
+                        value = brushSoftness.value,
+                        onValueChange = { brushSoftness = it.pt }
+                    )
+                    OriginalImagePreviewAlphaSelector(
+                        value = originalImagePreviewAlpha,
+                        onValueChange = { originalImagePreviewAlpha = it; showGuide = true },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    HelperGridParamsSelector(
+                        value = component.helperGridParams,
+                        onValueChange = component::updateHelperGridParams,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    MagnifierEnabledSelector(modifier = Modifier.fillMaxWidth(), shape = ShapeDefaults.extraLarge)
+                }
+                1 -> GlassProcessingSection(title = stringResource(R.string.studio_erase_ai_title)) {
+                    AutoEraseBackgroundCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { modelType, refineEdges ->
+                            component.autoEraseBackground(modelType = modelType, refineEdges = refineEdges)
+                            showGuide = false
+                        },
+                        onReset = component::resetImage,
+                        onSelectSubject = component::prepareSubjectSelection,
+                        isSelectingSubject = component.isPreparingSubjectSelection,
+                        state = component.bgModelState
+                    )
+                }
+                else -> GlassProcessingSection(title = stringResource(R.string.studio_erase_export)) {
+                    TrimImageToggle(
+                        checked = component.trimImage,
+                        onCheckedChange = component::setTrimImage,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    SaveExifWidget(
+                        imageFormat = component.imageFormat,
+                        checked = component.saveExif,
+                        onCheckedChange = component::setSaveExif,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    ImageFormatSelector(
+                        modifier = Modifier.fillMaxWidth(),
+                        entries = ImageFormatGroup.alphaContainedEntries,
+                        value = component.imageFormat,
+                        onValueChange = component::setImageFormat
+                    )
+                }
+            }
+        },
+        buttons = { actions ->
             var showOneTimeImagePickingDialog by rememberSaveable {
                 mutableStateOf(false)
             }
             var showFolderSelectionDialog by rememberSaveable {
                 mutableStateOf(false)
             }
-            BottomButtonsBlock(
-                emptyIntakeInContent = true,
+            if (component.bitmap != null) StudioProcessingActions(
                 isNoData = component.bitmap == null,
+                primaryButtonText = stringResource(R.string.save),
+                roundedSave = true,
                 onSecondaryButtonClick = pickImage,
                 onSecondaryButtonLongClick = {
                     showOneTimeImagePickingDialog = true
@@ -488,10 +494,7 @@ fun EraseBackgroundContent(
                 onPrimaryButtonLongClick = {
                     showFolderSelectionDialog = true
                 },
-                actions = {
-                    if (isPortrait) it()
-                },
-                drawBothStrokes = true
+                actions = { actions() }
             )
             OneTimeSaveLocationSelectionDialog(
                 visible = showFolderSelectionDialog,
@@ -506,16 +509,13 @@ fun EraseBackgroundContent(
                 visible = showOneTimeImagePickingDialog
             )
         },
-        centerEmptyIntake = true,
         noDataControls = {
             ImageNotPickedWidget(
                 workspaceEntry = true,
                 onPickImage = pickImage
             )
         },
-        canShowScreenData = canShowScreenData,
-        showActionsInTopAppBar = false,
-        mainContentWeight = 0.65f
+        canShowScreenData = canShowScreenData
     )
 
     LoadingDialog(

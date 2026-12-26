@@ -1132,11 +1132,69 @@ def image_cutting():
     tap("Keep selected band")
     snapshot("42-cutter-keep-band")
 
+def background_remover():
+    open_picker(1)
+    find_action("Background Remover")
+    capture("43-background-loaded","Background editing canvas")
+    scroll_dialog_to("80 pt")
+    tap("80 pt")
+    capture("43-background-brush","80 pt")
+    tap("Focus preview")
+    raw=wait_for("Background editing canvas")
+    canvas=find(raw,"Background editing canvas")[0]
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",canvas.get("bounds","")))
+    assert x2-x1>160 and y2-y1>100,(x1,y1,x2,y2)
+    y=(y1+y2)//2
+    adb("shell","input","swipe",str(x1+(x2-x1)*3//10),str(y),
+        str(x1+(x2-x1)*7//10),str(y),"650")
+    time.sleep(2)
+    capture("43-background-erased","Background editing canvas")
+    tap("Original guide")
+    capture("43-background-guide","Background editing canvas")
+    tap("Result")
+    tap("Adjust & export")
+    tap("Auto remove")
+    scroll_dialog_to("Auto erase background")
+    capture("43-background-ai","Auto erase background")
+    tap("Export")
+    scroll_dialog_to("PNG")
+    tap("PNG")
+    capture("43-background-export","PNG")
+    src="/sdcard/Pictures/StudioQA/StudioQA-1.png"
+    before_sha=adb("shell","sha256sum",src)
+    def paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+    before=paths()
+    tap("Save",bottom=True)
+    verified=False
+    for _ in range(18):
+        for i,path in enumerate(sorted(paths()-before)):
+            target=OUT/f"43-background-result-{i}.png"
+            adb("pull",path,str(target))
+            blob=target.read_bytes()
+            if not blob.startswith(b"\x89PNG\r\n\x1a\n") or struct.unpack(">II",blob[16:24])!=(768,512):
+                continue
+            w,h,c,rows=decode_png(blob)
+            assert c in (2,4),"Saved file lost alpha channel"
+            assert all(rows[yy][xx*c+c-1]>=250 for xx,yy in ((4,4),(w-5,4),(4,h-5),(w-5,h-5)))
+            erased=sum(rows[yy][xx*c+c-1]<16 for yy in range(170,342,4) for xx in range(170,598,4))
+            assert erased>30,"Manual stroke did not remove the middle of the actual exported image"
+            verified=True
+            break
+        if verified: break
+        time.sleep(2)
+    assert verified,"No actual PNG of expected full source size saved"
+    assert adb("shell","sha256sum",src)==before_sha,"Background Remover overwrote source"
+    print("PASS: actual 768 x 512 PNG has transparent manual stroke and opaque corners; original unchanged",flush=True)
+    tap("Manual")
+    tap("Restore background",bottom=True)
+    snapshot("43-background-restore")
+
 def main():
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("native-batch-rename",batch)]:
+    for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("native-batch-rename",batch)]:
         try:
             fn()
         except Exception as e:
