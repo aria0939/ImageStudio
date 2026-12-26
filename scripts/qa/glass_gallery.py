@@ -167,8 +167,24 @@ def shared_media_pick(number, single=False, evidence="shared-picker"):
     title = "Choose an image" if single else "Choose your images"
     capture(evidence, title)
     wait_for("Sources")
+    # Exports accumulate in All during the full suite. Once the fixture row
+    # reaches the floating selection dock, use its actual source album.
+    # This still exercises the same native picker and its exact selection
+    # results; it avoids coordinates in the dock's gesture region.
+    raw = read_ui()
+    fixtures = [n for i in range(number) for n in find(raw, f"StudioQA-{i+1}.png")]
+    screen = adb("exec-out", "screencap", "-p")
+    _, height = struct.unpack(">II", screen[16:24])
+    if len(fixtures) < number or any(bounds(n)[1] > height * .74 for n in fixtures):
+        if not find(raw, "StudioQA"):
+            tap("Album")
+            tap("StudioQA")
+        wait_for("StudioQA-1.png")
+        snapshot(evidence+"-fixture-album")
     for i in range(number):
         tap(f"StudioQA-{i+1}.png")
+        count = i + 1
+        wait_for("1 image selected" if count == 1 else f"{count} images selected")
     capture(evidence+"-selected", "1 image selected" if number == 1 else f"{number} images selected")
     tap("Pick", bottom=True)
 
@@ -1186,9 +1202,47 @@ def background_remover():
     assert verified,"No actual PNG of expected full source size saved"
     assert adb("shell","sha256sum",src)==before_sha,"Background Remover overwrote source"
     print("PASS: actual 768 x 512 PNG has transparent manual stroke and opaque corners; original unchanged",flush=True)
+    # Use the explicit manual mode selector (the dock has a matching icon
+    # description), and verify an actual saved recovered stroke, not just
+    # the presence of the button or a screenshot.
     tap("Manual")
-    tap("Restore background",bottom=True)
+    tap("Restore background")
+    raw=wait_for("Erase")
+    assert any(n.get("content-desc")=="Erase" for n in find(raw,"Erase")), "Recovery mode did not activate"
+    time.sleep(2)
     snapshot("43-background-restore")
+    tap("Focus preview")
+    raw=wait_for("Background editing canvas")
+    canvas=find(raw,"Background editing canvas")[0]
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",canvas.get("bounds","")))
+    cy=(y1+y2)//2
+    adb("shell","input","swipe",str(x1+(x2-x1)*3//10),str(cy),
+        str(x1+(x2-x1)*7//10),str(cy),"650")
+    time.sleep(2)
+    snapshot("43-background-restored-stroke")
+    prior_erased=erased
+    before=paths()
+    tap("Save",bottom=True)
+    restored=False
+    for _ in range(18):
+        for i,path in enumerate(sorted(paths()-before)):
+            target=OUT/f"43-background-restored-result-{i}.png"
+            adb("pull",path,str(target))
+            blob=target.read_bytes()
+            if not blob.startswith(b"\x89PNG\r\n\x1a\n") or struct.unpack(">II",blob[16:24])!=(768,512):
+                continue
+            w,h,c,rows=decode_png(blob)
+            # Encoders may omit alpha when the entire image is opaque.
+            remaining=0 if c==3 else sum(rows[yy][xx*c+c-1]<16 for yy in range(170,342,4) for xx in range(170,598,4))
+            assert c in (3,4),c
+            assert remaining < prior_erased*.25,(prior_erased,remaining,"Recovery stroke did not restore saved pixels")
+            restored=True
+            break
+        if restored: break
+        time.sleep(2)
+    assert restored,"No real restored PNG saved"
+    assert adb("shell","sha256sum",src)==before_sha,"Background recovery overwrote source"
+    print("PASS: actual recovery stroke restores saved alpha pixels; original unchanged",flush=True)
 
 def main():
     seed_photos()
