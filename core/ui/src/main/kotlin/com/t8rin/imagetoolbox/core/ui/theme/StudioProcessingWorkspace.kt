@@ -177,7 +177,7 @@ fun StudioProcessingActions(
                     val saveShape = RoundedCornerShape(if (roundedSave) 28.dp else GlassNoir.ActionRadius)
                     Box(Modifier.weight(1f).heightIn(min = GlassNoir.Touch)
                         .clip(saveShape)
-                        .background(if (roundedSave) Brush.horizontalGradient(listOf(Color(0xFF52A7FF), Color(0xFF2342C8))) else GlassNoir.Action)
+                        .background(if (roundedSave) Brush.horizontalGradient(listOf(Color(0xFF1767BF), Color(0xFF2342C8))) else GlassNoir.Action)
                         .then(if (roundedSave) Modifier.border(1.dp, Color(0xFF9CD9FF), saveShape) else Modifier)
                         .combinedClickable(onClick = onPrimaryButtonClick, onLongClick = onPrimaryButtonLongClick,
                             onLongClickLabel = stringResource(R.string.studio_editor_save_options), role = Role.Button)

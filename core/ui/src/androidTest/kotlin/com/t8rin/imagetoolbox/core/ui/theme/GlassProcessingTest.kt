@@ -19,9 +19,18 @@ package com.t8rin.imagetoolbox.core.ui.theme
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
@@ -29,6 +38,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.Test
@@ -100,4 +111,29 @@ class GlassProcessingTest {
             check(sources == 1)
         }
     }
+
+    @Test
+    fun glassPanelsFollowInheritedLightAndDarkMaterialTheme() {
+        val dark = mutableStateOf(false)
+        var contentColor = Color.Unspecified
+        compose.setContent {
+            MaterialTheme(colorScheme = if (dark.value) darkColorScheme() else lightColorScheme()) {
+                GlassPanel(Modifier.size(160.dp, 100.dp).testTag("theme-panel")) {
+                    contentColor = LocalContentColor.current
+                }
+            }
+        }
+        fun panelLuminance(): Float {
+            val pixels = compose.onNodeWithTag("theme-panel").captureToImage().toPixelMap()
+            return pixels[pixels.width / 2, pixels.height / 2].luminance()
+        }
+        check(panelLuminance() > .65f) { "Light theme rendered a dark glass surface" }
+        compose.runOnIdle {
+            check(contentColor.luminance() < .20f)
+            dark.value = true
+        }
+        check(panelLuminance() < .20f) { "Dark theme rendered a light glass surface" }
+        compose.runOnIdle { check(contentColor.luminance() > .60f) }
+    }
+
 }

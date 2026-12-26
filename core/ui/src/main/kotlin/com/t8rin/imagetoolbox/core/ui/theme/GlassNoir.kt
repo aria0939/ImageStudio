@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -55,7 +56,7 @@ object GlassNoir {
 
     @Composable
     fun brush(surface: GlassSurface): Brush {
-        val palette = LocalGlassPalette.current
+        val palette = currentGlassPalette()
         return when (surface) {
             GlassSurface.Card -> Brush.linearGradient(palette.card)
             GlassSurface.Hero -> Brush.linearGradient(palette.hero)
@@ -65,7 +66,11 @@ object GlassNoir {
     }
 
     val pdfAccent: Color
-        @Composable get() = LocalGlassPalette.current.pdf
+        @Composable get() = currentGlassPalette().pdf
+
+    val panelOutline: Color
+        @Composable get() = if (currentGlassPalette() == LightGlass) Color(0xFFCBD9EA)
+            else MaterialTheme.colorScheme.outline
 }
 
 enum class GlassSurface { Card, Hero, Navigation, Action }
@@ -91,7 +96,16 @@ private val LightGlass = GlassPalette(
     pdf = Color(0xFFB72F45)
 )
 
-private val LocalGlassPalette = staticCompositionLocalOf { DarkGlass }
+// Most native tool workspaces inherit the application's MaterialTheme without
+// a GlassNoirTheme wrapper. Follow that actual theme instead of defaulting
+// their decorative surfaces to dark while their text inherits light colors.
+private val LocalGlassPalette = staticCompositionLocalOf<GlassPalette?> { null }
+
+@Composable
+private fun currentGlassPalette(): GlassPalette =
+    LocalGlassPalette.current ?: if (MaterialTheme.colorScheme.background.luminance() > .5f) {
+        LightGlass
+    } else DarkGlass
 
 private val DarkScheme = darkColorScheme(
     primary = Color(0xFF65BAFF),
@@ -177,11 +191,16 @@ fun GlassPanel(
         modifier = modifier
             .clip(shape)
             .background(GlassNoir.brush(surface))
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .border(1.dp, GlassNoir.panelOutline, shape)
             .then(
                 if (onClick == null) Modifier
                 else Modifier.heightIn(min = GlassNoir.Touch).clickable(role = Role.Button, onClick = onClick)
             ),
-        content = content
+        content = {
+            CompositionLocalProvider(
+                LocalContentColor provides if (surface == GlassSurface.Action) Color.White
+                    else MaterialTheme.colorScheme.onSurface
+            ) { content() }
+        }
     )
 }

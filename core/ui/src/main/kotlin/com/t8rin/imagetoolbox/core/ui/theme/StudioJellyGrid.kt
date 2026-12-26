@@ -87,7 +87,7 @@ fun StudioJellyGrid(
                         repeat(cols) { c ->
                             if (r * cols + c < labels.size) Box(Modifier.weight(1f).fillMaxHeight()
                                 .clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                .border(1.dp, MaterialTheme.colorScheme.outline, shape))
+                                .border(1.dp, GlassNoir.panelOutline, shape))
                             else Spacer(Modifier.weight(1f))
                         }
                     }

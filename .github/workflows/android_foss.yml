@@ -198,6 +198,36 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      - name: Verify Persian light and dark workbench
+        run: |
+          set -euo pipefail
+          echo no | avdmanager create avd --force --name imagestudio-theme-only --package 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-theme-only -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/imagestudio-theme-emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          adb install -r -g "$apk"
+          adb shell cmd locale set-app-locales ru.tech.imageresizershrinker.debug --user 0 --locales en
+          adb shell wm size 393x873
+          adb shell wm density 160
+          python3 scripts/qa/glass_light_theme.py "$RUNNER_TEMP/imagestudio-theme-qa"
+      - name: Upload Persian theme evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: glass-persian-theme-reports
+          path: |
+            ${{ runner.temp }}/imagestudio-theme-qa/
+            ${{ runner.temp }}/imagestudio-theme-emulator.log
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Run processing Compose smoke tests and full app launch
         run: |
           set -euo pipefail
