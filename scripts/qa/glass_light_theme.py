@@ -63,8 +63,12 @@ def draw(mode):
     scroll_dialog_to("پیش‌تنظیم قلم‌مو")
     capture("45-fa-draw-presets-"+mode,"پیش‌تنظیم قلم‌مو")
     tap("خروجی")
-    scroll_dialog_to("PNG")
-    capture("45-fa-draw-export-"+mode,"PNG")
+    scroll_dialog_to("قالب تصویر")
+    capture("45-fa-draw-export-"+mode,"قالب تصویر")
+    # PNG format names are localized in Persian. Verify the actual rendered
+    # lossless PNG compression control, not the English technical label.
+    scroll_dialog_to("پی‌ان‌جی بدون اتلاف")
+    capture("45-fa-draw-export-lossless-"+mode,"پی‌ان‌جی بدون اتلاف")
     print("PASS: actual Persian RTL Draw Brush/Export in",mode,"theme; median RGB",median,flush=True)
 
 if __name__=="__main__":
