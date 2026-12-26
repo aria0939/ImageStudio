@@ -18,6 +18,21 @@
 package com.t8rin.imagetoolbox.feature.filters.presentation
 
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Row
@@ -135,7 +150,9 @@ private fun FiltersMainContent(component: FiltersComponent) {
 
     val isPortrait by isPortraitOrientationAsState()
 
-    var showOriginal by remember { mutableStateOf(false) }
+    var showOriginal by rememberSaveable { mutableStateOf(false) }
+    var holdOriginal by remember { mutableStateOf(false) }
+    var section by rememberSaveable(component.filterType?.let { it::class.simpleName }) { mutableStateOf(0) }
 
     val actions: @Composable RowScope.() -> Unit = {
         val state = rememberScrollState()
@@ -173,7 +190,7 @@ private fun FiltersMainContent(component: FiltersComponent) {
                 ShowOriginalButton(
                     canShow = component.canShow(),
                     onStateChange = {
-                        showOriginal = it
+                        holdOriginal = it
                     }
                 )
             }
@@ -200,7 +217,7 @@ private fun FiltersMainContent(component: FiltersComponent) {
                     )
                 }
             }
-            if (isPortrait) {
+            run {
                 UndoRedoButtons(
                     canUndo = component.canUndo,
                     canRedo = component.canRedo,
@@ -236,80 +253,81 @@ private fun FiltersMainContent(component: FiltersComponent) {
         isPickedAlready = component.initialType != null
     )
 
-    AdaptiveLayoutScreen(
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.studio_filter_workspace),
+        title = {
+            Text(
+                text = stringResource(component.filterType?.title ?: R.string.filter),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        jellyFocus = true,
+        previewFraction = .36f,
+        previewMaxHeight = 340.dp,
+        controlsKey = section,
         isLoading = component.isImageLoading,
         shouldDisableBackHandler = !(component.haveChanges || component.filterType != null),
         onGoBack = onBack,
-        title = {
-            AnimatedContent(
-                targetState = component.filterType?.let {
-                    stringResource(it.title)
-                }
-            ) { title ->
-                if (title == null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.marquee()
+        topAppBarPersistentActions = {
+            FiltersContentTopAppBarActions(component = component)
+        },
+        actions = actions,
+        canShowScreenData = component.filterType != null &&
+                (component.initialType == null || hasImages),
+        underTopAppBarContent = {},
+        controlsNavigation = {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                StudioJellyGrid(
+                    labels = listOf(
+                        stringResource(R.string.studio_filter_stack),
+                        stringResource(R.string.studio_filter_inspect),
+                        stringResource(R.string.studio_filter_export)
+                    ),
+                    selectedIndex = section,
+                    columns = 3,
+                    onSelect = { section = it },
+                    modifier = Modifier.padding(4.dp)
+                )
+            }
+        },
+        imagePreview = {
+            GlassPanel(Modifier.fillMaxSize(), radius = 18.dp) {
+                Column(Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    StudioJellyGrid(
+                        labels = listOf(
+                            stringResource(R.string.studio_filter_result),
+                            stringResource(R.string.original)
+                        ),
+                        selectedIndex = if (showOriginal || holdOriginal) 1 else 0,
+                        columns = 2,
+                        onSelect = { showOriginal = it == 1 }
+                    )
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF090E16)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = stringResource(R.string.filter)
-                        )
-                        EnhancedBadge(
-                            content = {
-                                Text(
-                                    text = UiFilter.count.toString()
-                                )
-                            },
-                            containerColor = MaterialTheme.colorScheme.tertiary,
-                            contentColor = MaterialTheme.colorScheme.onTertiary,
-                            modifier = Modifier
-                                .padding(horizontal = 2.dp)
-                                .padding(bottom = 12.dp)
-                                .scaleOnTap {
-                                    AppToastHost.showConfetti()
-                                }
+                        ImageContainer(
+                            modifier = Modifier.detectSwipes(
+                                onSwipeRight = component::selectLeftUri,
+                                onSwipeLeft = component::selectRightUri
+                            ),
+                            imageInside = true,
+                            showOriginal = showOriginal || holdOriginal,
+                            previewBitmap = component.previewBitmap,
+                            originalBitmap = component.bitmap,
+                            isLoading = component.isImageLoading,
+                            shouldShowPreview = true,
+                            animatePreviewChange = false
                         )
                     }
-                } else {
-                    TopAppBarTitle(
-                        title = title,
-                        input = component.bitmap,
-                        isLoading = component.isImageLoading,
-                        size = component.imageInfo.sizeInBytes.toLong()
-                    )
                 }
             }
         },
-        topAppBarPersistentActions = {
-            FiltersContentTopAppBarActions(
-                component = component,
-                actions = actions
-            )
-        },
-        actions = actions,
-        showActionsInTopAppBar = false,
-        canShowScreenData = component.filterType != null &&
-                (component.initialType == null || hasImages),
-        imagePreview = {
-            ImageContainer(
-                modifier = Modifier
-                    .detectSwipes(
-                        onSwipeRight = component::selectLeftUri,
-                        onSwipeLeft = component::selectRightUri
-                    ),
-                imageInside = isPortrait,
-                showOriginal = showOriginal,
-                previewBitmap = component.previewBitmap,
-                originalBitmap = component.bitmap,
-                isLoading = component.isImageLoading,
-                shouldShowPreview = true,
-                animatePreviewChange = false
-            )
-        },
-        forceImagePreviewToMax = showOriginal,
-        controls = {
-            FiltersContentControls(component)
-        },
+        controls = { FiltersContentControls(component, section) },
         buttons = { bottomActions ->
             FiltersContentActionButtons(
                 component = component,
@@ -319,29 +337,25 @@ private fun FiltersMainContent(component: FiltersComponent) {
                 selectionFilterPicker = selectionFilterPicker
             )
         },
-        insetsForNoData = WindowInsets(0),
         noDataControls = {
             when (component.initialType?.let { component.filterType }) {
                 is Screen.Filter.Type.Basic -> ImageNotPickedWidget(
                     onPickImage = imagePicker::pickImage
                 )
-
                 is Screen.Filter.Type.Masking -> ImageNotPickedWidget(
                     onPickImage = pickSingleImagePicker::pickImage
                 )
-
-                null -> FiltersContentNoData(
-                    component = component,
-                    imagePicker = imagePicker,
-                    pickSingleImagePicker = pickSingleImagePicker,
-                    tempSelectionUris = tempSelectionUris
-                )
+                null -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Center) {
+                    FiltersContentNoData(
+                        component = component,
+                        imagePicker = imagePicker,
+                        pickSingleImagePicker = pickSingleImagePicker,
+                        tempSelectionUris = tempSelectionUris
+                    )
+                }
             }
-        },
-        contentPadding = animateDpAsState(
-            if (component.filterType == null) 12.dp
-            else 20.dp
-        ).value,
+        }
     )
 
     ProvideFilterPreview(component.previewBitmap)

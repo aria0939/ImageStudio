@@ -1248,11 +1248,84 @@ def background_remover():
     assert adb("shell","sha256sum",src)==before_sha,"Background recovery overwrote source"
     print("PASS: actual recovery stroke restores saved alpha pixels; original unchanged",flush=True)
 
+
+def filter_studio():
+    open_picker(2)
+    if find(read_ui(), "Full Filter"):
+        tap("Full Filter", bottom=True)
+    else:
+        find_action("Filter")
+    if find(read_ui(), "Full Filter") and not find(read_ui(), "Quick looks"):
+        tap("Full Filter", bottom=True)
+    capture("44-filter-loaded", "Filter Studio")
+    scroll_dialog_to("Noir film")
+    capture("44-filter-quick-looks", "Noir film")
+    tap("Noir film")
+    scroll_dialog_to("Black and White")
+    capture("44-filter-monochrome-stack", "Black and White")
+    scroll_dialog_to("Vignette")
+    capture("44-filter-vignette-stack", "Vignette")
+    # Prove one undo restores the entire stack after a clear, not a single effect.
+    scroll_dialog_to("Clear stack")
+    tap("Clear stack")
+    time.sleep(2)
+    assert not find(read_ui(), "Clear stack"), "Filter stack was not cleared"
+    tap("Undo")
+    scroll_dialog_to("Black and White")
+    scroll_dialog_to("Vignette")
+    capture("44-filter-undo", "Vignette")
+    tap("Focus preview")
+    tap("Original")
+    snapshot("44-filter-original")
+    tap("Result")
+    snapshot("44-filter-result")
+    tap("Adjust & export")
+    tap("Inspect")
+    capture("44-filter-inspect", "Image analysis")
+    tap("Export")
+    scroll_dialog_to("PNG")
+    tap("PNG")
+    capture("44-filter-export", "PNG")
+    sources = ["/sdcard/Pictures/StudioQA/StudioQA-1.png", "/sdcard/Pictures/StudioQA/StudioQA-2.png"]
+    hashes = [adb("shell","sha256sum",src) for src in sources]
+    def paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+    before = paths()
+    tap("Save", bottom=True)
+    verified = {}
+    for _ in range(25):
+        for i,path in enumerate(sorted(paths()-before)):
+            if path in verified: continue
+            target = OUT / f"44-filter-result-{i}.png"
+            try:
+                adb("pull",path,str(target))
+                blob=target.read_bytes()
+                if not blob.startswith(b"\x89PNG\r\n\x1a\n") or struct.unpack(">II",blob[16:24])!=(768,512):
+                    continue
+                w,h,c,rows=decode_png(blob)
+            except (OSError,zlib.error,struct.error,subprocess.CalledProcessError):
+                continue
+            assert c in (1,2,3,4),c
+            for y in range(16,h-16,64):
+                for x in range(16,w-16,64):
+                    if c>=3:
+                        rgb=rows[y][x*c:x*c+3]
+                        assert max(rgb)-min(rgb)<=3, ("Noir filter failed to make actual output monochrome",tuple(rgb))
+            # Edge vignette darkens the sky, while the center must retain visible image content.
+            def lum(x,y): return sum(rows[y][x*c:x*c+min(3,c)])/min(3,c)
+            assert lum(w//2,60)>lum(8,60)+5,(lum(w//2,60),lum(8,60))
+            verified[path]=hashlib.sha256(blob).hexdigest()
+        if len(verified)>=2: break
+        time.sleep(2)
+    assert len(verified)==2 and len(set(verified.values()))==2,("Expected two distinct monochrome PNG exports",verified)
+    assert [adb("shell","sha256sum",src) for src in sources]==hashes, "Filter Studio overwrote original PNGs"
+    print("PASS: actual two full-size monochrome vignette PNGs, undo restored stack and source hashes unchanged",flush=True)
+
 def main():
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("native-batch-rename",batch)]:
+    for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("native-batch-rename",batch)]:
         try:
             fn()
         except Exception as e:

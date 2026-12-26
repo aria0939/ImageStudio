@@ -25,6 +25,15 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingThumbnails
+import com.t8rin.imagetoolbox.core.filters.presentation.model.UiFilter
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -74,7 +83,8 @@ import com.t8rin.imagetoolbox.feature.filters.presentation.screenLogic.FiltersCo
 
 @Composable
 internal fun FiltersContentControls(
-    component: FiltersComponent
+    component: FiltersComponent,
+    section: Int
 ) {
     val filterType = component.filterType
 
@@ -121,7 +131,13 @@ internal fun FiltersContentControls(
                     imageCount = component.basicFilterState.uris?.size?.takeIf { it > 1 },
                     onRepick = component::showPickImageFromUrisSheet
                 )
-                if (filterList.isNotEmpty()) histogramItem()
+                if (section == 0) {
+                    GlassProcessingThumbnails(
+                        uris = component.basicFilterState.uris,
+                        selectedUri = component.basicFilterState.selectedUri,
+                        onSelect = { component.updateSelectedUri(it) }
+                    )
+                    FilterQuickLooks(component)
                 AnimatedContent(
                     targetState = filterList.isNotEmpty(),
                     transitionSpec = {
@@ -129,8 +145,11 @@ internal fun FiltersContentControls(
                     }
                 ) { notEmpty ->
                     if (notEmpty) {
-                        Column(Modifier.container(MaterialTheme.shapes.extraLarge)) {
-                            TitleItem(text = stringResource(R.string.filters))
+                        GlassProcessingSection(title = stringResource(R.string.filters)) {
+                            OutlinedButton(
+                                onClick = { component.updateFiltersOrder(emptyList()) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(stringResource(R.string.studio_filter_clear)) }
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(
@@ -233,8 +252,9 @@ internal fun FiltersContentControls(
                         )
                     }
                 }
-                Spacer(Modifier.size(8.dp))
-                if (filterList.isEmpty()) histogramItem()
+                }
+                if (section == 1) GlassProcessingSection(stringResource(R.string.studio_filter_histogram_title)) { histogramItem() }
+                if (section == 2) GlassProcessingSection(stringResource(R.string.studio_filter_export_title)) {
                 SaveExifWidget(
                     imageFormat = component.imageInfo.imageFormat,
                     checked = component.keepExif,
@@ -254,6 +274,7 @@ internal fun FiltersContentControls(
                     onValueChange = component::setImageFormat,
                     quality = component.imageInfo.quality,
                 )
+                }
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -261,7 +282,7 @@ internal fun FiltersContentControls(
         is Screen.Filter.Type.Masking -> {
             val maskList = component.maskingFilterState.masks
             if (component.bitmap != null) {
-                if (maskList.isNotEmpty()) histogramItem()
+                if (section == 0) {
                 AnimatedContent(
                     targetState = maskList.isNotEmpty(),
                     transitionSpec = {
@@ -269,8 +290,11 @@ internal fun FiltersContentControls(
                     }
                 ) { notEmpty ->
                     if (notEmpty) {
-                        Column(Modifier.container(MaterialTheme.shapes.extraLarge)) {
-                            TitleItem(text = stringResource(R.string.masks))
+                        GlassProcessingSection(title = stringResource(R.string.masks)) {
+                            OutlinedButton(
+                                onClick = { component.updateMasksOrder(emptyList()) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(stringResource(R.string.studio_filter_clear_masks)) }
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(
@@ -350,8 +374,9 @@ internal fun FiltersContentControls(
                         }
                     }
                 }
-                Spacer(Modifier.size(8.dp))
-                if (maskList.isEmpty()) histogramItem()
+                }
+                if (section == 1) GlassProcessingSection(stringResource(R.string.studio_filter_histogram_title)) { histogramItem() }
+                if (section == 2) GlassProcessingSection(stringResource(R.string.studio_filter_export_title)) {
                 SaveExifWidget(
                     imageFormat = component.imageInfo.imageFormat,
                     checked = component.keepExif,
@@ -371,6 +396,7 @@ internal fun FiltersContentControls(
                     onValueChange = component::setImageFormat,
                     quality = component.imageInfo.quality
                 )
+                }
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -404,4 +430,33 @@ internal fun FiltersContentControls(
         visible = showTemplateCreationSheet,
         onDismiss = { showTemplateCreationSheet = false }
     )
+}
+
+/** Two reusable recipes, each appended atomically to the editable native stack. */
+@Composable
+private fun FilterQuickLooks(component: FiltersComponent) {
+    fun addLook(effectTitle: Int) {
+        val first = UiFilter.Group.Simple.filters(canAddTemplates = true)
+            .firstOrNull { it.title == effectTitle }?.newInstance() ?: return
+        val vignette = UiFilter.Group.Light.filters(canAddTemplates = true)
+            .firstOrNull { it.title == R.string.vignette }?.newInstance() ?: return
+        component.addFilters(listOf(first, vignette))
+    }
+    GlassProcessingSection(title = stringResource(R.string.studio_filter_quick_looks)) {
+        Text(
+            text = stringResource(R.string.studio_filter_quick_hint),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { addLook(R.string.black_and_white) },
+                modifier = Modifier.weight(1f)
+            ) { Text(stringResource(R.string.studio_filter_noir), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold) }
+            OutlinedButton(
+                onClick = { addLook(R.string.sepia) },
+                modifier = Modifier.weight(1f)
+            ) { Text(stringResource(R.string.studio_filter_vintage), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold) }
+        }
+    }
 }

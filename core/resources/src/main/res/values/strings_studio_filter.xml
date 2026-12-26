@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_filter_workspace">Filter Studio</string>
+    <string name="studio_filter_stack">Effect stack</string>
+    <string name="studio_filter_inspect">Inspect</string>
+    <string name="studio_filter_export">Export</string>
+    <string name="studio_filter_result">Result</string>
+    <string name="studio_filter_clear">Clear stack</string>
+    <string name="studio_filter_clear_masks">Clear masks</string>
+    <string name="studio_filter_histogram_title">Image analysis</string>
+    <string name="studio_filter_export_title">Output settings</string>
+    <string name="studio_filter_quick_looks">Quick looks</string>
+    <string name="studio_filter_quick_hint">Add two editable effects at once. Undo returns to the previous stack.</string>
+    <string name="studio_filter_noir">Noir film</string>
+    <string name="studio_filter_vintage">Vintage film</string>
+</resources>

@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.material3.MaterialTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -84,11 +85,9 @@ internal fun FiltersContentNoData(
         )
     }
     if (isPortrait) {
-        Column {
+        GlassProcessingSection(stringResource(R.string.studio_filter_workspace)) {
             preference1()
-            Spacer(modifier = Modifier.height(8.dp))
             preference2()
-            Spacer(modifier = Modifier.height(8.dp))
             preference3()
         }
     } else {

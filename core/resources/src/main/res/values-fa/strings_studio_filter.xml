@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_filter_workspace">استودیوی فیلتر</string>
+    <string name="studio_filter_stack">زنجیره افکت</string>
+    <string name="studio_filter_inspect">بررسی</string>
+    <string name="studio_filter_export">خروجی</string>
+    <string name="studio_filter_result">نتیجه</string>
+    <string name="studio_filter_clear">پاک‌کردن زنجیره</string>
+    <string name="studio_filter_clear_masks">پاک‌کردن ماسک‌ها</string>
+    <string name="studio_filter_histogram_title">تحلیل تصویر</string>
+    <string name="studio_filter_export_title">تنظیمات خروجی</string>
+    <string name="studio_filter_quick_looks">جلوه‌های سریع</string>
+    <string name="studio_filter_quick_hint">دو افکت قابل‌ویرایش را هم‌زمان اضافه کنید. با واگرد به زنجیره قبلی برگردید.</string>
+    <string name="studio_filter_noir">فیلم سیاه‌وسفید</string>
+    <string name="studio_filter_vintage">فیلم قدیمی</string>
+</resources>

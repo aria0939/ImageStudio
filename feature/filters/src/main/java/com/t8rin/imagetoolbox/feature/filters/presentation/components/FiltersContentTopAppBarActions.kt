@@ -46,20 +46,11 @@ import com.t8rin.imagetoolbox.feature.pick_color.presentation.components.PickCol
 
 @Composable
 internal fun RowScope.FiltersContentTopAppBarActions(
-    component: FiltersComponent,
-    actions: @Composable RowScope.() -> Unit
+    component: FiltersComponent
 ) {
     val isPortrait by isPortraitOrientationAsState()
 
     if (component.previewBitmap != null) {
-        if (!isPortrait) {
-            UndoRedoButtons(
-                canUndo = component.canUndo,
-                canRedo = component.canRedo,
-                onUndo = component::undo,
-                onRedo = component::redo
-            )
-        }
 
         var showColorPicker by rememberSaveable { mutableStateOf(false) }
         var tempColor by rememberSaveable(
@@ -104,7 +95,7 @@ internal fun RowScope.FiltersContentTopAppBarActions(
     if (component.bitmap == null) {
         TopAppBarEmoji()
     } else {
-        if (isPortrait) {
+        run {
             when (component.filterType) {
                 is Screen.Filter.Type.Basic -> {
                     EnhancedIconButton(
@@ -132,8 +123,6 @@ internal fun RowScope.FiltersContentTopAppBarActions(
 
                 null -> Unit
             }
-        } else {
-            actions()
         }
     }
 }

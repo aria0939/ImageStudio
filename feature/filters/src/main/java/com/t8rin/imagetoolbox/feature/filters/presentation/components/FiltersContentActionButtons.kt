@@ -18,6 +18,9 @@
 package com.t8rin.imagetoolbox.feature.filters.presentation.components
 
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.ui.res.stringResource
+import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -74,7 +77,9 @@ internal fun FiltersContentActionButtons(
     var showOneTimeImagePickingDialog by rememberSaveable {
         mutableStateOf(false)
     }
-    BottomButtonsBlock(
+    StudioProcessingActions(
+        primaryButtonText = stringResource(R.string.save),
+        roundedSave = true,
         isNoData = component.basicFilterState.uris.isNullOrEmpty() && component.maskingFilterState.uri == null,
         onSecondaryButtonClick = {
             when (filterType) {
@@ -90,38 +95,10 @@ internal fun FiltersContentActionButtons(
             showFolderSelectionDialog = true
         },
         isPrimaryButtonVisible = component.canSave,
-        middleFab = {
-            EnhancedFloatingActionButton(
-                onClick = component::showAddFiltersSheet,
-                containerColor = MaterialTheme.colorScheme.mixedContainer
-            ) {
-                when (filterType) {
-                    is Screen.Filter.Type.Basic -> {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoFixHigh,
-                            contentDescription = null
-                        )
-                    }
-
-                    is Screen.Filter.Type.Masking -> {
-                        Icon(
-                            imageVector = Icons.Outlined.Texture,
-                            contentDescription = null
-                        )
-                    }
-
-                    null -> Unit
-                }
-            }
-
-        },
-        actions = {
-            if (isPortrait) actions()
-        },
+        actions = actions,
         onSecondaryButtonLongClick = {
             showOneTimeImagePickingDialog = true
-        },
-        showNullDataButtonAsContainer = true
+        }
     )
     OneTimeSaveLocationSelectionDialog(
         visible = showFolderSelectionDialog,
