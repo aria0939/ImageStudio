@@ -52,8 +52,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,9 +89,6 @@ import com.t8rin.imagetoolbox.core.ui.widget.modifier.container
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.drawHorizontalStroke
 import com.t8rin.imagetoolbox.core.ui.widget.utils.isExpanded
 import com.t8rin.imagetoolbox.core.ui.widget.utils.rememberAvailableHeight
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
 fun AdaptiveLayoutScreen(
@@ -233,7 +228,7 @@ fun AdaptiveLayoutScreen(
                                             .calculateStartPadding(direction)
                                     )
                                     .weight(1.2f)
-                                    .padding(20.dp),
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 GlassPanel(Modifier.fillMaxSize(), radius = 20.dp, surface = GlassSurface.Card) {
@@ -264,13 +259,6 @@ fun AdaptiveLayoutScreen(
                                         .asPaddingValues()
                                         .calculateStartPadding(direction)
                                 } else 0.dp
-
-                            var isScrolled by rememberSaveable(canShowScreenData) {
-                                mutableStateOf(false)
-                            }
-                            val scope = rememberCoroutineScope {
-                                Dispatchers.Main.immediate
-                            }
 
                             val bottomInset = WindowInsets.navigationBars.union(WindowInsets.ime)
                                 .asPaddingValues().calculateBottomPadding()
@@ -303,15 +291,8 @@ fun AdaptiveLayoutScreen(
                                         isBlocked = settingsState.imageHeaderState.isBlocked,
                                         internalHeight = internalHeight,
                                         imageBlock = imagePreview,
-                                        onGloballyPositioned = {
-                                            if (!isScrolled) {
-                                                scope.launch {
-                                                    delay(200)
-                                                    listState.animateScrollToItem(0)
-                                                    isScrolled = true
-                                                }
-                                            }
-                                        }
+                                        // Let LazyListState retain the user's position on remeasurement.
+                                        onGloballyPositioned = {}
                                     )
                                 }
                                 scrollAnchoredItem(

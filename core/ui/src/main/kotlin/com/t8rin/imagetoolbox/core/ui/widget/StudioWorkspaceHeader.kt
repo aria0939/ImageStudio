@@ -3,6 +3,7 @@ package com.t8rin.imagetoolbox.core.ui.widget
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
@@ -27,23 +28,26 @@ fun StudioWorkspaceHeader(
     actions: @Composable RowScope.() -> Unit,
     below: (@Composable ColumnScope.() -> Unit)? = null
 ) {
+    val compact = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     Column(
         Modifier.fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 12.dp, end = 12.dp, top = if (compact) 0.dp else 6.dp, bottom = if (compact) 0.dp else 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         GlassPanel(Modifier.fillMaxWidth(), radius = 20.dp, surface = GlassSurface.Navigation) {
             TopAppBar(
                 title = {
-                    ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)) {
+                    val typography = MaterialTheme.typography
+                    val style = if (compact) typography.titleMedium else typography.titleLarge
+                    ProvideTextStyle(style.copy(fontWeight = FontWeight.SemiBold)) {
                         title()
                     }
                 },
                 navigationIcon = {
                     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-                    GlassPanel(Modifier.padding(start = 5.dp, end = 5.dp), radius = 15.dp) {
-                        IconButton(onClick = onBack, modifier = Modifier.size(GlassNoir.Touch)) {
+                    GlassPanel(Modifier.padding(horizontal = 5.dp), radius = GlassNoir.ActionRadius, onClick = onBack) {
+                        Box(Modifier.size(GlassNoir.Touch), contentAlignment = Alignment.Center) {
                             Icon(Icons.Rounded.ArrowBack, stringResource(R.string.exit),
                                 Modifier.graphicsLayer(scaleX = if (rtl) -1f else 1f))
                         }

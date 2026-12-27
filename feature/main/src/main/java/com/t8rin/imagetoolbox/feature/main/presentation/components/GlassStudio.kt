@@ -304,10 +304,10 @@ internal fun GlassStudio(
                         }
                         if (page == StudioPage.Favorites) {
                             if (!compactSearch) {
-                            Text(stringResource(R.string.studio_library_subtitle), color = colors.onSurfaceVariant)
-                            Spacer(Modifier.height(8.dp))
-                            StudioLibrarySummary(settings.favoriteScreenList.size, studioLibraryStats)
-                            Spacer(Modifier.height(10.dp))
+                                Text(stringResource(R.string.studio_library_subtitle), color = colors.onSurfaceVariant)
+                                Spacer(Modifier.height(8.dp))
+                                StudioLibrarySummary(settings.favoriteScreenList.size, studioLibraryStats)
+                                Spacer(Modifier.height(10.dp))
                             }
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -688,26 +688,26 @@ private fun StudioCatalogue(
             }
         }
         val resultHeader: @Composable () -> Unit = {
-        FlowRow(Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            itemVerticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                pluralStringResource(
-                    if (query.isEmpty()) R.plurals.studio_tools_count else R.plurals.studio_matches_count,
-                    results.size, results.size
-                ),
-                Modifier.weight(1f).widthIn(min = 70.dp), fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold
-            )
-            GlassPanel(radius = 22.dp, surface = GlassSurface.Navigation) {
-                Row(Modifier.padding(4.dp).selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    StudioGlassChip(R.string.studio_grid, !listMode, compact = true) { onListMode(false) }
-                    StudioGlassChip(R.string.studio_list, listMode, compact = true) { onListMode(true) }
+            FlowRow(Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    pluralStringResource(
+                        if (query.isEmpty()) R.plurals.studio_tools_count else R.plurals.studio_matches_count,
+                        results.size, results.size
+                    ),
+                    Modifier.weight(1f).widthIn(min = 70.dp), fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold
+                )
+                GlassPanel(radius = 22.dp, surface = GlassSurface.Navigation) {
+                    Row(Modifier.padding(4.dp).selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        StudioGlassChip(R.string.studio_grid, !listMode, compact = true) { onListMode(false) }
+                        StudioGlassChip(R.string.studio_list, listMode, compact = true) { onListMode(true) }
+                    }
                 }
             }
-        }
         }
         if (!compactSearch) resultHeader()
         key(favoritesOnly, category, listMode) {
@@ -736,13 +736,21 @@ private fun StudioCatalogue(
             if (results.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     GlassPanel(Modifier.fillMaxWidth()) {
-                        Text(
-                            stringResource(
-                                if (favoritesOnly && query.isEmpty()) R.string.no_favorite_options_selected
-                                else R.string.nothing_found_by_search
-                            ),
-                            Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                stringResource(
+                                    if (favoritesOnly && query.isEmpty()) R.string.no_favorite_options_selected
+                                    else R.string.nothing_found_by_search
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (!favoritesOnly && category != R.string.all) {
+                                TextButton(onClick = { onCategory(R.string.all) },
+                                    modifier = Modifier.heightIn(min = GlassNoir.Touch)) {
+                                    Text(stringResource(R.string.studio_all_tools))
+                                }
+                            }
+                        }
                     }
                 }
             }

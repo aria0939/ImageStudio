@@ -186,7 +186,7 @@ internal fun BasePdfToolContent(
         },
         underTopAppBarContent = { GlassProcessingStatus() },
         imagePreview = {
-            if (placeImagePreview) GlassProcessingPreview { imagePreview() }
+            if (placeImagePreview && isPortrait) GlassProcessingPreview { imagePreview() }
             else imagePreview()
         },
         controls = controls?.let {

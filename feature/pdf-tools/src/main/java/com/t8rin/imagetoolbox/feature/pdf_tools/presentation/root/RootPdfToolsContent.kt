@@ -24,6 +24,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.draw.scale
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -68,6 +74,7 @@ private fun PdfStudioBody(component: RootPdfToolsComponent) {
     var catalog by rememberSaveable { mutableStateOf(false) }
     var selectedGroup by rememberSaveable { mutableStateOf<PdfStudioGroup?>(null) }
     val context = LocalContext.current
+    val searching = catalog && WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val options = Screen.PdfTools.options
     val filtered = options.filter { screen ->
         (selectedGroup == null || pdfStudioGroup(screen) == selectedGroup) &&
@@ -95,21 +102,24 @@ private fun PdfStudioBody(component: RootPdfToolsComponent) {
         .padding(horizontal = GlassNoir.ScreenPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             GlassPanel(radius = GlassNoir.TileRadius) {
-                IconButton(onClick = goBack) { Icon(Icons.Rounded.ArrowBack, stringResource(R.string.close)) }
+                IconButton(onClick = goBack) { Icon(Icons.Rounded.ArrowBack, stringResource(R.string.close),
+                    Modifier.scale(if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, 1f)) }
             }
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(stringResource(R.string.studio_pdf_title), fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-                Text(stringResource(R.string.studio_pdf_subtitle), style = MaterialTheme.typography.bodySmall,
+                if (!searching) Text(stringResource(R.string.studio_pdf_subtitle), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !catalog, onClick = { catalog = false; query = ""; selectedGroup = null },
-                modifier = Modifier.weight(1f).heightIn(min = GlassNoir.Touch),
-                label = { Text(stringResource(R.string.studio_pdf_workspace)) })
-            FilterChip(selected = catalog, onClick = { catalog = true }, modifier = Modifier.weight(1f).heightIn(min = GlassNoir.Touch),
-                label = { Text(stringResource(R.string.studio_pdf_catalog)) })
-        }
+        if (!searching) StudioJellyGrid(
+            labels = listOf(stringResource(R.string.studio_pdf_workspace), stringResource(R.string.studio_pdf_catalog)),
+            selectedIndex = if (catalog) 1 else 0,
+            columns = 2,
+            onSelect = { index ->
+                catalog = index == 1
+                if (!catalog) { query = ""; selectedGroup = null }
+            }
+        )
         key(catalog) {
             if (!catalog) {
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -166,7 +176,20 @@ private fun PdfStudioBody(component: RootPdfToolsComponent) {
                     }
                 }
             } else {
+                val results = rememberLazyListState()
+                var previousQuery by rememberSaveable { mutableStateOf(query) }
+                var previousGroup by rememberSaveable { mutableStateOf(selectedGroup) }
+                LaunchedEffect(query, selectedGroup) {
+                    if (previousQuery != query || previousGroup != selectedGroup) {
+                        results.scrollToItem(0)
+                        previousQuery = query
+                        previousGroup = selectedGroup
+                    }
+                }
                 OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+                    trailingIcon = if (query.isBlank()) null else {
+                        { TextButton(onClick = { query = "" }) { Text(stringResource(R.string.studio_clear)) } }
+                    },
                     singleLine = true, shape = RoundedCornerShape(GlassNoir.TileRadius),
                     placeholder = { Text(stringResource(R.string.studio_pdf_search)) })
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -178,7 +201,7 @@ private fun PdfStudioBody(component: RootPdfToolsComponent) {
                 }
                 Text(stringResource(R.string.studio_pdf_count, filtered.size),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp),
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = results, verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 12.dp)) {
                     if (filtered.isEmpty()) item {
                         Text(stringResource(R.string.studio_pdf_no_results), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
@@ -187,7 +210,7 @@ private fun PdfStudioBody(component: RootPdfToolsComponent) {
                         val groupOptions = filtered.filter { pdfStudioGroup(it) == group }
                         if (groupOptions.isNotEmpty()) {
                             item { Text(stringResource(group.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-                            items(groupOptions) { screen ->
+                            items(groupOptions, key = { it.id }) { screen ->
                                 GlassPanel(Modifier.fillMaxWidth(), radius = GlassNoir.TileRadius, onClick = { component.onNavigate(screen) }) {
                                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {

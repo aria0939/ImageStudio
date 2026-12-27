@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -388,16 +389,21 @@ fun BatchStudioContent(component: BatchStudioComponent) = GlassNoirTheme {
         onDismiss={showBackground=false},onApply={setBackground(it);showBackground=false}
     )
     if(showOrder) ModalBottomSheet(onDismissRequest={if(!busy)showOrder=false}) {
-        Column(Modifier.fillMaxWidth().padding(horizontal=16.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.studio_picker_review),fontSize=23.sp,fontWeight=FontWeight.Bold)
-            component.sources.forEachIndexed { index,uri ->
-                GlassPanel(Modifier.fillMaxWidth(),radius=12.dp) {
-                    Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically) {
-                        BatchThumb(uri,46)
-                        Text(stringResource(R.string.studio_batch_number,index+1),Modifier.weight(1f).padding(start=8.dp))
-                        BatchOrderButton(Icons.Rounded.ArrowDropUp,R.string.studio_picker_move_up,!busy&&index>0){component.move(index,-1)}
-                        BatchOrderButton(Icons.Rounded.ArrowDropDown,R.string.studio_picker_move_down,!busy&&index<component.sources.lastIndex){component.move(index,1)}
-                        BatchOrderButton(Icons.Rounded.Close,R.string.remove,!busy){component.remove(index)}
+            LazyColumn(
+                Modifier.fillMaxWidth().weight(1f, fill = false),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                itemsIndexed(component.sources, key = { _, uri -> uri.toString() }) { index, uri ->
+                    GlassPanel(Modifier.fillMaxWidth(),radius=12.dp) {
+                        Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically) {
+                            BatchThumb(uri,46)
+                            Text(stringResource(R.string.studio_batch_number,index+1),Modifier.weight(1f).padding(start=8.dp))
+                            BatchOrderButton(Icons.Rounded.ArrowDropUp,R.string.studio_picker_move_up,!busy&&index>0){component.move(index,-1)}
+                            BatchOrderButton(Icons.Rounded.ArrowDropDown,R.string.studio_picker_move_down,!busy&&index<component.sources.lastIndex){component.move(index,1)}
+                            BatchOrderButton(Icons.Rounded.Close,R.string.remove,!busy){component.remove(index)}
+                        }
                     }
                 }
             }
@@ -505,7 +511,7 @@ private fun BatchResults(component:BatchStudioComponent,verifiedCount:Int,busy:B
 }
 @Composable internal fun BatchThumb(uri:Uri,size:Int=53){Picture(uri,Modifier.size(size.dp).clip(RoundedCornerShape(10.dp)),contentDescription=null,
     size=144,shimmerEnabled=false,showTransparencyChecker=false,crossfadeEnabled=false)}
-@Composable private fun BatchOrderButton(icon:ImageVector,label:Int,enabled:Boolean,onClick:()->Unit){IconButton(onClick=onClick,enabled=enabled,modifier=Modifier.size(40.dp)){Icon(icon,stringResource(label),Modifier.size(18.dp))}}
+@Composable private fun BatchOrderButton(icon:ImageVector,label:Int,enabled:Boolean,onClick:()->Unit){IconButton(onClick=onClick,enabled=enabled,modifier=Modifier.size(GlassNoir.Touch)){Icon(icon,stringResource(label),Modifier.size(18.dp))}}
 @Composable private fun SummaryRow(label:String,value:String){Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(label,Modifier.weight(1f),fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant);Text(value,Modifier.weight(1.25f),fontSize=12.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.End)}}
 
 private fun BatchStep.label():Int=when(this){

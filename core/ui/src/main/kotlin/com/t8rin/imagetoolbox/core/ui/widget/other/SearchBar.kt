@@ -35,6 +35,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -83,11 +87,14 @@ fun SearchBar(
             }
         }
     }
+    val searchLabel = stringResource(R.string.search_here)
     BasicTextField(
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         modifier = Modifier
             .fillMaxWidth()
             .fadingEdges(scrollState)
-            .focusRequester(focusRequester),
+            .focusRequester(focusRequester)
+            .semantics { contentDescription = searchLabel },
         state = rememberTextFieldState(searchString, onValueChange),
         scrollState = scrollState,
         textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onBackground),
@@ -97,13 +104,13 @@ fun SearchBar(
     )
     if (searchString.isEmpty()) {
         Text(
-            text = stringResource(R.string.search_here),
+            text = searchLabel,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 8.dp),
             style = LocalTextStyle.current.copy(
                 color = MaterialTheme.colorScheme.onBackground.copy(
-                    0.5f
+                    0.68f
                 )
             )
         )
