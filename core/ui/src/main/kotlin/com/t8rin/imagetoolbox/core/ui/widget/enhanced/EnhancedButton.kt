@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.core.ui.widget.enhanced
 
+import com.t8rin.imagetoolbox.core.ui.theme.glassPress
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -77,9 +79,9 @@ fun EnhancedButton(
     val haptics = LocalHapticFeedback.current
     val focus = LocalFocusManager.current
 
-    LocalMinimumInteractiveComponentSize.ProvidesValue(Dp.Unspecified) {
+    LocalMinimumInteractiveComponentSize.ProvidesValue(GlassNoir.Touch) {
         Box {
-            if (onLongClick != null) {
+            if (enabled && onLongClick != null) {
                 val viewConfiguration = LocalViewConfiguration.current
 
 
@@ -124,10 +126,10 @@ fun EnhancedButton(
                     if (onLongClick == null) {
                         onClick()
                         focus.clearFocus()
-                        haptics.longPress()
+                        haptics.press()
                     }
                 },
-                modifier = modifier
+                modifier = modifier.glassPress(interactionSource)
                     .materialShadow(
                         shape = animatedShape,
                         elevation = animateDpAsState(
@@ -147,7 +149,7 @@ fun EnhancedButton(
                         else MaterialTheme.colorScheme.onSurface.copy(0.12f)
                     ).value
                 ),
-                enabled = true,
+                enabled = enabled,
                 border = BorderStroke(
                     width = settingsState.borderWidth,
                     color = borderColor

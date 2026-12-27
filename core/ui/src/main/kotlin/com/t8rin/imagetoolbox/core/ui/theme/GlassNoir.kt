@@ -17,6 +17,12 @@
 
 package com.t8rin.imagetoolbox.core.ui.theme
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,7 +58,7 @@ object GlassNoir {
     val NavigationRadius = 25.dp
     val ActionRadius = 15.dp
 
-    val Action = Brush.verticalGradient(listOf(Color(0xFF137BEA), Color(0xFF075CC8)))
+    val Action = Brush.verticalGradient(listOf(Color(0xFF106CD3), Color(0xFF075CC8)))
 
     @Composable
     fun brush(surface: GlassSurface): Brush {
@@ -83,14 +89,14 @@ private data class GlassPalette(
 )
 
 private val DarkGlass = GlassPalette(
-    card = listOf(Color(0xFF253448), Color(0xFF182332), Color(0xFF18202D)),
+    card = listOf(Color(0xFA252C37), Color(0xF8171D26), Color(0xFA151A21)),
     hero = listOf(Color(0xFF1D2938), Color(0xFF152234), Color(0xFF14365E)),
-    nav = Color(0xF2192535),
+    nav = Color(0xF2181D25),
     pdf = Color(0xFFFF8586)
 )
 
 private val LightGlass = GlassPalette(
-    card = listOf(Color.White, Color(0xFFEDF3FB), Color(0xFFE5EDF8)),
+    card = listOf(Color.White, Color(0xFAF5F7FB), Color(0xFAEAF0F7)),
     hero = listOf(Color.White, Color(0xFFEDF4FF), Color(0xFFC7E0FF)),
     nav = Color(0xF2F4F8FF),
     pdf = Color(0xFFB72F45)
@@ -109,7 +115,7 @@ private fun currentGlassPalette(): GlassPalette =
 
 private val DarkScheme = darkColorScheme(
     primary = Color(0xFF65BAFF),
-    onPrimary = Color(0xFF0E1219),
+    onPrimary = Color(0xFF0C0F14),
     primaryContainer = Color(0xFF14365E),
     onPrimaryContainer = Color(0xFFD8EBFF),
     secondary = Color(0xFF65BAFF),
@@ -119,7 +125,7 @@ private val DarkScheme = darkColorScheme(
     tertiary = Color(0xFF65BAFF),
     tertiaryContainer = Color(0xFF14365E),
     onTertiaryContainer = Color(0xFFD8EBFF),
-    background = Color(0xFF0E1219),
+    background = Color(0xFF0C0F14),
     surface = Color(0xFF161E2A),
     surfaceVariant = Color(0xFF202B3B),
     surfaceTint = Color(0xFF65BAFF),
@@ -186,15 +192,28 @@ fun GlassPanel(
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(radius)
+    val shape = remember(radius) { RoundedCornerShape(radius) }
+    val source = if (onClick != null) remember { MutableInteractionSource() } else null
+    val outline = GlassNoir.panelOutline
+    val edge = remember(outline, surface) {
+        val rim = if (surface == GlassSurface.Action) Color.White.copy(alpha = .44f)
+            else androidx.compose.ui.graphics.lerp(outline, Color.White, .18f)
+        Brush.verticalGradient(listOf(rim, outline.copy(alpha = .68f), outline))
+    }
     Box(
         modifier = modifier
+            .then(if (source != null) Modifier.glassPress(source, compact = false) else Modifier)
             .clip(shape)
             .background(GlassNoir.brush(surface))
-            .border(1.dp, GlassNoir.panelOutline, shape)
+            .border(1.dp, edge, shape)
             .then(
-                if (onClick == null) Modifier
-                else Modifier.heightIn(min = GlassNoir.Touch).clickable(role = Role.Button, onClick = onClick)
+                if (onClick == null || source == null) Modifier
+                else Modifier.heightIn(min = GlassNoir.Touch).clickable(
+                    interactionSource = source,
+                    indication = androidx.compose.foundation.LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onClick
+                )
             ),
         content = {
             CompositionLocalProvider(
@@ -203,4 +222,19 @@ fun GlassPanel(
             ) { content() }
         }
     )
+}
+
+/** Animate the drawing layer only. Compose springs follow the system motion duration scale. */
+@Composable
+fun Modifier.glassPress(source: MutableInteractionSource, compact: Boolean = true): Modifier {
+    val pressed = source.collectIsPressedAsState()
+    val depth = animateFloatAsState(
+        targetValue = if (pressed.value) 1f else 0f,
+        animationSpec = spring(dampingRatio = if (pressed.value) .92f else .62f, stiffness = 680f),
+        label = "Glass press"
+    )
+    return graphicsLayer {
+        scaleX = 1f - depth.value * (if (compact) .035f else .012f)
+        scaleY = 1f - depth.value * (if (compact) .065f else .025f)
+    }
 }

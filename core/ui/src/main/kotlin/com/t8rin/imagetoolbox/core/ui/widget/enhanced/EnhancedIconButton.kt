@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.core.ui.widget.enhanced
 
+import com.t8rin.imagetoolbox.core.ui.theme.glassPress
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -83,8 +85,8 @@ fun EnhancedIconButton(
     val currentOnLongClick = rememberUpdatedState(onLongClick)
     val currentOnHoldStep = rememberUpdatedState(onHoldStep)
 
-    LocalMinimumInteractiveComponentSize.ProvidesValue(Dp.Unspecified) {
-        if (onLongClick != null || onHoldStep != null) {
+    LocalMinimumInteractiveComponentSize.ProvidesValue(if (forceMinimumInteractiveComponentSize) GlassNoir.Touch else Dp.Unspecified) {
+        if (enabled && (onLongClick != null || onHoldStep != null)) {
             val viewConfiguration = LocalViewConfiguration.current
 
             LaunchedEffect(interactionSource) {
@@ -136,7 +138,7 @@ fun EnhancedIconButton(
                     haptics.longPress()
                 }
             },
-            modifier = modifier
+            modifier = modifier.glassPress(interactionSource)
                 .then(
                     if (forceMinimumInteractiveComponentSize) Modifier.minimumInteractiveComponentSize()
                     else Modifier

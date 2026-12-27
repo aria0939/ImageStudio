@@ -19,6 +19,8 @@ package com.t8rin.imagetoolbox.core.ui.widget.enhanced
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderColors
@@ -81,7 +83,9 @@ fun EnhancedSlider(
         SliderType.HyperOS -> SliderDefaults.colors()
     }
 
-    if (steps != 0) {
+    val dragging by interactionSource.collectIsDraggedAsState()
+    val pressing by interactionSource.collectIsPressedAsState()
+    if (steps != 0 && enabled && (dragging || pressing)) {
         var compositions by remember {
             mutableIntStateOf(0)
         }
@@ -95,7 +99,7 @@ fun EnhancedSlider(
         }
     }
 
-    val value = if (isAnimated) {
+    val value = if (isAnimated && !dragging && !pressing) {
         animateFloatAsState(
             targetValue = value,
             animationSpec = tween(100)
