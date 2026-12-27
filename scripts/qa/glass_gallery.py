@@ -622,6 +622,86 @@ def compare_studio():
     print("PASS: real full-resolution 25%/75% comparison PNGs match the two source photos at all sample points; all modes and source preservation",flush=True)
 
 
+def watermark_studio():
+    open_picker(2)
+    find_action("Watermarking")
+    capture("50-watermark-mark","Choose your mark")
+    wait_for("Watermark preview")
+    for label in ("Placement","Style","Export","Save"):
+        assert find(read_ui(),label),"Missing watermark workspace control: "+label
+    sources=["/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"]
+    hashes=[adb("shell","sha256sum",p) for p in sources]
+    originals=[decode_png((OUT/f"StudioQA-{i}.png").read_bytes()) for i in [1,2]]
+    tap("Placement")
+    capture("50-watermark-placement","Quick placement")
+    def paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+    def export(tag):
+        before=paths()
+        tap("Save",bottom=True)
+        for _ in range(35):
+            results={}
+            for i,remote in enumerate(sorted(paths()-before)):
+                local=OUT/f"50-watermark-{tag}-candidate-{i}.png"
+                adb("pull",remote,str(local))
+                blob=local.read_bytes()
+                if not blob.startswith(b"\x89PNG\r\n\x1a\n"): continue
+                try: w,h,c,rows=decode_png(blob)
+                except (ValueError,zlib.error,struct.error): continue
+                if (w,h)!=(768,512) or c not in (3,4): continue
+                # Identify both source photos by actual RGB error, not output filenames.
+                def distance(source):
+                    sc,srows=source[2],source[3]
+                    return sum(sum(abs(a-b) for a,b in zip(rows[y][x*c:x*c+3],srows[y][x*sc:x*sc+3]))
+                               for y in range(8,h,32) for x in range(8,w,32))
+                errors=[distance(source) for source in originals]
+                source_index=min(range(2),key=lambda j:errors[j])
+                if source_index in results: continue
+                sc,srows=originals[source_index][2:4]
+                changed=[];outside=0
+                for y in range(h):
+                    for x in range(w):
+                        if max(abs(a-b) for a,b in zip(rows[y][x*c:x*c+3],srows[y][x*sc:x*sc+3]))>5:
+                            changed.append((x,y))
+                            if x<w*.2 or x>w*.8 or y<h*.2 or y>h*.8: outside+=1
+                assert len(changed)>100,(tag,source_index,"No actual watermark changes")
+                (OUT/f"50-watermark-output-{tag}-{source_index+1}.png").write_bytes(blob)
+                results[source_index]=((w,h,c,rows),len(changed),outside)
+            if set(results)=={0,1}:
+                time.sleep(8)
+                return results
+            time.sleep(2)
+        raise AssertionError("Missing two actual full-resolution PNG exports: "+tag)
+    repeated=export("repeat")
+    tap("Single center")
+    capture("50-watermark-center","Quick placement")
+    center=export("center")
+    for i in range(2):
+        assert center[i][1]<repeated[i][1]*.45,(i,center[i][1],repeated[i][1])
+        assert center[i][2]<repeated[i][2]*.15,(i,center[i][2],repeated[i][2])
+    tap("Undo")
+    time.sleep(2)
+    undone=export("undo")
+    for i in range(2): assert undone[i][0]==repeated[i][0],"Undo did not restore native repeated watermark"
+    tap("Redo")
+    time.sleep(2)
+    redone=export("redo")
+    for i in range(2): assert redone[i][0]==center[i][0],"Redo did not restore single mark"
+    tap("Subtle repeat")
+    capture("50-watermark-subtle","Quick placement")
+    subtle=export("subtle")
+    for i in range(2):
+        assert subtle[i][1]>center[i][1] and subtle[i][0]!=repeated[i][0],"Subtle repeat not applied"
+    tap("Style")
+    capture("50-watermark-style","Mark appearance")
+    tap("Export")
+    capture("50-watermark-export","Output settings")
+    scroll_dialog_to("PNG")
+    capture("50-watermark-format","Image Format")
+    assert [adb("shell","sha256sum",p) for p in sources]==hashes,"Watermark changed source photos"
+    print("PASS: native batch PNG for both original images, repeated vs single coverage, undo/redo and subtle repetition; source hashes unchanged",flush=True)
+
+
 def batch():
     open_picker(2)
     find_action("Batch Rename")
@@ -1714,11 +1794,12 @@ def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
         "gallery-ai": {"ai-studio"},
         "gallery-collage": {"collage-studio"},
         "gallery-compare": {"compare-studio"},
+        "gallery-watermark": {"watermark-studio"},
         "gallery-core": {"ready-to-upload","batch-studio","tools","native-multi-picker","legacy-tool-picker","workflow-menu-gallery","pdf-entry-audit","compress-export","editor","compare","pdf-workspace","pdf-remove-pages"},
         "gallery-editor": {"curves-studio","resize-convert","limits","format","image-cutting","background-remover","filter-studio","draw-studio","native-batch-rename"},
     }

@@ -49,7 +49,9 @@ import com.t8rin.imagetoolbox.feature.watermarking.domain.isStamp
 @Composable
 internal fun StampParamsContent(
     params: WatermarkParams,
-    onValueChange: (WatermarkParams) -> Unit
+    onValueChange: (WatermarkParams) -> Unit,
+    showPlacement: Boolean = true,
+    showAppearance: Boolean = true
 ) {
     AnimatedVisibility(
         visible = params.watermarkingType.isStamp(),
@@ -60,118 +62,124 @@ internal fun StampParamsContent(
             ?: return@AnimatedVisibility
 
         Column {
-            FontSelector(
-                value = type.params.font.toUiFont(),
-                onValueChange = {
-                    onValueChange(
-                        params.copy(
-                            watermarkingType = type.copy(
-                                params = type.params.copy(
-                                    font = it.type
+            if (showAppearance) {
+                FontSelector(
+                    value = type.params.font.toUiFont(),
+                    onValueChange = {
+                        onValueChange(
+                            params.copy(
+                                watermarkingType = type.copy(
+                                    params = type.params.copy(
+                                        font = it.type
+                                    )
                                 )
                             )
                         )
-                    )
-                },
-                shape = ShapeDefaults.center
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            PositionSelector(
-                value = type.position,
-                onValueChange = {
-                    onValueChange(
-                        params.copy(
-                            watermarkingType = type.copy(
-                                position = it
-                            )
-                        )
-                    )
-                },
-                selectedItemColor = MaterialTheme.colorScheme.primary,
-                shape = ShapeDefaults.center
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            EnhancedSliderItem(
-                value = type.padding,
-                title = stringResource(R.string.padding),
-                internalStateTransformation = {
-                    it.roundToTwoDigits()
-                },
-                onValueChange = {
-                    onValueChange(
-                        params.copy(
-                            watermarkingType = type.copy(
-                                padding = it
-                            )
-                        )
-                    )
-                },
-                valueRange = 0f..50f,
-                shape = ShapeDefaults.center,
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            EnhancedSliderItem(
-                value = type.params.size,
-                title = stringResource(R.string.watermark_size),
-                internalStateTransformation = {
-                    it.roundToTwoDigits()
-                },
-                onValueChange = {
-                    onValueChange(
-                        params.copy(
-                            watermarkingType = type.copy(
-                                params = type.params.copy(
-                                    size = it
+                    },
+                    shape = ShapeDefaults.center
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+            if (showPlacement) {
+                PositionSelector(
+                    value = type.position,
+                    onValueChange = {
+                        onValueChange(
+                            params.copy(
+                                watermarkingType = type.copy(
+                                    position = it
                                 )
                             )
                         )
-                    )
-                },
-                valueRange = 0.01f..1f,
-                shape = ShapeDefaults.center,
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            ColorRowSelector(
-                value = type.params.color.toColor(),
-                onValueChange = {
-                    onValueChange(
-                        params.copy(
-                            watermarkingType = type.copy(
-                                params = type.params.copy(
-                                    color = it.toArgb()
+                    },
+                    selectedItemColor = MaterialTheme.colorScheme.primary,
+                    shape = ShapeDefaults.center
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                EnhancedSliderItem(
+                    value = type.padding,
+                    title = stringResource(R.string.padding),
+                    internalStateTransformation = {
+                        it.roundToTwoDigits()
+                    },
+                    onValueChange = {
+                        onValueChange(
+                            params.copy(
+                                watermarkingType = type.copy(
+                                    padding = it
                                 )
                             )
                         )
-                    )
-                },
-                title = stringResource(R.string.text_color),
-                modifier = Modifier.container(
+                    },
+                    valueRange = 0f..50f,
                     shape = ShapeDefaults.center,
-                    color = MaterialTheme.colorScheme.surface
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            ColorRowSelector(
-                value = type.params.backgroundColor.toColor(),
-                onValueChange = {
-                    onValueChange(
-                        params.copy(
-                            watermarkingType = type.copy(
-                                params = type.params.copy(
-                                    backgroundColor = it.toArgb()
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+            if (showAppearance) {
+                EnhancedSliderItem(
+                    value = type.params.size,
+                    title = stringResource(R.string.watermark_size),
+                    internalStateTransformation = {
+                        it.roundToTwoDigits()
+                    },
+                    onValueChange = {
+                        onValueChange(
+                            params.copy(
+                                watermarkingType = type.copy(
+                                    params = type.params.copy(
+                                        size = it
+                                    )
                                 )
                             )
                         )
-                    )
-                },
-                title = stringResource(R.string.background_color),
-                modifier = Modifier.container(
-                    shape = ShapeDefaults.bottom,
-                    color = MaterialTheme.colorScheme.surface
+                    },
+                    valueRange = 0.01f..1f,
+                    shape = ShapeDefaults.center,
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
-            )
+                Spacer(modifier = Modifier.height(4.dp))
+                ColorRowSelector(
+                    value = type.params.color.toColor(),
+                    onValueChange = {
+                        onValueChange(
+                            params.copy(
+                                watermarkingType = type.copy(
+                                    params = type.params.copy(
+                                        color = it.toArgb()
+                                    )
+                                )
+                            )
+                        )
+                    },
+                    title = stringResource(R.string.text_color),
+                    modifier = Modifier.container(
+                        shape = ShapeDefaults.center,
+                        color = MaterialTheme.colorScheme.surface
+                    )
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                ColorRowSelector(
+                    value = type.params.backgroundColor.toColor(),
+                    onValueChange = {
+                        onValueChange(
+                            params.copy(
+                                watermarkingType = type.copy(
+                                    params = type.params.copy(
+                                        backgroundColor = it.toArgb()
+                                    )
+                                )
+                            )
+                        )
+                    },
+                    title = stringResource(R.string.background_color),
+                    modifier = Modifier.container(
+                        shape = ShapeDefaults.bottom,
+                        color = MaterialTheme.colorScheme.surface
+                    )
+                )
+            }
         }
     }
 }

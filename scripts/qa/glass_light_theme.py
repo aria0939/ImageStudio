@@ -196,6 +196,39 @@ def compare_studio(mode):
     print("PASS: Persian RTL comparison tabs, real split and file details",mode,median,flush=True)
 
 
+def watermark_studio(mode):
+    adb("shell","cmd","uimode","night",mode)
+    time.sleep(2)
+    fa_open("Watermarking","علامت‌گذاری")
+    raw=read_ui()
+    if not find(raw,"StudioQA-1.png"):
+        tap("انتخاب عکس‌ها",bottom=True)
+    wait_for("StudioQA-1.png")
+    tap("StudioQA-1.png")
+    tap("StudioQA-2.png")
+    tap("انتخاب",bottom=True)
+    label="انتخاب نشان"
+    capture("50-fa-watermark-mark-"+mode,label)
+    raw=read_ui()
+    cx,cy=bounds(find(raw,label)[0])
+    w,h,c,rows=decode_png((OUT/("50-fa-watermark-mark-"+mode+".png")).read_bytes())
+    assert cx>w/2,"Watermark heading is not RTL"
+    samples=sorted(sum(rows[y][x*c:x*c+3])/3 for y in range(cy-6,cy+7,2)
+                   for x in range(int(w*.10),int(w*.22),3))
+    median=samples[len(samples)//2]
+    assert (median>190 if mode=="no" else median<105),(mode,median,"Watermark panel theme mismatch")
+    assert find(raw,"ذخیره"),"Missing localized Save"
+    tap("موقعیت")
+    capture("50-fa-watermark-placement-"+mode,"موقعیت‌های سریع")
+    tap("تک نشان وسط")
+    capture("50-fa-watermark-center-"+mode,"موقعیت‌های سریع")
+    tap("سبک")
+    capture("50-fa-watermark-style-"+mode,"ظاهر نشان")
+    tap("خروجی")
+    capture("50-fa-watermark-export-"+mode,"تنظیمات خروجی")
+    print("PASS: actual Persian RTL watermark tabs and native placement in",mode,median,flush=True)
+
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -208,6 +241,6 @@ if __name__=="__main__":
     modes = ("no","yes")
     if "--mode" in sys.argv[2:]:
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
-    for check in (cutter, draw, curves, ai_studio, collage, compare_studio):
+    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio):
         for mode in modes:
             check(mode)

@@ -25,9 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.t8rin.imagetoolbox.core.resources.R
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedButtonGroup
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.container
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
 import com.t8rin.imagetoolbox.feature.watermarking.domain.WatermarkParams
 import com.t8rin.imagetoolbox.feature.watermarking.domain.WatermarkingType
 
@@ -46,20 +48,26 @@ fun WatermarkingTypeSelector(
                 }
         }
     }
-    EnhancedButtonGroup(
-        modifier = modifier
-            .container(
-                shape = ShapeDefaults.large
-            ),
-        enabled = true,
-        items = WatermarkingType.entries.map { it.translatedName },
-        selectedIndex = selectedIndex,
-        title = stringResource(id = R.string.watermark_type),
-        onIndexChange = {
-            onValueChange(value.copy(watermarkingType = WatermarkingType.entries[it]))
-        },
-        inactiveButtonColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    )
+    val defaultMark = stringResource(R.string.studio_watermark_default_mark)
+    val defaultStamp = stringResource(R.string.studio_watermark_default_stamp)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.watermark_type), style = MaterialTheme.typography.labelLarge)
+        StudioJellyGrid(
+            labels = WatermarkingType.entries.map { it.translatedName },
+            selectedIndex = selectedIndex,
+            columns = 4,
+            onSelect = { index ->
+                if (index != selectedIndex) {
+                    val type = when (val entry = WatermarkingType.entries[index]) {
+                        is WatermarkingType.Text -> entry.copy(text = defaultMark)
+                        is WatermarkingType.Stamp.Text -> entry.copy(text = defaultStamp)
+                        else -> entry
+                    }
+                    onValueChange(value.copy(watermarkingType = type))
+                }
+            }
+        )
+    }
 }
 
 internal val WatermarkingType.translatedName: String

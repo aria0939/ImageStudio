@@ -213,3 +213,17 @@ fun WatermarkParams.copy(
 
     else -> this
 }
+
+/** One atomic placement operation, available only for visible text or image marks. */
+internal enum class WatermarkPlacementPreset {
+    Center, Diagonal, Subtle;
+
+    fun applyTo(params: WatermarkParams): WatermarkParams = when (this) {
+        Center -> params.copy(positionX = .5f, positionY = .5f, rotation = 0, isRepeated = false)
+        Diagonal -> params.copy(rotation = 45, isRepeated = true, alpha = .5f)
+        Subtle -> params.copy(rotation = 45, isRepeated = true, alpha = .2f)
+    }
+}
+
+internal fun WatermarkParams.supportsQuickPlacement(): Boolean =
+    watermarkingType.digitalParams()?.isInvisible == false

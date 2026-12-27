@@ -10510,4 +10510,22 @@
     <string name="studio_compare_export">Export comparison</string>
     <string name="studio_compare_adjust">Adjust</string>
     <string name="studio_compare_gesture_tip">Use the canvas gestures to inspect both images.</string>
+    <string name="studio_watermark_title">Watermark Studio</string>
+    <string name="studio_watermark_subtitle">%1$d photos · Live preview</string>
+    <string name="studio_watermark_canvas">Watermark preview</string>
+    <string name="studio_watermark_mark">Mark</string>
+    <string name="studio_watermark_placement">Placement</string>
+    <string name="studio_watermark_style">Style</string>
+    <string name="studio_watermark_export">Export</string>
+    <string name="studio_watermark_content">Choose your mark</string>
+    <string name="studio_watermark_quick">Quick placement</string>
+    <string name="studio_watermark_center">Single center</string>
+    <string name="studio_watermark_diagonal">Diagonal repeat</string>
+    <string name="studio_watermark_subtle">Subtle repeat</string>
+    <string name="studio_watermark_quick_tip">Applies to all selected photos. Keeps your text or logo; undo restores the previous placement.</string>
+    <string name="studio_watermark_fine">Fine adjustments</string>
+    <string name="studio_watermark_style_title">Mark appearance</string>
+    <string name="studio_watermark_output">Output settings</string>
+    <string name="studio_watermark_default_mark">Watermark</string>
+    <string name="studio_watermark_default_stamp">Stamp</string>
 </resources>

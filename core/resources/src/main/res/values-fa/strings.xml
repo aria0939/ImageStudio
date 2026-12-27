@@ -10502,4 +10502,22 @@
     <string name="studio_compare_export">خروجی مقایسه</string>
     <string name="studio_compare_adjust">تنظیم</string>
     <string name="studio_compare_gesture_tip">با حرکت‌های روی بوم هر دو تصویر را بررسی کنید.</string>
+    <string name="studio_watermark_title">استودیوی واترمارک</string>
+    <string name="studio_watermark_subtitle">%1$d عکس · پیش‌نمایش زنده</string>
+    <string name="studio_watermark_canvas">پیش‌نمایش واترمارک</string>
+    <string name="studio_watermark_mark">نشان</string>
+    <string name="studio_watermark_placement">موقعیت</string>
+    <string name="studio_watermark_style">سبک</string>
+    <string name="studio_watermark_export">خروجی</string>
+    <string name="studio_watermark_content">انتخاب نشان</string>
+    <string name="studio_watermark_quick">موقعیت‌های سریع</string>
+    <string name="studio_watermark_center">تک نشان وسط</string>
+    <string name="studio_watermark_diagonal">تکرار مورب</string>
+    <string name="studio_watermark_subtle">تکرار ملایم</string>
+    <string name="studio_watermark_quick_tip">روی همه عکس‌های انتخابی اعمال می‌شود. متن یا لوگو حفظ می‌شود و واگرد موقعیت قبلی را بازمی‌گرداند.</string>
+    <string name="studio_watermark_fine">تنظیمات دقیق</string>
+    <string name="studio_watermark_style_title">ظاهر نشان</string>
+    <string name="studio_watermark_output">تنظیمات خروجی</string>
+    <string name="studio_watermark_default_mark">نشان</string>
+    <string name="studio_watermark_default_stamp">مهر</string>
 </resources>

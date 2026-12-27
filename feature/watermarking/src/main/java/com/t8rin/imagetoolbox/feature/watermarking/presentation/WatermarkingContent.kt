@@ -22,6 +22,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -43,8 +50,11 @@ import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.CompareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShowOriginalButton
@@ -72,13 +82,17 @@ import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.PickImageFromUrisSheet
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ProcessImagesPreferenceSheet
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ZoomModalSheet
-import com.t8rin.imagetoolbox.core.ui.widget.text.TopAppBarTitle
 import com.t8rin.imagetoolbox.core.ui.widget.utils.AutoContentBasedColors
 import com.t8rin.imagetoolbox.feature.compare.presentation.components.CompareSheet
-import com.t8rin.imagetoolbox.feature.watermarking.domain.WatermarkParams
 import com.t8rin.imagetoolbox.feature.watermarking.presentation.components.HiddenWatermarkInfo
 import com.t8rin.imagetoolbox.feature.watermarking.presentation.components.WatermarkDataSelector
-import com.t8rin.imagetoolbox.feature.watermarking.presentation.components.WatermarkParamsSelectionGroup
+import com.t8rin.imagetoolbox.feature.watermarking.domain.WatermarkPlacementPreset
+import com.t8rin.imagetoolbox.feature.watermarking.domain.supportsQuickPlacement
+import com.t8rin.imagetoolbox.feature.watermarking.presentation.components.selectors.CommonParamsContent
+import com.t8rin.imagetoolbox.feature.watermarking.presentation.components.selectors.DigitalParamsContent
+import com.t8rin.imagetoolbox.feature.watermarking.presentation.components.selectors.ImageParamsContent
+import com.t8rin.imagetoolbox.feature.watermarking.presentation.components.selectors.StampParamsContent
+import com.t8rin.imagetoolbox.feature.watermarking.presentation.components.selectors.TextParamsContent
 import com.t8rin.imagetoolbox.feature.watermarking.presentation.components.WatermarkingTypeSelector
 import com.t8rin.imagetoolbox.feature.watermarking.presentation.model.summary
 import com.t8rin.imagetoolbox.feature.watermarking.presentation.model.toStyle
@@ -105,6 +119,7 @@ fun WatermarkingContent(
         isPickedAlready = !component.initialUris.isNullOrEmpty()
     )
 
+
     val isPortrait by isPortraitOrientationAsState()
 
     var showZoomSheet by rememberSaveable { mutableStateOf(false) }
@@ -115,15 +130,40 @@ fun WatermarkingContent(
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
     var hiddenWatermarkPreviewUri by remember { mutableStateOf<Uri?>(null) }
 
-    AdaptiveLayoutScreen(
+    var section by rememberSaveable { mutableStateOf(0) }
+    val params = component.watermarkParams
+    val canvasLabel = stringResource(R.string.studio_watermark_canvas)
+
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.studio_watermark_title),
+        jellyFocus = true,
+        previewFraction = .34f,
+        previewMaxHeight = 320.dp,
+        controlsKey = section,
+        clearFocusOnBackgroundTap = false,
+        underTopAppBarContent = {},
+        controlsNavigation = {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                StudioJellyGrid(
+                    labels = listOf(
+                        stringResource(R.string.studio_watermark_mark),
+                        stringResource(R.string.studio_watermark_placement),
+                        stringResource(R.string.studio_watermark_style),
+                        stringResource(R.string.studio_watermark_export)
+                    ),
+                    selectedIndex = section,
+                    columns = 4,
+                    onSelect = { section = it },
+                    modifier = Modifier.padding(4.dp)
+                )
+            }
+        },
         isLoading = component.isImageLoading,
         shouldDisableBackHandler = !component.haveChanges,
         title = {
-            TopAppBarTitle(
-                title = stringResource(R.string.watermarking),
-                input = component.selectedUri.takeIf { it != Uri.EMPTY },
-                isLoading = component.isImageLoading,
-                size = null
+            Text(
+                stringResource(R.string.studio_watermark_subtitle, component.uris.size),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         onGoBack = {
@@ -151,15 +191,6 @@ fun WatermarkingContent(
             ) {
                 var editSheetData by remember {
                     mutableStateOf(listOf<Uri>())
-                }
-                if (!isPortrait) {
-                    UndoRedoButtons(
-                        canUndo = component.canUndo,
-                        canRedo = component.canRedo,
-                        onUndo = component::undo,
-                        onRedo = component::redo,
-                        modifier = Modifier.padding(2.dp)
-                    )
                 }
                 ShareButton(
                     enabled = component.previewBitmap != null,
@@ -197,85 +228,130 @@ fun WatermarkingContent(
                         }
                     )
                 }
-                if (isPortrait) {
-                    UndoRedoButtons(
+                UndoRedoButtons(
                         canUndo = component.canUndo,
                         canRedo = component.canRedo,
                         onUndo = component::undo,
                         onRedo = component::redo,
-                        modifier = Modifier.padding(2.dp)
-                    )
-                }
+                    modifier = Modifier.padding(2.dp)
+                )
             }
         },
-        forceImagePreviewToMax = showOriginal,
         imagePreview = {
-            ImageContainer(
-                modifier = Modifier
-                    .detectSwipes(
-                        onSwipeRight = component::selectLeftUri,
-                        onSwipeLeft = component::selectRightUri
-                    ),
-                imageInside = isPortrait,
-                showOriginal = showOriginal,
-                previewBitmap = component.previewBitmap,
-                originalBitmap = component.internalBitmap,
-                isLoading = component.isImageLoading,
-                shouldShowPreview = true
-            )
+            GlassPanel(Modifier.fillMaxSize(), radius = 18.dp) {
+                ImageContainer(
+                    modifier = Modifier.fillMaxSize()
+                        .semantics { contentDescription = canvasLabel }
+                        .detectSwipes(
+                            onSwipeRight = component::selectLeftUri,
+                            onSwipeLeft = component::selectRightUri
+                        ),
+                    imageInside = true,
+                    showOriginal = showOriginal,
+                    previewBitmap = component.previewBitmap,
+                    originalBitmap = component.internalBitmap,
+                    isLoading = component.isImageLoading,
+                    shouldShowPreview = true
+                )
+            }
         },
         controls = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                ImageCounter(
-                    imageCount = component.uris.size.takeIf { it > 1 },
-                    onRepick = {
-                        showPickImageFromUrisSheet = true
+            when (section) {
+                0 -> GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.studio_watermark_content),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        ImageCounter(
+                            imageCount = component.uris.size.takeIf { it > 1 },
+                            onRepick = { showPickImageFromUrisSheet = true }
+                        )
+                        WatermarkingTypeSelector(
+                            value = params,
+                            onValueChange = component::updateWatermarkParams
+                        )
+                        WatermarkDataSelector(
+                            value = params,
+                            onValueChange = component::updateWatermarkParams
+                        )
+                        HiddenWatermarkInfo(
+                            hiddenWatermark = component.currentHiddenWatermark,
+                            isLoading = component.isCheckingHiddenWatermark,
+                            onImageClick = { hiddenWatermarkPreviewUri = it.uri.toUri() }
+                        )
+                        DigitalParamsContent(params, component::updateWatermarkParams)
                     }
-                )
-                HiddenWatermarkInfo(
-                    hiddenWatermark = component.currentHiddenWatermark,
-                    isLoading = component.isCheckingHiddenWatermark,
-                    onImageClick = { hiddenWatermarkPreviewUri = it.uri.toUri() }
-                )
-                StylePresetSelector(
-                    currentStyle = component.watermarkParams.toStyle(),
-                    styles = component.styles,
-                    listStateKey = "WATERMARKING_STYLES",
-                    summary = { it.summary() },
-                    onApply = component::applyStyle,
-                    onSave = component::saveStyle,
-                    onDelete = component::deleteStyle
-                )
-                WatermarkingTypeSelector(
-                    value = component.watermarkParams,
-                    onValueChange = component::updateWatermarkParams
-                )
-                WatermarkDataSelector(
-                    value = component.watermarkParams,
-                    onValueChange = component::updateWatermarkParams
-                )
-                WatermarkParamsSelectionGroup(
-                    value = component.watermarkParams,
-                    onValueChange = component::updateWatermarkParams
-                )
-                SaveExifWidget(
-                    checked = component.keepExif,
-                    imageFormat = component.imageFormat,
-                    onCheckedChange = component::toggleKeepExif
-                )
-                QualitySelector(
-                    imageFormat = component.imageFormat,
-                    quality = component.quality,
-                    onQualityChange = component::setQuality
-                )
-                ImageFormatSelector(
-                    value = component.imageFormat,
-                    onValueChange = component::setImageFormat,
-                    quality = component.quality,
-                )
+                }
+                1 -> {
+                    if (params.supportsQuickPlacement()) {
+                        GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                            Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(stringResource(R.string.studio_watermark_quick),
+                                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                val presets = WatermarkPlacementPreset.entries
+                                StudioJellyGrid(
+                                    labels = listOf(
+                                        stringResource(R.string.studio_watermark_center),
+                                        stringResource(R.string.studio_watermark_diagonal),
+                                        stringResource(R.string.studio_watermark_subtle)
+                                    ),
+                                    selectedIndex = presets.indexOfFirst { it.applyTo(params) == params },
+                                    columns = 3,
+                                    onSelect = { component.applyPlacementPreset(presets[it]) }
+                                )
+                                Text(stringResource(R.string.studio_watermark_quick_tip),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.studio_watermark_fine),
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            CommonParamsContent(params, component::updateWatermarkParams)
+                            StampParamsContent(params, component::updateWatermarkParams, showAppearance = false)
+                        }
+                    }
+                }
+                2 -> GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.studio_watermark_style_title),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        StylePresetSelector(
+                            currentStyle = params.toStyle(),
+                            styles = component.styles,
+                            listStateKey = "WATERMARKING_STYLES",
+                            summary = { it.summary() },
+                            onApply = component::applyStyle,
+                            onSave = component::saveStyle,
+                            onDelete = component::deleteStyle
+                        )
+                        TextParamsContent(params, component::updateWatermarkParams)
+                        ImageParamsContent(params, component::updateWatermarkParams)
+                        StampParamsContent(params, component::updateWatermarkParams, showPlacement = false)
+                    }
+                }
+                else -> GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.studio_watermark_output),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        SaveExifWidget(
+                            checked = component.keepExif,
+                            imageFormat = component.imageFormat,
+                            onCheckedChange = component::toggleKeepExif
+                        )
+                        QualitySelector(
+                            imageFormat = component.imageFormat,
+                            quality = component.quality,
+                            onQualityChange = component::setQuality
+                        )
+                        ImageFormatSelector(
+                            value = component.imageFormat,
+                            onValueChange = component::setImageFormat,
+                            quality = component.quality
+                        )
+                    }
+                }
             }
         },
         buttons = {
@@ -290,8 +366,10 @@ fun WatermarkingContent(
             var showOneTimeImagePickingDialog by rememberSaveable {
                 mutableStateOf(false)
             }
-            BottomButtonsBlock(
-                emptyIntakeInContent = true,
+            StudioProcessingActions(
+                primaryButtonText = stringResource(R.string.save),
+                roundedSave = true,
+                isPrimaryButtonEnabled = component.previewBitmap != null && !component.isSaving && !component.isImageLoading,
                 isNoData = component.uris.isEmpty(),
                 onSecondaryButtonClick = pickImage,
                 onPrimaryButtonClick = {
@@ -300,9 +378,7 @@ fun WatermarkingContent(
                 onPrimaryButtonLongClick = {
                     showFolderSelectionDialog = true
                 },
-                actions = {
-                    if (isPortrait) it()
-                },
+                actions = it,
                 onSecondaryButtonLongClick = {
                     showOneTimeImagePickingDialog = true
                 }
@@ -320,7 +396,6 @@ fun WatermarkingContent(
                 visible = showOneTimeImagePickingDialog
             )
         },
-        centerEmptyIntake = true,
         noDataControls = {
             ImageNotPickedWidget(workspaceEntry = true, onPickImage = pickImage)
         },
@@ -354,7 +429,7 @@ fun WatermarkingContent(
         title = stringResource(R.string.reset_properties),
         text = stringResource(R.string.reset_properties_sub),
         onReset = {
-            component.updateWatermarkParams(WatermarkParams.Default)
+            component.resetWatermark()
         }
     )
 
