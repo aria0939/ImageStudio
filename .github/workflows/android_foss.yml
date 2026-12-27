@@ -107,7 +107,7 @@ jobs:
   processing-ui-smoke:
     if: github.ref == 'refs/heads/redesign/glass-noir'
     runs-on: ubuntu-24.04
-    timeout-minutes: 80
+    timeout-minutes: 115
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6

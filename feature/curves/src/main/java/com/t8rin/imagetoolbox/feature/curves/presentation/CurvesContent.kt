@@ -20,6 +20,7 @@ package com.t8rin.imagetoolbox.feature.curves.presentation
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -145,8 +146,8 @@ fun CurvesContent(component: CurvesComponent) {
         title = { Text(stringResource(R.string.studio_curves_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant) },
         isLoading = component.isImageLoading,
         jellyFocus = true,
-        previewFraction = .31f,
-        previewMaxHeight = 300.dp,
+        previewFraction = .26f,
+        previewMaxHeight = 275.dp,
         controlsKey = section,
         clearFocusOnBackgroundTap = false,
         underTopAppBarContent = {},
@@ -262,6 +263,8 @@ fun CurvesContent(component: CurvesComponent) {
                         modifier = Modifier.fillMaxWidth(),
                         containerModifier = Modifier.fillMaxWidth(),
                         layout = ImageCurvesEditorLayout.Separate,
+                        editorHeight = 170.dp,
+                        contentPadding = PaddingValues(8.dp),
                         showImagePreview = false,
                         showAsRow = false,
                         backgroundColor = MaterialTheme.colorScheme.surface
