@@ -164,7 +164,9 @@ def compare_studio(mode):
     fa_open("Compare","مقایسه")
     raw=read_ui()
     if not find(raw,"StudioQA-1.png"):
-        if find(raw,"انتخاب عکس‌ها"): tap("انتخاب عکس‌ها",bottom=True)
+        # Compare's actual empty-state button has a dedicated localized
+        # two-image label, unlike the usual single-image picker.
+        tap("دو تصویر برای شروع انتخاب کنید")
     wait_for("StudioQA-1.png")
     tap("StudioQA-1.png")
     tap("StudioQA-2.png")
