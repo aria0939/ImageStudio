@@ -1802,8 +1802,15 @@ def stitch_studio():
     hashes=[adb("shell","sha256sum",p) for p in sources]
     tap("Join")
     capture("51-stitch-join","Choose a joining mode")
-    scroll_dialog_to("Horizontal")
-    tap("Horizontal")
+    # Fresh fixture already starts in Horizontal. Verify the actual checkable
+    # parent's selected state rather than retapping the selected mode. This
+    # avoids a redundant interaction that repeatedly crashed the host emulator.
+    def mode_checked(label):
+        root=ET.fromstring(read_ui())
+        return any(n.get("checkable")=="true" and n.get("checked")=="true"
+                   and any(child.get("text")==label for child in n.iter("node"))
+                   for n in root.iter("node"))
+    assert mode_checked("Horizontal"),"Expected the actual horizontal default mode"
     tap("Seams")
     capture("51-stitch-seams","Quick seams")
     tap("Edge to edge")
@@ -1836,7 +1843,23 @@ def stitch_studio():
         raise AssertionError("Missing real stitch PNG with dimensions "+str(dims)+": "+tag)
     flush=export("flush",(768,256))
     tap("Noir gap")
+    time.sleep(2)
     capture("51-stitch-noir","Quick seams")
+    # The low-resolution preview must preserve the exported 32/800 gap ratio.
+    # Measure the actual center seam, not only the UI setting.
+    raw=read_ui()
+    node=find(raw,"Stitch preview")[0]
+    x1,y1,x2,y2=map(int,re.findall(r"\d+",node.get("bounds","")))
+    w,h,c,rows=decode_png((OUT/"51-stitch-noir.png").read_bytes())
+    cx,cy=(x1+x2)//2,(y1+y2)//2
+    def noir_pixel(x):
+        return max(abs(a-b) for a,b in zip(rows[cy][x*c:x*c+3],(23,27,38)))<=12
+    assert noir_pixel(cx),"Noir seam not visible in native live preview"
+    left=right=cx
+    while left>x1 and noir_pixel(left-1): left-=1
+    while right<x2-1 and noir_pixel(right+1): right+=1
+    ratio=(right-left+1)/(x2-x1)
+    assert .018 <= ratio <= .068,(ratio,"Preview seam must approximate exported 4 percent gap")
     noir=export("noir",(800,256),gap=(23,27,38))
     tap("Undo")
     time.sleep(2)
@@ -1853,6 +1876,7 @@ def stitch_studio():
     tap("Join")
     scroll_dialog_to("Vertical")
     tap("Vertical")
+    assert mode_checked("Vertical"),"Actual joining mode did not switch to Vertical"
     capture("51-stitch-vertical","Choose a joining mode")
     vertical=export("vertical",(384,544),vertical=True,gap=(255,255,255))
     tap("Export")

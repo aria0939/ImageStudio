@@ -473,11 +473,23 @@ internal class AndroidImageCombiner @Inject constructor(
         val isAutoStitch = combiningParams.stitchMode.isAuto()
         val scale = if (isAutoStitch) 0.5f else 0.2f
 
+        // Manual spacing is expressed in OUTPUT pixels, not source pixels.
+        // Scale the spacing along with the low-resolution preview so its
+        // geometry and seam proportions match the full-output composition.
+        val previewParams = if (isAutoStitch) {
+            combiningParams.copy(outputScale = scale)
+        } else {
+            val ratio = scale / combiningParams.outputScale
+            combiningParams.copy(
+                outputScale = scale,
+                horizontalSpacing = (combiningParams.horizontalSpacing * ratio).roundToInt(),
+                verticalSpacing = (combiningParams.verticalSpacing * ratio).roundToInt()
+            )
+        }
+
         combineImages(
             imageUris = imageUris,
-            combiningParams = combiningParams.copy(
-                outputScale = scale
-            ),
+            combiningParams = previewParams,
             onProgress = {}
         ).let { [image, imageInfo] ->
             val imageSize = if (isAutoStitch) {

@@ -253,7 +253,11 @@ jobs:
         run: |
           set -euo pipefail
           echo no | avdmanager create avd --force --name imagestudio-theme-only --package 'system-images;android-35;google_apis;x86_64'
-          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-theme-only -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/imagestudio-theme-emulator.log" 2>&1 &
+          gpu=swiftshader_indirect
+          # The current emulator deprecates indirect rendering. Use the supported
+          # software renderer for the lanes with repeated host segmentation faults.
+          if [ "${{ matrix.lane }}" = theme-dark ]; then gpu=software; fi
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-theme-only -no-window -no-audio -no-snapshot -gpu "$gpu" -no-boot-anim > "$RUNNER_TEMP/imagestudio-theme-emulator.log" 2>&1 &
           emu_pid=$!
           trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
           timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
@@ -346,7 +350,11 @@ jobs:
         run: |
           set -euo pipefail
           echo no | avdmanager create avd --force --name imagestudio-gallery-only --package 'system-images;android-35;google_apis;x86_64'
-          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-gallery-only -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/imagestudio-gallery-emulator.log" 2>&1 &
+          gpu=swiftshader_indirect
+          # The current emulator deprecates indirect rendering. Use the supported
+          # software renderer for the lanes with repeated host segmentation faults.
+          if [ "${{ matrix.lane }}" = gallery-stitch ]; then gpu=software; fi
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-gallery-only -no-window -no-audio -no-snapshot -gpu "$gpu" -no-boot-anim > "$RUNNER_TEMP/imagestudio-gallery-emulator.log" 2>&1 &
           emu_pid=$!
           trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
           timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
