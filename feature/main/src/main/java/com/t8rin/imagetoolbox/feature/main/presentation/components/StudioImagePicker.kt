@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import com.t8rin.imagetoolbox.core.ui.widget.sheets.ZoomModalSheet
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -200,6 +201,9 @@ internal fun StudioImagePicker(
             }
         }
 
+        val positions = remember(selected) {
+            selected.withIndex().associate { it.value to it.index }
+        }
         val selectionLabel = pluralStringResource(R.plurals.studio_picker_selected, selected.size, selected.size)
         when (step) {
             PickerStep.Select -> {
@@ -278,7 +282,7 @@ internal fun StudioImagePicker(
                     }
                     items(visible, key = { it.toString() }) { uri ->
                         PickerTile(
-                            uri, metadata[uri]?.name ?: fallback, selected.indexOf(uri) + 1,
+                            uri, metadata[uri]?.name ?: fallback, (positions[uri] ?: -1) + 1,
                             onToggle = { toggle(uri) }, onPreview = { preview = uri }
                         )
                     }
@@ -294,7 +298,7 @@ internal fun StudioImagePicker(
                         Text(stringResource(R.string.studio_picker_empty), Modifier.padding(12.dp))
                     }
                     items(selected, key = { it.toString() }) { uri ->
-                        val index = selected.indexOf(uri)
+                        val index = positions.getValue(uri)
                         val name = metadata[uri]?.name ?: stringResource(R.string.studio_picker_image)
                         GlassPanel(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(10.dp)) {
@@ -365,7 +369,7 @@ internal fun StudioImagePicker(
                     if (step == PickerStep.Select && LocalDensity.current.fontScale <= 1.3f && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             items(selected, key = { it.toString() }) { uri ->
-                                PickerThumbnail(uri, Modifier.size(44.dp))
+                                PickerThumbnail(uri, Modifier.size(GlassNoir.Touch), onClick = { preview = uri })
                             }
                         }
                     }
@@ -466,6 +470,8 @@ private fun PickerPreview(uri: Uri, item: ImportedImage?, selected: Boolean, onT
                 runCatching { uri.imageSize()?.let { "${it.width} × ${it.height}" } }.getOrNull()
         }
     }
+    var zoom by rememberSaveable(uri) { mutableStateOf(false) }
+    val zoomLabel = stringResource(R.string.zoom)
     Dialog(onDismissRequest = onClose) {
         GlassPanel(Modifier.fillMaxWidth()) {
             Column(
@@ -473,8 +479,17 @@ private fun PickerPreview(uri: Uri, item: ImportedImage?, selected: Boolean, onT
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(item?.name ?: stringResource(R.string.studio_picker_image), fontWeight = FontWeight.Bold)
-                Picture(uri, Modifier.fillMaxWidth().height(220.dp), contentScale = ContentScale.Fit,
-                    size = 1024, showTransparencyChecker = false)
+                Box(Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(GlassNoir.TileRadius))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .clickable(role = Role.Button, onClickLabel = zoomLabel) { zoom = true }) {
+                    Picture(uri, Modifier.matchParentSize(), contentScale = ContentScale.Fit,
+                        size = 1024, showTransparencyChecker = false)
+                    Surface(Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                        shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surface) {
+                        Text(zoomLabel, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                    }
+                }
+                ZoomModalSheet(data = uri, visible = zoom, onDismiss = { zoom = false })
                 Text(
                     listOfNotNull(
                         item?.bytes?.let { Formatter.formatFileSize(context, it) }

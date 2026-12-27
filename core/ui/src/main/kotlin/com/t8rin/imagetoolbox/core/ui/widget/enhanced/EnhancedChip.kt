@@ -17,6 +17,10 @@
 
 package com.t8rin.imagetoolbox.core.ui.widget.enhanced
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import com.t8rin.imagetoolbox.core.ui.theme.glassPress
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -65,6 +69,7 @@ fun EnhancedChip(
     useAppBackground: Boolean = false,
     label: @Composable () -> Unit
 ) {
+    val isSelected = selected
     val scrollAnchor = if (onClick != null) rememberScrollAnchor() else null
     val color = selectableContainerColor(
         selected = selected,
@@ -94,8 +99,10 @@ fun EnhancedChip(
     ) {
         Box(
             modifier = modifier
+                .then(if (onClick == null) Modifier else Modifier.glassPress(realInteractionSource)
+                    .semantics { this.selected = isSelected })
                 .scrollAnchor(scrollAnchor)
-                .defaultMinSize(defaultMinSize, defaultMinSize)
+                .defaultMinSize(defaultMinSize, if (onClick != null && defaultMinSize == 36.dp) GlassNoir.Touch else defaultMinSize)
                 .container(
                     color = color,
                     resultPadding = 0.dp,

@@ -444,7 +444,7 @@ fun WatermarkingContent(
     ZoomModalSheet(
         data = component.selectedUri,
         visible = showZoomSheet,
-        transformations = transformations,
+        transformations = if (showOriginal) emptyList() else transformations,
         onDismiss = {
             showZoomSheet = false
         }

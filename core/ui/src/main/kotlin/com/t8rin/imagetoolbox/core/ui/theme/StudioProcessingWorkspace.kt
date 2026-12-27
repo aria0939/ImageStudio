@@ -1,6 +1,11 @@
 package com.t8rin.imagetoolbox.core.ui.theme
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -55,20 +60,26 @@ fun StudioProcessingWorkspace(
     clearFocusOnBackgroundTap: Boolean = true
 ) {
     var focusPreview by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = !shouldDisableBackHandler || focusPreview) {
-        if (focusPreview) focusPreview = false else onGoBack()
-    }
+    val panelScroll = key(controlsKey) { rememberScrollState() }
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
         .windowInsetsPadding(WindowInsets.safeDrawing).imePadding().clearFocusOnTap(clearFocusOnBackgroundTap)
         .padding(horizontal = GlassNoir.CompactPadding)) {
         val wide = maxWidth >= 600.dp
+        val previewWeight = if (maxWidth >= 840.dp) 1.45f else 1f
+        val expanded = focusPreview && !wide && canShowScreenData
+        val back: () -> Unit = { if (expanded) focusPreview = false else onGoBack() }
+        BackHandler(enabled = !shouldDisableBackHandler || expanded, onBack = back)
         val compactHeight = maxHeight
         val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         val canvasHeight = (compactHeight * previewFraction).coerceIn(100.dp, previewMaxHeight)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 GlassPanel(radius = GlassNoir.TileRadius) {
-                    IconButton(onClick = onGoBack) { Icon(Icons.Rounded.ArrowBack, stringResource(R.string.exit)) }
+                    IconButton(onClick = back) {
+                        Icon(Icons.Rounded.ArrowBack,
+                            stringResource(if (expanded) R.string.studio_processing_adjust else R.string.exit),
+                            Modifier.scale(if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, 1f))
+                    }
                 }
                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
                     Text(workspaceTitle, fontSize = 20.sp, fontWeight = FontWeight.Bold)
@@ -79,38 +90,45 @@ fun StudioProcessingWorkspace(
             if (canShowScreenData) {
                 if (wide) {
                     Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(Modifier.weight(previewWeight).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(Modifier.weight(1f).fillMaxWidth()) { imagePreview() }
                             if (compactHeight > 350.dp) underTopAppBarContent()
                         }
                         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             controlsNavigation?.invoke()
                             key(controlsKey) {
-                                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)) { controls() }
+                                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(panelScroll),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    controls()
+                                    if (compactHeight <= 350.dp) underTopAppBarContent()
+                                }
                             }
                         }
                     }
                 } else {
-                    if (jellyFocus) StudioJellyGrid(
+                    if (!keyboard && (jellyFocus || compactHeight < 600.dp)) StudioJellyGrid(
                         labels = listOf(stringResource(R.string.studio_processing_adjust), stringResource(R.string.studio_processing_canvas)),
                         selectedIndex = if (focusPreview) 1 else 0,
                         columns = 2,
                         onSelect = { focusPreview = it == 1 }
-                    ) else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ) else if (!keyboard) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = !focusPreview, onClick = { focusPreview = false },
                             label = { Text(stringResource(R.string.studio_processing_adjust)) }, modifier = Modifier.weight(1f))
                         FilterChip(selected = focusPreview, onClick = { focusPreview = true },
                             label = { Text(stringResource(R.string.studio_processing_canvas)) }, modifier = Modifier.weight(1f))
                     }
-                    if (focusPreview && !keyboard) {
-                        Box(Modifier.weight(1f).fillMaxWidth()) { imagePreview() }
+                    // Keep the preview in one composition slot when switching modes.
+                    if (!keyboard && (expanded || compactHeight > 480.dp)) {
+                        Box(Modifier.fillMaxWidth().then(
+                            if (expanded) Modifier.weight(1f) else Modifier.height(canvasHeight)
+                        )) { imagePreview() }
+                    }
+                    if (expanded && !keyboard) {
                         underTopAppBarContent()
                     } else {
-                        if (!keyboard && compactHeight > 480.dp) Box(Modifier.fillMaxWidth().height(canvasHeight)) { imagePreview() }
                         controlsNavigation?.invoke()
                         key(controlsKey) {
-                            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(panelScroll),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 controls()
                                 underTopAppBarContent()
@@ -168,21 +186,25 @@ fun StudioProcessingActions(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                if (isSecondaryButtonVisible) Box(Modifier.weight(1f).heightIn(min = GlassNoir.Touch)
+                val pickPress = remember { MutableInteractionSource() }
+                val savePress = remember { MutableInteractionSource() }
+                if (isSecondaryButtonVisible) Box(Modifier.weight(1f).glassPress(pickPress).heightIn(min = GlassNoir.Touch)
                     .clip(RoundedCornerShape(GlassNoir.ActionRadius))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .combinedClickable(onClick = onSecondaryButtonClick, onLongClick = onSecondaryButtonLongClick,
+                    .combinedClickable(interactionSource = pickPress, indication = LocalIndication.current,
+                        onClick = onSecondaryButtonClick, onLongClick = onSecondaryButtonLongClick,
                         onLongClickLabel = stringResource(R.string.studio_editor_sources), role = Role.Button)
                     .padding(8.dp), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.studio_choose_photos), fontWeight = FontWeight.SemiBold)
                 }
                 if (!isNoData && isPrimaryButtonVisible) {
                     val saveShape = RoundedCornerShape(if (roundedSave) 28.dp else GlassNoir.ActionRadius)
-                    Box(Modifier.weight(1f).heightIn(min = GlassNoir.Touch)
+                    Box(Modifier.weight(1f).glassPress(savePress).heightIn(min = GlassNoir.Touch)
                         .clip(saveShape)
                         .background(if (!isPrimaryButtonEnabled) Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant)) else if (roundedSave) Brush.horizontalGradient(listOf(Color(0xFF1767BF), Color(0xFF2342C8))) else GlassNoir.Action)
                         .then(if (roundedSave) Modifier.border(1.dp, Color(0xFF9CD9FF), saveShape) else Modifier)
-                        .combinedClickable(enabled = isPrimaryButtonEnabled, onClick = onPrimaryButtonClick, onLongClick = if (allowPrimaryOptions) onPrimaryButtonLongClick else null,
+                        .combinedClickable(interactionSource = savePress, indication = LocalIndication.current,
+                            enabled = isPrimaryButtonEnabled, onClick = onPrimaryButtonClick, onLongClick = if (allowPrimaryOptions) onPrimaryButtonLongClick else null,
                             onLongClickLabel = stringResource(R.string.studio_editor_save_options), role = Role.Button)
                         .padding(8.dp), contentAlignment = Alignment.Center) {
                         Text(primaryButtonText, fontWeight = FontWeight.Bold, color = if (isPrimaryButtonEnabled) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)

@@ -17,6 +17,8 @@
 
 package com.t8rin.imagetoolbox.core.ui.widget.enhanced
 
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -385,6 +387,15 @@ private fun EnhancedModalSheetImpl(
                 )
                 .clip(shape)
                 .then(backdrop)
+                .drawWithCache {
+                    val glint = Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = .085f), Color.Transparent),
+                        endY = 36.dp.toPx()
+                    )
+                    onDrawBehind {
+                        drawRect(glint, size = size.copy(height = minOf(size.height, 36.dp.toPx())))
+                    }
+                }
                 .animateContentSizeNoClip(
                     animationSpec = spring(),
                     alignment = Alignment.BottomCenter

@@ -144,7 +144,8 @@ private fun ResizeAndConvertContentBody(
     )
 
     ZoomModalSheet(
-        data = component.previewBitmap,
+        data = if (showOriginal || !component.shouldShowPreview || component.previewBitmap == null)
+            component.bitmap else component.previewBitmap,
         visible = showZoomSheet,
         onDismiss = {
             showZoomSheet = false

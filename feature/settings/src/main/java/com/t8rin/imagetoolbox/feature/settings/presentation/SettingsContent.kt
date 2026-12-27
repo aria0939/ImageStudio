@@ -186,6 +186,13 @@ fun SettingsContent(
         LazyStaggeredGridState()
     }
     val searchGridState = rememberLazyStaggeredGridState()
+    var previousSearch by rememberSaveable { mutableStateOf(searchKeyword) }
+    LaunchedEffect(searchKeyword) {
+        if (previousSearch != searchKeyword && targetSetting == null) {
+            searchGridState.scrollToItem(0)
+        }
+        previousSearch = searchKeyword
+    }
     val targetRequester = remember(targetSetting) { BringIntoViewRequester() }
     var targetIsPlaced by remember(targetSetting, settings, selectedGroup, useCategorizedSettings) {
         mutableStateOf(false)

@@ -48,8 +48,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingThumbnails
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -772,22 +771,8 @@ private fun PreviewCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    LazyRow(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        itemsIndexed(
-                            items = uris,
-                            key = { index, uri -> "$index-$uri" }
-                        ) { index, uri ->
-                            SelectedThumbnail(
-                                uri = uri,
-                                index = index,
-                                total = uris.size,
-                                selected = component.selectedUri == uri,
-                                onClick = { component.updateSelectedUri(uri) }
-                            )
-                        }
+                    Box(Modifier.weight(1f)) {
+                        GlassProcessingThumbnails(uris, component.selectedUri, component::updateSelectedUri)
                     }
                     GlassPanel(
                         radius = GlassNoir.ActionRadius,
@@ -820,45 +805,6 @@ private fun PreviewCard(
             }
         }
     }
-}
-
-@Composable
-private fun SelectedThumbnail(
-    uri: Uri,
-    index: Int,
-    total: Int,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val shape = RoundedCornerShape(13.dp)
-    Picture(
-        model = uri,
-        modifier = Modifier
-            .size(53.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.outline.copy(alpha = 0.65f),
-                shape = shape
-            )
-            .selectable(
-                selected = selected,
-                role = Role.Tab,
-                onClick = onClick
-            ),
-        contentDescription = stringResource(
-            R.string.studio_compress_thumbnail,
-            index + 1,
-            total
-        ),
-        contentScale = ContentScale.Crop,
-        size = 144,
-        shimmerEnabled = false,
-        showTransparencyChecker = false,
-        crossfadeEnabled = false
-    )
 }
 
 @Composable

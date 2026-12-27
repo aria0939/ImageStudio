@@ -23,6 +23,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -135,9 +138,10 @@ internal fun GlassStudio(
         pickerOpen = true
     }
 
+    var startSearch by remember { mutableStateOf(false) }
     val pageFocus = LocalFocusManager.current
     fun openTools(search: Boolean) {
-        // Opening the catalogue must never request the keyboard. Search is explicit.
+        startSearch = search && settings.screensSearchEnabled
         pageFocus.clearFocus(force = true)
         category = R.string.all
         query = ""
@@ -164,6 +168,7 @@ internal fun GlassStudio(
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .imePadding()
         ) {
+            val shortWindow = maxHeight < 460.dp
             val wide = maxWidth >= 700.dp
             val padding = if (maxWidth < 360.dp) GlassNoir.CompactPadding else GlassNoir.ScreenPadding
             if (pickerOpen) {
@@ -292,15 +297,18 @@ internal fun GlassStudio(
                             }
                         }
 
-                        if (page == StudioPage.Tools && query.isEmpty()) {
+                        val compactSearch = shortWindow || WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                        if (page == StudioPage.Tools && query.isEmpty() && !compactSearch) {
                             StudioToolCard(Screen.BatchStudio(), onOpen = { onNavigate(Screen.BatchStudio()) }, listMode = true)
                             Spacer(Modifier.height(12.dp))
                         }
                         if (page == StudioPage.Favorites) {
+                            if (!compactSearch) {
                             Text(stringResource(R.string.studio_library_subtitle), color = colors.onSurfaceVariant)
                             Spacer(Modifier.height(8.dp))
                             StudioLibrarySummary(settings.favoriteScreenList.size, studioLibraryStats)
                             Spacer(Modifier.height(10.dp))
+                            }
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 StudioLibraryTab.entries.forEach { tab ->
@@ -313,8 +321,15 @@ internal fun GlassStudio(
                             val focusManager = LocalFocusManager.current
                             val searchLabel = stringResource(R.string.studio_find_tool)
                             key(page, libraryTab) {
+                            val requester = remember { FocusRequester() }
+                            LaunchedEffect(startSearch) {
+                                if (startSearch) {
+                                    requester.requestFocus()
+                                    startSearch = false
+                                }
+                            }
                             OutlinedTextField(
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
+                                modifier = Modifier.focusRequester(requester).fillMaxWidth().heightIn(min = 54.dp)
                                     .semantics { contentDescription = searchLabel },
                                 value = query,
                                 onValueChange = { query = it },
@@ -344,6 +359,7 @@ internal fun GlassStudio(
                         } else {
                             StudioCatalogue(
                                 modifier = Modifier.weight(1f),
+                                compactSearch = compactSearch,
                                 favoritesOnly = page == StudioPage.Favorites,
                                 category = category,
                                 onCategory = { category = it },
@@ -483,7 +499,7 @@ private fun StudioHome(
             GlassIconButton(Icons.Outlined.Settings, stringResource(R.string.settings), onSettings)
         }
 
-        GlassPanel(Modifier.fillMaxWidth(), onClick = { onTools(false) }) {
+        GlassPanel(Modifier.fillMaxWidth(), onClick = { onTools(settings.screensSearchEnabled) }) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 15.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -599,6 +615,7 @@ private fun StudioSection(title: Int, action: Int, onAction: () -> Unit) {
 @Composable
 private fun StudioCatalogue(
     modifier: Modifier,
+    compactSearch: Boolean,
     favoritesOnly: Boolean,
     category: Int,
     onCategory: (Int) -> Unit,
@@ -652,7 +669,7 @@ private fun StudioCatalogue(
         }
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (!favoritesOnly) {
+        if (!favoritesOnly && (!compactSearch || category != R.string.all)) {
             GlassPanel(Modifier.fillMaxWidth(), radius = 24.dp, surface = GlassSurface.Navigation) {
                 LazyRow(
                     modifier = Modifier.fillMaxWidth().selectableGroup(),
@@ -670,6 +687,7 @@ private fun StudioCatalogue(
                 }
             }
         }
+        val resultHeader: @Composable () -> Unit = {
         FlowRow(Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -690,14 +708,31 @@ private fun StudioCatalogue(
                 }
             }
         }
+        }
+        if (!compactSearch) resultHeader()
         key(favoritesOnly, category, listMode) {
+        val grid = rememberLazyGridState()
+        var lastQuery by rememberSaveable { mutableStateOf(query) }
+        LaunchedEffect(query) {
+            if (query != lastQuery) {
+                grid.scrollToItem(0)
+                lastQuery = query
+            }
+        }
         LazyVerticalGrid(
+            state = grid,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             columns = if (listMode) GridCells.Fixed(1) else GridCells.Adaptive(minColumn),
             contentPadding = PaddingValues(bottom = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(GlassNoir.Gap),
             verticalArrangement = Arrangement.spacedBy(GlassNoir.Gap)
         ) {
+            if (compactSearch) item(span = { GridItemSpan(maxLineSpan) }) { resultHeader() }
+            if (compactSearch && !favoritesOnly && query.isEmpty() && category == R.string.all) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    StudioToolCard(Screen.BatchStudio(), onOpen = { onNavigate(Screen.BatchStudio()) }, listMode = true)
+                }
+            }
             if (results.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     GlassPanel(Modifier.fillMaxWidth()) {

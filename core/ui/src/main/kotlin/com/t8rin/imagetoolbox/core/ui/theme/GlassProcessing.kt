@@ -18,6 +18,10 @@
 package com.t8rin.imagetoolbox.core.ui.theme
 
 import android.net.Uri
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -113,42 +117,13 @@ fun GlassProcessingTabs(
     onOriginal: () -> Unit,
     onOutput: () -> Unit
 ) {
-    val shape = RoundedCornerShape(GlassNoir.ActionRadius)
-    Row(
-        modifier = Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        listOf(true, false).forEach { original ->
-            val selected = if (original) showingOriginal else !showingOriginal
-            val enabled = original || outputAvailable
-            Box(
-                modifier = Modifier.weight(1f)
-                    .heightIn(min = GlassNoir.Touch)
-                    .clip(shape)
-                    .background(
-                        if (selected) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                    .selectable(
-                        selected = selected,
-                        enabled = enabled,
-                        role = Role.Tab,
-                        onClick = if (original) onOriginal else onOutput
-                    ).padding(horizontal = 8.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(
-                        if (original) R.string.original else R.string.studio_compress_output_tab
-                    ),
-                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.5f),
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-    }
+    StudioJellyGrid(
+        labels = listOf(stringResource(R.string.original), stringResource(R.string.studio_compress_output_tab)),
+        selectedIndex = if (showingOriginal) 0 else 1,
+        columns = 2,
+        enabled = { it == 0 || outputAvailable },
+        onSelect = { if (it == 0) onOriginal() else onOutput() }
+    )
 }
 
 @Composable
@@ -159,7 +134,15 @@ fun GlassProcessingThumbnails(
 ) {
     val images = uris.orEmpty()
     if (images.size < 2) return
+    val strip = rememberLazyListState()
+    val active = remember(images, selectedUri) { selectedUri?.let { images.indexOf(it) } ?: -1 }
+    LaunchedEffect(active, images.size) {
+        if (active >= 0 && strip.layoutInfo.visibleItemsInfo.none { it.index == active }) {
+            strip.animateScrollToItem(active)
+        }
+    }
     LazyRow(
+        state = strip,
         modifier = Modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -240,6 +223,9 @@ fun GlassProcessingAdvancedSection(
         ) {
             Text(stringResource(if (expanded) R.string.studio_compress_hide_advanced else R.string.studio_compress_show_advanced))
         }
-        if (expanded) content()
+        Column(Modifier.fillMaxWidth().animateContentSize(),
+            verticalArrangement = Arrangement.spacedBy(GlassNoir.Gap)) {
+            if (expanded) content()
+        }
     }
 }

@@ -17,6 +17,7 @@
 
 package com.t8rin.imagetoolbox.core.ui.widget.enhanced
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
@@ -290,7 +291,8 @@ private fun EnhancedAlertDialogContent(
         contentColor = contentColorFor(containerColor),
         tonalElevation = tonalElevation,
     ) {
-        Column(modifier = backdrop.padding(DialogPadding)) {
+        val compact = LocalDensity.current.fontScale >= 1.3f
+        Column(modifier = backdrop.padding(if (compact) PaddingValues(16.dp) else DialogPadding)) {
             icon?.let {
                 CompositionLocalProvider(LocalContentColor provides iconContentColor) {
                     Box(
@@ -316,7 +318,7 @@ private fun EnhancedAlertDialogContent(
                     Box(
                         // Align the title to the center when an icon is present.
                         Modifier
-                            .padding(TitlePadding)
+                            .padding(if (compact) PaddingValues(bottom = 10.dp) else TitlePadding)
                             .align(
                                 if (icon == null) {
                                     Alignment.Start
@@ -338,7 +340,7 @@ private fun EnhancedAlertDialogContent(
                     Box(
                         Modifier
                             .weight(weight = 1f, fill = false)
-                            .padding(TextPadding)
+                            .padding(if (compact) PaddingValues(bottom = 16.dp) else TextPadding)
                             .align(
                                 if (icon == null) {
                                     Alignment.Start

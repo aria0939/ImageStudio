@@ -169,7 +169,8 @@ private fun SingleEditGlassBody(component: SingleEditComponent) {
     )
 
     ZoomModalSheet(
-        data = component.previewBitmap,
+        data = if (showOriginal || !component.shouldShowPreview || component.previewBitmap == null)
+            component.initialBitmap else component.previewBitmap,
         visible = showZoomSheet,
         onDismiss = {
             showZoomSheet = false

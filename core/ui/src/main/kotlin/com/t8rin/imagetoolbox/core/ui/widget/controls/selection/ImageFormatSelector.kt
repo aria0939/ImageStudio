@@ -116,7 +116,7 @@ fun ImageFormatSelector(
     }
 
     LaunchedEffect(value, allFormats) {
-        if (value != null && value !in allFormats) {
+        if (value != null && allFormats.isNotEmpty() && value !in allFormats) {
             onValueChange(
                 if (ImageFormat.Png.Lossless in allFormats) {
                     ImageFormat.Png.Lossless
@@ -137,7 +137,7 @@ fun ImageFormatSelector(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        val formats by remember(value) {
+        val formats by remember(entries, value) {
             derivedStateOf {
                 entries.firstOrNull {
                     value in it.formats
@@ -173,12 +173,15 @@ fun ImageFormatSelector(
                 Spacer(Modifier.height(4.dp))
                 title(this)
 
-                if (studioCompact && enableItemsCardBackground && onAutoClick == null) {
+                if (enableItemsCardBackground && onAutoClick == null && (studioCompact || entries.size > 1)) {
                     StudioJellyGrid(
                         labels = entries.map { it.title.localizedFormatLabel() },
                         selectedIndex = entries.indexOfFirst { value in it.formats },
-                        columns = 4,
-                        onSelect = { onValueChange(entries[it].formats.first()) }
+                        columns = if (studioCompact) 4 else 3,
+                        onSelect = { index ->
+                            val group = entries[index].formats
+                            if (value !in group) group.firstOrNull()?.let(onValueChange)
+                        }
                     )
                 } else AnimatedContent(
                     targetState = entries,
@@ -285,7 +288,7 @@ fun ImageFormatSelector(
                     modifier = if (studioCompact) Modifier.fillMaxWidth() else Modifier
                 )
                 Spacer(modifier = Modifier.height(if (studioCompact) 8.dp else 16.dp))
-                if (studioCompact) {
+                if (studioCompact || filteredFormats.size <= 4) {
                     StudioJellyGrid(
                         labels = filteredFormats.map { it.title.localizedFormatLabel() },
                         selectedIndex = filteredFormats.indexOf(value),
