@@ -18,6 +18,7 @@
 package com.t8rin.imagetoolbox.feature.image_stitch.presentation
 
 import android.net.Uri
+import android.text.format.Formatter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -25,6 +26,16 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,15 +48,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageScaleDirection
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
-import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ZoomButton
 import com.t8rin.imagetoolbox.core.ui.widget.controls.ImageReorderCarousel
@@ -66,10 +80,10 @@ import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
 import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ProcessImagesPreferenceSheet
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ZoomModalSheet
-import com.t8rin.imagetoolbox.core.ui.widget.text.TopAppBarTitle
 import com.t8rin.imagetoolbox.core.ui.widget.utils.AutoContentBasedColors
 import com.t8rin.imagetoolbox.feature.image_stitch.domain.StitchFadeSide
 import com.t8rin.imagetoolbox.feature.image_stitch.domain.StitchMode
+import com.t8rin.imagetoolbox.feature.image_stitch.domain.StitchJoinPreset
 import com.t8rin.imagetoolbox.feature.image_stitch.presentation.components.FadeStrengthSelector
 import com.t8rin.imagetoolbox.feature.image_stitch.presentation.components.GridSpacingSelector
 import com.t8rin.imagetoolbox.feature.image_stitch.presentation.components.ImageFadingEdgesSelector
@@ -113,7 +127,8 @@ fun ImageStitchingContent(
         )
     }
 
-    val isPortrait by isPortraitOrientationAsState()
+    var section by rememberSaveable { mutableStateOf(0) }
+    val canvasLabel = stringResource(R.string.studio_stitch_canvas)
 
     var showZoomSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -125,26 +140,57 @@ fun ImageStitchingContent(
         }
     )
 
-    AdaptiveLayoutScreen(
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.studio_stitch_title),
+        jellyFocus = true,
+        previewFraction = .34f,
+        previewMaxHeight = 320.dp,
+        controlsKey = section,
+        clearFocusOnBackgroundTap = false,
+        underTopAppBarContent = {},
+        controlsNavigation = {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                StudioJellyGrid(
+                    labels = listOf(
+                        stringResource(R.string.studio_stitch_photos),
+                        stringResource(R.string.studio_stitch_join),
+                        stringResource(R.string.studio_stitch_seams),
+                        stringResource(R.string.studio_stitch_export)
+                    ),
+                    selectedIndex = section,
+                    columns = 4,
+                    onSelect = { section = it },
+                    modifier = Modifier.padding(4.dp)
+                )
+            }
+        },
         isLoading = component.isImageLoading,
         shouldDisableBackHandler = !component.haveChanges,
         title = {
-            TopAppBarTitle(
-                title = stringResource(R.string.image_stitching),
-                input = component.uris,
-                isLoading = component.isImageLoading,
-                size = component
-                    .imageByteSize?.times(component.combiningParams.outputScale.pow(2))
-                    ?.roundToLong(),
-                updateOnSizeChange = false
+            Text(
+                stringResource(R.string.studio_stitch_subtitle, component.uris.orEmpty().size),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         onGoBack = onBack,
         actions = {
-            var editSheetData by remember {
-                mutableStateOf(listOf<Uri>())
-            }
-            if (!isPortrait) {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                var editSheetData by remember { mutableStateOf(listOf<Uri>()) }
+                ShareButton(
+                    enabled = component.previewBitmap != null,
+                    onShare = component::shareBitmap,
+                    onCopy = { component.cacheCurrentImage(Clipboard::copy) },
+                    onEdit = { component.cacheCurrentImage { editSheetData = listOf(it) } }
+                )
+                ProcessImagesPreferenceSheet(
+                    uris = editSheetData,
+                    visible = editSheetData.isNotEmpty(),
+                    onDismiss = { editSheetData = emptyList() },
+                    onNavigate = component.onNavigate
+                )
                 UndoRedoButtons(
                     canUndo = component.canUndo,
                     canRedo = component.canRedo,
@@ -153,53 +199,25 @@ fun ImageStitchingContent(
                     modifier = Modifier.padding(2.dp)
                 )
             }
-            ShareButton(
-                enabled = component.previewBitmap != null,
-                onShare = component::shareBitmap,
-                onCopy = {
-                    component.cacheCurrentImage(Clipboard::copy)
-                },
-                onEdit = {
-                    component.cacheCurrentImage {
-                        editSheetData = listOf(it)
-                    }
-                }
-            )
-            ProcessImagesPreferenceSheet(
-                uris = editSheetData,
-                visible = editSheetData.isNotEmpty(),
-                onDismiss = {
-                    editSheetData = emptyList()
-                },
-                onNavigate = component.onNavigate
-            )
+        },
+        topAppBarPersistentActions = {
+            if (component.uris.isNullOrEmpty()) TopAppBarEmoji()
             ZoomButton(
                 onClick = { showZoomSheet = true },
                 visible = component.previewBitmap != null,
             )
-            if (isPortrait) {
-                UndoRedoButtons(
-                    canUndo = component.canUndo,
-                    canRedo = component.canRedo,
-                    onUndo = component::undo,
-                    onRedo = component::redo,
-                    modifier = Modifier.padding(2.dp)
-                )
-            }
         },
         imagePreview = {
-            ImageContainer(
-                imageInside = isPortrait,
-                showOriginal = false,
-                previewBitmap = component.previewBitmap,
-                originalBitmap = null,
-                isLoading = component.isImageLoading,
-                shouldShowPreview = true
-            )
-        },
-        topAppBarPersistentActions = {
-            if (component.uris.isNullOrEmpty()) {
-                TopAppBarEmoji()
+            GlassPanel(Modifier.fillMaxSize(), radius = 18.dp) {
+                ImageContainer(
+                    modifier = Modifier.fillMaxSize().semantics { contentDescription = canvasLabel },
+                    imageInside = true,
+                    showOriginal = false,
+                    previewBitmap = component.previewBitmap,
+                    originalBitmap = null,
+                    isLoading = component.isImageLoading,
+                    shouldShowPreview = true
+                )
             }
         },
         controls = {
@@ -212,119 +230,173 @@ fun ImageStitchingContent(
                 combiningParams.spacingFor(stitchMode.isHorizontal()) < 0
             }
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                ImageReorderCarousel(
-                    images = component.uris,
-                    onReorder = component::reorderUris,
-                    onNeedToAddImage = addImages,
-                    onNeedToRemoveImageAt = component::removeImageAt,
-                    onNavigate = component.onNavigate
-                )
-                ImageScaleSelector(
-                    modifier = Modifier.padding(top = 8.dp),
-                    value = combiningParams.outputScale,
-                    onValueChange = component::updateImageScale,
-                    approximateImageSize = component.imageSize
-                )
-                StitchModeSelector(
-                    value = stitchMode,
-                    lightGlueModel = component.lightGlueModel,
-                    onValueChange = component::setStitchMode
-                )
-                AnimatedVisibility(
-                    visible = !stitchMode.isAuto(),
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
-                ) {
-                    if (isGridMode) {
-                        GridSpacingSelector(
-                            horizontalValue = combiningParams.horizontalSpacing,
-                            verticalValue = combiningParams.verticalSpacing,
-                            onHorizontalValueChange = component::updateHorizontalImageSpacing,
-                            onVerticalValueChange = component::updateVerticalImageSpacing
-                        )
-                    } else {
-                        SpacingSelector(
-                            value = combiningParams.spacingFor(stitchMode.isHorizontal()),
-                            onValueChange = component::updateImageSpacing
+            when (section) {
+                0 -> GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.studio_stitch_order_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.studio_stitch_order_tip),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        ImageReorderCarousel(
+                            images = component.uris,
+                            onReorder = component::reorderUris,
+                            onNeedToAddImage = addImages,
+                            onNeedToRemoveImageAt = component::removeImageAt,
+                            onNavigate = component.onNavigate
                         )
                     }
                 }
-                AnimatedVisibility(
-                    visible = hasNegativeSpacing && !stitchMode.isAuto(),
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
-                ) {
-                    ImageFadingEdgesSelector(
-                        value = combiningParams.fadingEdgesMode,
-                        onValueChange = component::setFadingEdgesMode
-                    )
+                1 -> GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.studio_stitch_join_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        StitchModeSelector(
+                            value = stitchMode,
+                            lightGlueModel = component.lightGlueModel,
+                            onValueChange = component::setStitchMode
+                        )
+                    }
                 }
-                AnimatedVisibility(
-                    visible = hasNegativeSpacing &&
-                            combiningParams.fadingEdgesMode != StitchFadeSide.None &&
-                            !stitchMode.isAuto(),
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
-                ) {
-                    FadeStrengthSelector(
-                        value = combiningParams.fadeStrength,
-                        onValueChange = component::setFadeStrength
-                    )
+                2 -> {
+                    if (!stitchMode.isAuto()) {
+                        GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                            Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(stringResource(R.string.studio_stitch_quick), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                val presets = StitchJoinPreset.entries
+                                StudioJellyGrid(
+                                    labels = listOf(
+                                        stringResource(R.string.studio_stitch_flush),
+                                        stringResource(R.string.studio_stitch_white),
+                                        stringResource(R.string.studio_stitch_noir)
+                                    ),
+                                    selectedIndex = presets.indexOfFirst { it.applyTo(combiningParams) == combiningParams },
+                                    columns = 3,
+                                    onSelect = { component.applyJoinPreset(presets[it]) }
+                                )
+                                Text(stringResource(R.string.studio_stitch_quick_tip),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.studio_stitch_fine), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            AnimatedVisibility(
+                                visible = !stitchMode.isAuto(),
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically()
+                            ) {
+                                if (isGridMode) {
+                                    GridSpacingSelector(
+                                        horizontalValue = combiningParams.horizontalSpacing,
+                                        verticalValue = combiningParams.verticalSpacing,
+                                        onHorizontalValueChange = component::updateHorizontalImageSpacing,
+                                        onVerticalValueChange = component::updateVerticalImageSpacing
+                                    )
+                                } else {
+                                    SpacingSelector(
+                                        value = combiningParams.spacingFor(stitchMode.isHorizontal()),
+                                        onValueChange = component::updateImageSpacing
+                                    )
+                                }
+                            }
+                            AnimatedVisibility(
+                                visible = hasNegativeSpacing && !stitchMode.isAuto(),
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically()
+                            ) {
+                                ImageFadingEdgesSelector(
+                                    value = combiningParams.fadingEdgesMode,
+                                    onValueChange = component::setFadingEdgesMode
+                                )
+                            }
+                            AnimatedVisibility(
+                                visible = hasNegativeSpacing &&
+                                        combiningParams.fadingEdgesMode != StitchFadeSide.None &&
+                                        !stitchMode.isAuto(),
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically()
+                            ) {
+                                FadeStrengthSelector(
+                                    value = combiningParams.fadeStrength,
+                                    onValueChange = component::setFadeStrength
+                                )
+                            }
+                            AnimatedVisibility(
+                                visible = !stitchMode.isAuto(),
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically()
+                            ) {
+                                ImageScaleDirectionSelector(
+                                    value = combiningParams.scaleDirection,
+                                    onValueChange = component::setScaleDirection
+                                )
+                            }
+                            AnimatedVisibility(
+                                visible = hasNegativeSpacing && !stitchMode.isAuto(),
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically()
+                            ) {
+                                BlendingModeSelector(
+                                    value = combiningParams.blendingMode,
+                                    onValueChange = component::setBlendingMode,
+                                    color = Color.Unspecified
+                                )
+                            }
+                            AnimatedVisibility(
+                                visible = combiningParams.scaleDirection == ImageScaleDirection.None && !stitchMode.isAuto(),
+                                enter = fadeIn() + expandVertically(),
+                                exit = fadeOut() + shrinkVertically()
+                            ) {
+                                StitchAlignmentSelector(
+                                    value = combiningParams.alignment,
+                                    onValueChange = component::setStitchAlignment
+                                )
+                            }
+                            BackgroundColorSelector(
+                                value = Color(combiningParams.backgroundColor),
+                                gradient = combiningParams.backgroundGradient,
+                                onGradientChange = component::updateBackgroundGradient,
+                                onValueChange = {
+                                    component.updateBackgroundSelector(it.toArgb())
+                                },
+                                shape = ShapeDefaults.extraLarge
+                            )
+                        }
+                    }
                 }
-                AnimatedVisibility(
-                    visible = !stitchMode.isAuto(),
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
-                ) {
-                    ImageScaleDirectionSelector(
-                        value = combiningParams.scaleDirection,
-                        onValueChange = component::setScaleDirection
-                    )
+                else -> GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.studio_stitch_output), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        component.imageByteSize?.let { bytes ->
+                            Text(
+                                stringResource(
+                                    R.string.studio_stitch_estimate,
+                                    Formatter.formatShortFileSize(
+                                        LocalContext.current,
+                                        (bytes * combiningParams.outputScale.pow(2)).roundToLong()
+                                    )
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        ImageScaleSelector(
+                            modifier = Modifier.padding(top = 8.dp),
+                            value = combiningParams.outputScale,
+                            onValueChange = component::updateImageScale,
+                            approximateImageSize = component.imageSize
+                        )
+                        QualitySelector(
+                            imageFormat = component.imageInfo.imageFormat,
+                            quality = component.imageInfo.quality,
+                            onQualityChange = component::setQuality
+                        )
+                        ImageFormatSelector(
+                            value = component.imageInfo.imageFormat,
+                            onValueChange = component::setImageFormat,
+                            quality = component.imageInfo.quality,
+                        )
+                    }
                 }
-                AnimatedVisibility(
-                    visible = hasNegativeSpacing && !stitchMode.isAuto(),
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
-                ) {
-                    BlendingModeSelector(
-                        value = combiningParams.blendingMode,
-                        onValueChange = component::setBlendingMode,
-                        color = Color.Unspecified
-                    )
-                }
-                AnimatedVisibility(
-                    visible = combiningParams.scaleDirection == ImageScaleDirection.None && !stitchMode.isAuto(),
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
-                ) {
-                    StitchAlignmentSelector(
-                        value = combiningParams.alignment,
-                        onValueChange = component::setStitchAlignment
-                    )
-                }
-                BackgroundColorSelector(
-                    value = Color(combiningParams.backgroundColor),
-                    gradient = combiningParams.backgroundGradient,
-                    onGradientChange = component::updateBackgroundGradient,
-                    onValueChange = {
-                        component.updateBackgroundSelector(it.toArgb())
-                    },
-                    shape = ShapeDefaults.extraLarge
-                )
-                QualitySelector(
-                    imageFormat = component.imageInfo.imageFormat,
-                    quality = component.imageInfo.quality,
-                    onQualityChange = component::setQuality
-                )
-                ImageFormatSelector(
-                    value = component.imageInfo.imageFormat,
-                    onValueChange = component::setImageFormat,
-                    quality = component.imageInfo.quality,
-                )
             }
         },
         buttons = { actions ->
@@ -334,9 +406,11 @@ fun ImageStitchingContent(
             var showOneTimeImagePickingDialog by rememberSaveable {
                 mutableStateOf(false)
             }
-            BottomButtonsBlock(
+            StudioProcessingActions(
+                primaryButtonText = stringResource(R.string.save),
+                roundedSave = true,
                 isNoData = component.uris.isNullOrEmpty(),
-                isPrimaryButtonVisible = component.previewBitmap != null,
+                isPrimaryButtonEnabled = component.previewBitmap != null && !component.isSaving && !component.isImageLoading,
                 onSecondaryButtonClick = pickImage,
                 onPrimaryButtonClick = {
                     saveBitmaps(null)
@@ -344,9 +418,7 @@ fun ImageStitchingContent(
                 onPrimaryButtonLongClick = {
                     showFolderSelectionDialog = true
                 },
-                actions = {
-                    if (isPortrait) actions()
-                },
+                actions = actions,
                 onSecondaryButtonLongClick = {
                     showOneTimeImagePickingDialog = true
                 }
@@ -367,7 +439,7 @@ fun ImageStitchingContent(
         },
         noDataControls = {
             if (!component.isImageLoading) {
-                ImageNotPickedWidget(onPickImage = pickImage)
+                ImageNotPickedWidget(workspaceEntry = true, onPickImage = pickImage)
             }
         },
         canShowScreenData = !component.uris.isNullOrEmpty()

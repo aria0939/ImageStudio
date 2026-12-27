@@ -229,6 +229,39 @@ def watermark_studio(mode):
     print("PASS: actual Persian RTL watermark tabs and native placement in",mode,median,flush=True)
 
 
+def stitch_studio(mode):
+    adb("shell","cmd","uimode","night",mode)
+    time.sleep(2)
+    fa_open("Image Stitching","ترکیب تصاویر")
+    raw=read_ui()
+    if not find(raw,"StudioQA-1.png"):
+        tap("انتخاب عکس‌ها",bottom=True)
+    wait_for("StudioQA-1.png")
+    tap("StudioQA-1.png")
+    tap("StudioQA-2.png")
+    tap("انتخاب",bottom=True)
+    label="چیدمان عکس‌ها"
+    capture("51-fa-stitch-photos-"+mode,label)
+    raw=read_ui()
+    cx,cy=bounds(find(raw,label)[0])
+    w,h,c,rows=decode_png((OUT/("51-fa-stitch-photos-"+mode+".png")).read_bytes())
+    assert cx>w/2,"Stitch title is not RTL"
+    samples=sorted(sum(rows[y][x*c:x*c+3])/3 for y in range(cy-6,cy+7,2)
+                   for x in range(int(w*.10),int(w*.22),3))
+    median=samples[len(samples)//2]
+    assert (median>190 if mode=="no" else median<105),(mode,median,"Stitch glass theme mismatch")
+    assert find(raw,"ذخیره"),"Missing localized Save"
+    tap("ترکیب")
+    capture("51-fa-stitch-join-"+mode,"انتخاب روش ترکیب")
+    tap("درزها")
+    capture("51-fa-stitch-seams-"+mode,"درزهای سریع")
+    tap("فاصله تیره")
+    capture("51-fa-stitch-noir-"+mode,"درزهای سریع")
+    tap("خروجی")
+    capture("51-fa-stitch-export-"+mode,"تنظیمات خروجی")
+    print("PASS: actual Persian RTL Stitch Studio tabs and preset",mode,median,flush=True)
+
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -241,6 +274,6 @@ if __name__=="__main__":
     modes = ("no","yes")
     if "--mode" in sys.argv[2:]:
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
-    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio):
+    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio):
         for mode in modes:
             check(mode)

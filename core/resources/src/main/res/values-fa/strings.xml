@@ -10520,4 +10520,22 @@
     <string name="studio_watermark_output">تنظیمات خروجی</string>
     <string name="studio_watermark_default_mark">نشان</string>
     <string name="studio_watermark_default_stamp">مهر</string>
+    <string name="studio_stitch_title">استودیوی ترکیب تصاویر</string>
+    <string name="studio_stitch_subtitle">%1$d عکس · پیش‌نمایش زنده</string>
+    <string name="studio_stitch_canvas">پیش‌نمایش ترکیب</string>
+    <string name="studio_stitch_photos">عکس‌ها</string>
+    <string name="studio_stitch_join">ترکیب</string>
+    <string name="studio_stitch_seams">درزها</string>
+    <string name="studio_stitch_export">خروجی</string>
+    <string name="studio_stitch_order_title">چیدمان عکس‌ها</string>
+    <string name="studio_stitch_order_tip">پیش از ترکیب تصاویر، ترتیب آن‌ها را تنظیم کنید یا عکس اضافه کنید.</string>
+    <string name="studio_stitch_join_title">انتخاب روش ترکیب</string>
+    <string name="studio_stitch_quick">درزهای سریع</string>
+    <string name="studio_stitch_flush">بدون فاصله</string>
+    <string name="studio_stitch_white">فاصله سفید</string>
+    <string name="studio_stitch_noir">فاصله تیره</string>
+    <string name="studio_stitch_quick_tip">فاصله‌ها و پس‌زمینه را هم‌زمان تنظیم کنید. فاصله سفید و تیره ۳۲ پیکسل خروجی است؛ واگرد تنظیم قبلی را بازمی‌گرداند.</string>
+    <string name="studio_stitch_fine">تنظیم دقیق درزها</string>
+    <string name="studio_stitch_output">تنظیمات خروجی</string>
+    <string name="studio_stitch_estimate">اندازه تخمینی: %1$s</string>
 </resources>

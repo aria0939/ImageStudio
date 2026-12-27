@@ -1790,16 +1790,90 @@ def collage_studio():
     print("PASS: real two-photo Collage PNGs; native Noir/Clean frame, center gap, undo/redo and sources verified",original[:3],noir[4],noir[5],flush=True)
 
 
+def stitch_studio():
+    open_picker(2)
+    find_action("Image Stitching")
+    capture("51-stitch-photos","Arrange photos")
+    wait_for("Stitch preview")
+    raw=read_ui()
+    for label in ("Join","Seams","Export","Save"):
+        assert find(raw,label),"Missing Stitch Studio control: "+label
+    sources=["/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"]
+    hashes=[adb("shell","sha256sum",p) for p in sources]
+    tap("Join")
+    capture("51-stitch-join","Choose a joining mode")
+    scroll_dialog_to("Horizontal")
+    tap("Horizontal")
+    tap("Seams")
+    capture("51-stitch-seams","Quick seams")
+    tap("Edge to edge")
+    def paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+    def export(tag, dims, vertical=False, gap=None):
+        before=paths()
+        tap("Save",bottom=True)
+        for _ in range(35):
+            for i,remote in enumerate(sorted(paths()-before)):
+                local=OUT/f"51-stitch-{tag}-candidate-{i}.png"
+                adb("pull",remote,str(local))
+                blob=local.read_bytes()
+                if not blob.startswith(b"\x89PNG\r\n\x1a\n"): continue
+                try: w,h,c,rows=decode_png(blob)
+                except (ValueError,zlib.error,struct.error): continue
+                if (w,h)!=dims or c not in (3,4): continue
+                def rgb(x,y): return tuple(rows[y][x*c:x*c+3])
+                first=rgb(w//4,h//4)
+                second=rgb(w//4,3*h//4) if vertical else rgb(3*w//4,h//4)
+                assert max(abs(a-b) for a,b in zip(first,second))>12,(tag,first,second,"Both input photos must render")
+                if gap is not None:
+                    for offset in (-10,0,10):
+                        actual=rgb(w//2,h//2+offset) if vertical else rgb(w//2+offset,h//2)
+                        assert max(abs(a-b) for a,b in zip(actual,gap))<=3,(tag,actual,gap)
+                (OUT/f"51-stitch-output-{tag}.png").write_bytes(blob)
+                time.sleep(8)
+                return w,h,c,rows
+            time.sleep(2)
+        raise AssertionError("Missing real stitch PNG with dimensions "+str(dims)+": "+tag)
+    flush=export("flush",(768,256))
+    tap("Noir gap")
+    capture("51-stitch-noir","Quick seams")
+    noir=export("noir",(800,256),gap=(23,27,38))
+    tap("Undo")
+    time.sleep(2)
+    restored=export("undo",(768,256))
+    assert restored==flush,"Undo must restore exact flush image"
+    tap("Redo")
+    time.sleep(2)
+    reapplied=export("redo",(800,256),gap=(23,27,38))
+    assert reapplied==noir,"Redo must restore exact Noir seam"
+    tap("White gap")
+    capture("51-stitch-white","Quick seams")
+    white=export("white",(800,256),gap=(255,255,255))
+    assert white!=noir
+    tap("Join")
+    scroll_dialog_to("Vertical")
+    tap("Vertical")
+    capture("51-stitch-vertical","Choose a joining mode")
+    vertical=export("vertical",(384,544),vertical=True,gap=(255,255,255))
+    tap("Export")
+    capture("51-stitch-export","Output settings")
+    scroll_dialog_to("Image Format")
+    capture("51-stitch-formats","Image Format")
+    assert [adb("shell","sha256sum",p) for p in sources]==hashes,"Stitch altered original sources"
+    print("PASS: native two-photo strip PNG; exact flush/32px Noir/White seams, undo/redo, vertical layout and unchanged sources",flush=True)
+
+
 def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
         "gallery-ai": {"ai-studio"},
         "gallery-collage": {"collage-studio"},
         "gallery-compare": {"compare-studio"},
         "gallery-watermark": {"watermark-studio"},
+        "gallery-stitch": {"stitch-studio"},
         "gallery-core": {"ready-to-upload","batch-studio","tools","native-multi-picker","legacy-tool-picker","workflow-menu-gallery","pdf-entry-audit","compress-export","editor","compare","pdf-workspace","pdf-remove-pages"},
         "gallery-editor": {"curves-studio","resize-convert","limits","format","image-cutting","background-remover","filter-studio","draw-studio","native-batch-rename"},
     }

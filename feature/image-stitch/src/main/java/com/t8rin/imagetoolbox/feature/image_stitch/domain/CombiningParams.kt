@@ -40,3 +40,21 @@ data class CombiningParams(
 
     fun hasNegativeSpacing(): Boolean = horizontalSpacing < 0 || verticalSpacing < 0
 }
+
+/** Atomic, non-destructive native seam settings for manual strips and grids. */
+enum class StitchJoinPreset(val spacing: Int, val color: Int) {
+    Flush(0, 0x00000000),
+    WhiteGutter(32, 0xFFFFFFFF.toInt()),
+    NoirGutter(32, 0xFF171B26.toInt());
+
+    fun applyTo(params: CombiningParams): CombiningParams = if (params.stitchMode.isAuto()) {
+        params
+    } else {
+        params.copy(
+            horizontalSpacing = spacing,
+            verticalSpacing = spacing,
+            backgroundColor = color,
+            backgroundGradient = null
+        )
+    }
+}

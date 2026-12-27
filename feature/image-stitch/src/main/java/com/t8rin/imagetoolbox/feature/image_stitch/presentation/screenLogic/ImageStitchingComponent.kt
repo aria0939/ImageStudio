@@ -50,6 +50,7 @@ import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
 import com.t8rin.imagetoolbox.core.ui.utils.state.savable
 import com.t8rin.imagetoolbox.core.ui.utils.state.update
 import com.t8rin.imagetoolbox.feature.image_stitch.domain.CombiningParams
+import com.t8rin.imagetoolbox.feature.image_stitch.domain.StitchJoinPreset
 import com.t8rin.imagetoolbox.feature.image_stitch.domain.ImageCombiner
 import com.t8rin.imagetoolbox.feature.image_stitch.domain.StitchAlignment
 import com.t8rin.imagetoolbox.feature.image_stitch.domain.StitchFadeSide
@@ -318,6 +319,12 @@ class ImageStitchingComponent @AssistedInject internal constructor(
 
     fun setFadeStrength(value: Float) {
         updateCombiningParams(combiningParams.copy(fadeStrength = value))
+        calculatePreview()
+    }
+
+    fun applyJoinPreset(preset: StitchJoinPreset) {
+        if (combiningParams.stitchMode.isAuto()) return
+        updateCombiningParams(preset.applyTo(combiningParams))
         calculatePreview()
     }
 

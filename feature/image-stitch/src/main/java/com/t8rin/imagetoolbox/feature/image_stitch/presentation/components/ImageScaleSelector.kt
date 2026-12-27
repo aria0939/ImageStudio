@@ -66,11 +66,6 @@ fun ImageScaleSelector(
             else s
         }
     }
-    val showWarning by remember(scaledSize) {
-        derivedStateOf {
-            scaledSize!!.width * scaledSize!!.height * 4L >= 7_000 * 7_000 * 3L
-        }
-    }
     EnhancedSliderItem(
         modifier = modifier,
         value = value.roundToTwoDigits(),
@@ -93,10 +88,10 @@ fun ImageScaleSelector(
         shape = ShapeDefaults.extraLarge
     ) {
         AnimatedContent(
-            targetState = scaledSize != null,
+            targetState = scaledSize,
             transitionSpec = { fadeIn() togetherWith fadeOut() }
-        ) { notNull ->
-            if (notNull) {
+        ) { size ->
+            if (size != null) {
                 Column {
                     Row(
                         modifier = Modifier
@@ -121,7 +116,7 @@ fun ImageScaleSelector(
                             Text(stringResource(R.string.width, ""))
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                text = scaledSize!!.width.toString(),
+                                text = size.width.toString(),
                                 fontSize = 16.sp,
                                 textAlign = TextAlign.Center,
                                 color = LocalContentColor.current.copy(0.5f),
@@ -142,7 +137,7 @@ fun ImageScaleSelector(
                             Text(stringResource(R.string.height, ""))
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                text = scaledSize!!.height.toString(),
+                                text = size.height.toString(),
                                 fontSize = 16.sp,
                                 textAlign = TextAlign.Center,
                                 color = LocalContentColor.current.copy(0.5f),
@@ -150,7 +145,7 @@ fun ImageScaleSelector(
                         }
                     }
                     OOMWarning(
-                        visible = showWarning,
+                        visible = size.width.toLong() * size.height * 4L >= 7_000L * 7_000 * 3L,
                         modifier = Modifier.padding(4.dp)
                     )
                 }

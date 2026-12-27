@@ -10528,4 +10528,22 @@
     <string name="studio_watermark_output">Output settings</string>
     <string name="studio_watermark_default_mark">Watermark</string>
     <string name="studio_watermark_default_stamp">Stamp</string>
+    <string name="studio_stitch_title">Stitch Studio</string>
+    <string name="studio_stitch_subtitle">%1$d photos · Live preview</string>
+    <string name="studio_stitch_canvas">Stitch preview</string>
+    <string name="studio_stitch_photos">Photos</string>
+    <string name="studio_stitch_join">Join</string>
+    <string name="studio_stitch_seams">Seams</string>
+    <string name="studio_stitch_export">Export</string>
+    <string name="studio_stitch_order_title">Arrange photos</string>
+    <string name="studio_stitch_order_tip">Reorder or add images before choosing how they join.</string>
+    <string name="studio_stitch_join_title">Choose a joining mode</string>
+    <string name="studio_stitch_quick">Quick seams</string>
+    <string name="studio_stitch_flush">Edge to edge</string>
+    <string name="studio_stitch_white">White gap</string>
+    <string name="studio_stitch_noir">Noir gap</string>
+    <string name="studio_stitch_quick_tip">Set both gaps and background together. White and Noir use 32 output pixels; undo restores previous settings.</string>
+    <string name="studio_stitch_fine">Fine seam adjustments</string>
+    <string name="studio_stitch_output">Output settings</string>
+    <string name="studio_stitch_estimate">Estimated size: %1$s</string>
 </resources>
