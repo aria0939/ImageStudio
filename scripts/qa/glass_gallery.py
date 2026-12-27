@@ -1428,11 +1428,89 @@ def draw_studio():
     print("PASS: native Draw stroke, undo and redo verified from actual 768x512 PNG pixels; source unchanged",changed,undone,redone,flush=True)
 
 
+def curves_studio():
+    open_picker(1)
+    find_action("Tone Curves")
+    capture("46-curves-native","Tone and channel editor")
+    tap("Export")
+    scroll_dialog_to("PNG")
+    # PNG fixture normally already uses lossless PNG; choose explicitly before the look.
+    tap("PNG")
+    capture("46-curves-export","PNG")
+    tap("Looks")
+    capture("46-curves-looks","Quick tone looks")
+    scroll_dialog_to("Lift shadows")
+    tap("Lift shadows")
+    capture("46-curves-lift","Lift shadows")
+    tap("Focus preview")
+    tap("Original")
+    snapshot("46-curves-original")
+    tap("Result")
+    snapshot("46-curves-result")
+    src="/sdcard/Pictures/StudioQA/StudioQA-1.png"
+    before_sha=adb("shell","sha256sum",src)
+    _,_,sc,srows=decode_png((OUT/"StudioQA-1.png").read_bytes())
+    def paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+    def export(label):
+        before=paths()
+        tap("Save",bottom=True)
+        for _ in range(25):
+            for path in sorted(paths()-before):
+                target=OUT/f"46-curves-output-{label}.png"
+                adb("pull",path,str(target))
+                blob=target.read_bytes()
+                if not blob.startswith(b"\x89PNG\r\n\x1a\n") or struct.unpack(">II",blob[16:24])!=(768,512):
+                    continue
+                try: w,h,c,rows=decode_png(blob)
+                except (ValueError,zlib.error,struct.error): continue
+                assert c in (3,4),c
+                changed=0
+                delta=0
+                count=0
+                for y in range(8,h-8,8):
+                    for x in range(8,w-8,8):
+                        d=[rows[y][x*c+k]-srows[y][x*sc+k] for k in range(3)]
+                        changed+=max(map(abs,d))>8
+                        delta+=sum(d)/3
+                        count+=1
+                time.sleep(7)
+                for _ in range(12):
+                    if not any((n.get("text") or "").startswith("Saved to ") for n in ET.fromstring(read_ui()).iter("node")):
+                        break
+                    time.sleep(1)
+                else: raise AssertionError("Curves save confirmation did not dismiss")
+                return changed,delta/count
+            time.sleep(2)
+        raise AssertionError("Missing full-resolution Curves export "+label)
+    def history_ready(label):
+        for _ in range(15):
+            raw=read_ui()
+            for parent in ET.fromstring(raw).iter("node"):
+                if parent.get("clickable")=="true" and parent.get("enabled")=="true" and any(n.get("content-desc")==label for n in parent):
+                    return
+            time.sleep(1)
+        raise AssertionError("Missing enabled native history action "+label)
+    changed,delta=export("lift")
+    assert changed>500 and delta>5,("Lift shadows did not change actual pixels",changed,delta)
+    history_ready("Undo")
+    tap("Undo")
+    history_ready("Redo")
+    undone,_=export("undone")
+    assert undone<changed*.1,("Undo did not restore original tone",changed,undone)
+    tap("Redo")
+    history_ready("Undo")
+    redone,delta2=export("redone")
+    assert redone>=changed*.9 and abs(delta2-delta)<2,(changed,redone,delta,delta2)
+    assert adb("shell","sha256sum",src)==before_sha,"Curves overwrote source"
+    print("PASS: native lift shadows changes pixels, undo restores and redo reapplies full PNG; source unchanged",changed,undone,redone,delta,flush=True)
+
+
 def main():
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    for name,fn in [("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]:
+    for name,fn in [("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]:
         try:
             fn()
         except Exception as e:

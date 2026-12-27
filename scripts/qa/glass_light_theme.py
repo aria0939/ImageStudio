@@ -71,6 +71,31 @@ def draw(mode):
     capture("45-fa-draw-export-lossless-"+mode,"پی‌ان‌جی بدون اتلاف")
     print("PASS: actual Persian RTL Draw Brush/Export in",mode,"theme; median RGB",median,flush=True)
 
+def curves(mode):
+    adb("shell","cmd","uimode","night",mode)
+    time.sleep(2)
+    fa_open("Tone Curves","منحنی های تن")
+    raw=read_ui()
+    if find(raw,"انتخاب عکس‌ها") and not find(raw,"StudioQA-1.png"):
+        tap("انتخاب عکس‌ها",bottom=True)
+    wait_for("StudioQA-1.png")
+    tap("StudioQA-1.png")
+    tap("انتخاب",bottom=True)
+    capture("46-fa-curves-"+mode,"ویرایش نور و کانال‌ها")
+    raw=read_ui()
+    cx,cy=bounds(find(raw,"ویرایش نور و کانال‌ها")[0])
+    w,h,c,rows=decode_png((OUT/("46-fa-curves-"+mode+".png")).read_bytes())
+    assert cx>w/2,"Curves heading is not RTL"
+    assert find(raw,"ذخیره") and find(raw,"نتیجه"),"Missing localized preview and save"
+    tap("جلوه‌ها")
+    capture("46-fa-curves-looks-"+mode,"جلوه‌های سریع نور")
+    scroll_dialog_to("روشن‌کردن سایه‌ها")
+    tap("روشن‌کردن سایه‌ها")
+    tap("خروجی")
+    scroll_dialog_to("قالب تصویر")
+    capture("46-fa-curves-export-"+mode,"قالب تصویر")
+    print("PASS: actual Persian RTL Curves and native look in",mode,"theme",flush=True)
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -83,3 +108,5 @@ if __name__=="__main__":
     cutter("yes")
     draw("no")
     draw("yes")
+    curves("no")
+    curves("yes")

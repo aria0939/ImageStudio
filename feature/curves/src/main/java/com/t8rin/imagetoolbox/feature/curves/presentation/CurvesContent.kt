@@ -18,6 +18,22 @@
 package com.t8rin.imagetoolbox.feature.curves.presentation
 
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import com.t8rin.curves.ImageCurvesEditorState
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,8 +69,6 @@ import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.Clipboard
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.safeAspectRatio
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.CompareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ZoomButton
@@ -72,14 +86,12 @@ import com.t8rin.imagetoolbox.core.ui.widget.image.AutoFilePicker
 import com.t8rin.imagetoolbox.core.ui.widget.image.ImageCounter
 import com.t8rin.imagetoolbox.core.ui.widget.image.ImageNotPickedWidget
 import com.t8rin.imagetoolbox.core.ui.widget.image.Picture
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.container
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.detectSwipes
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.fadingEdges
 import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.PickImageFromUrisSheet
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ProcessImagesPreferenceSheet
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.ZoomModalSheet
-import com.t8rin.imagetoolbox.core.ui.widget.text.TopAppBarTitle
 import com.t8rin.imagetoolbox.core.ui.widget.utils.AutoContentBasedColors
 import com.t8rin.imagetoolbox.feature.compare.presentation.components.CompareSheet
 import com.t8rin.imagetoolbox.feature.curves.presentation.components.CurvesLivePreview
@@ -125,16 +137,35 @@ fun CurvesContent(component: CurvesComponent) {
         }
     }
 
-    AdaptiveLayoutScreen(
-        shouldDisableBackHandler = !component.haveChanges,
-        title = {
-            TopAppBarTitle(
-                title = stringResource(R.string.tone_curves),
-                input = Unit,
-                isLoading = false,
-                size = null,
-            )
+    var section by rememberSaveable { mutableStateOf(0) }
+    var showOriginal by rememberSaveable { mutableStateOf(false) }
+    val originalState = remember { ImageCurvesEditorState.Default }
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.studio_curves_title),
+        title = { Text(stringResource(R.string.studio_curves_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        isLoading = component.isImageLoading,
+        jellyFocus = true,
+        previewFraction = .31f,
+        previewMaxHeight = 300.dp,
+        controlsKey = section,
+        clearFocusOnBackgroundTap = false,
+        underTopAppBarContent = {},
+        controlsNavigation = {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                StudioJellyGrid(
+                    labels = listOf(
+                        stringResource(R.string.studio_curves_curve),
+                        stringResource(R.string.studio_curves_looks),
+                        stringResource(R.string.studio_curves_export)
+                    ),
+                    selectedIndex = section,
+                    columns = 3,
+                    onSelect = { section = it },
+                    modifier = Modifier.padding(4.dp)
+                )
+            }
         },
+        shouldDisableBackHandler = !component.haveChanges,
         onGoBack = onBack,
         actions = {
             val state = rememberScrollState()
@@ -191,62 +222,93 @@ fun CurvesContent(component: CurvesComponent) {
             }
         },
         imagePreview = {
-            CurvesLivePreview(
-                modifier = Modifier.detectSwipes(
-                    onSwipeRight = component::selectLeftUri,
-                    onSwipeLeft = component::selectRightUri
-                ),
-                bitmap = component.bitmap,
-                state = component.curvesState,
-                imageInside = isPortrait,
-                isLoading = component.isImageLoading
-            )
+            GlassPanel(Modifier.fillMaxSize(), radius = 18.dp) {
+                Column(Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StudioJellyGrid(
+                        labels = listOf(stringResource(R.string.studio_curves_result), stringResource(R.string.original)),
+                        selectedIndex = if (showOriginal) 1 else 0,
+                        columns = 2,
+                        onSelect = { showOriginal = it == 1 }
+                    )
+                    Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFF090E16)), contentAlignment = Alignment.Center) {
+                        CurvesLivePreview(
+                            modifier = Modifier.detectSwipes(
+                                onSwipeRight = component::selectLeftUri,
+                                onSwipeLeft = component::selectRightUri
+                            ),
+                            bitmap = component.bitmap,
+                            state = if (showOriginal) originalState else component.curvesState,
+                            imageInside = true,
+                            isLoading = component.isImageLoading
+                        )
+                    }
+                }
+            }
         },
         controls = {
             ImageCounter(
                 imageCount = component.uris?.size?.takeIf { it > 1 },
                 onRepick = { showPickImageFromUrisSheet = true }
             )
-            RawDevelopSettingsCard(
-                uri = component.selectedUri,
-                onSettingsChanged = component::calculatePreview
-            )
-            Box(
-                modifier = Modifier.container(resultPadding = 0.dp)
-            ) {
-                ImageCurvesEditor(
-                    bitmap = component.bitmap,
-                    state = component.curvesState,
-                    onStateChange = component::setCurvesState,
-                    imageObtainingTrigger = false,
-                    onImageObtained = {},
-                    modifier = Modifier.fillMaxWidth(),
-                    containerModifier = Modifier.fillMaxWidth(),
-                    layout = ImageCurvesEditorLayout.Separate,
-                    showImagePreview = false,
-                    showAsRow = false,
-                    backgroundColor = MaterialTheme.colorScheme.surface
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            CurvesPresetImportExport(
-                onImport = presetPicker::pickFile,
-                onExport = {
-                    presetCreator.make(component.createTargetFilename())
+            when (section) {
+                0 -> GlassProcessingSection(stringResource(R.string.studio_curves_curve_title)) {
+                    ImageCurvesEditor(
+                        bitmap = component.bitmap,
+                        state = component.curvesState,
+                        onStateChange = { showOriginal = false; component.setCurvesState(it) },
+                        imageObtainingTrigger = false,
+                        onImageObtained = {},
+                        modifier = Modifier.fillMaxWidth(),
+                        containerModifier = Modifier.fillMaxWidth(),
+                        layout = ImageCurvesEditorLayout.Separate,
+                        showImagePreview = false,
+                        showAsRow = false,
+                        backgroundColor = MaterialTheme.colorScheme.surface
+                    )
+                    Text(stringResource(R.string.studio_curves_tip), fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            )
-            Spacer(Modifier.height(16.dp))
-            SaveExifWidget(
-                imageFormat = component.imageInfo.imageFormat,
-                checked = component.keepExif,
-                onCheckedChange = component::setKeepExif
-            )
-            Spacer(Modifier.height(8.dp))
-            ImageFormatSelector(
-                value = component.imageInfo.imageFormat,
-                onValueChange = component::setImageFormat,
-                quality = component.imageInfo.quality
-            )
+                1 -> {
+                    GlassProcessingSection(stringResource(R.string.studio_curves_quick)) {
+                        Text(stringResource(R.string.studio_curves_quick_tip), fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val looks = CurvesComponent.ToneLook.entries
+                        StudioJellyGrid(
+                            labels = listOf(
+                                stringResource(R.string.studio_curves_lift),
+                                stringResource(R.string.studio_curves_contrast),
+                                stringResource(R.string.studio_curves_matte)
+                            ),
+                            selectedIndex = looks.indexOfFirst { component.curvesState.controlPoints.firstOrNull() == it.points },
+                            columns = 1,
+                            onSelect = { showOriginal = false; component.applyToneLook(looks[it]) }
+                        )
+                    }
+                    GlassProcessingSection(stringResource(R.string.studio_curves_preset_files)) {
+                        CurvesPresetImportExport(
+                            onImport = presetPicker::pickFile,
+                            onExport = { presetCreator.make(component.createTargetFilename()) }
+                        )
+                    }
+                }
+                else -> GlassProcessingSection(stringResource(R.string.studio_curves_export)) {
+                    RawDevelopSettingsCard(
+                        uri = component.selectedUri,
+                        onSettingsChanged = component::calculatePreview
+                    )
+                    SaveExifWidget(
+                        imageFormat = component.imageInfo.imageFormat,
+                        checked = component.keepExif,
+                        onCheckedChange = component::setKeepExif
+                    )
+                    ImageFormatSelector(
+                        value = component.imageInfo.imageFormat,
+                        onValueChange = component::setImageFormat,
+                        quality = component.imageInfo.quality
+                    )
+                }
+            }
         },
         buttons = { actions ->
             var showFolderSelectionDialog by rememberSaveable {
@@ -255,8 +317,11 @@ fun CurvesContent(component: CurvesComponent) {
             var showOneTimeImagePickingDialog by rememberSaveable {
                 mutableStateOf(false)
             }
-            BottomButtonsBlock(
+            StudioProcessingActions(
                 isNoData = component.uris.isNullOrEmpty(),
+                primaryButtonText = stringResource(R.string.save),
+                roundedSave = true,
+                isPrimaryButtonEnabled = !component.isImageLoading && !component.isSaving,
                 onSecondaryButtonClick = pickImage,
                 onPrimaryButtonClick = {
                     component.saveBitmaps(null)
@@ -264,9 +329,7 @@ fun CurvesContent(component: CurvesComponent) {
                 onPrimaryButtonLongClick = {
                     showFolderSelectionDialog = true
                 },
-                actions = {
-                    if (isPortrait) actions()
-                },
+                actions = actions,
                 onSecondaryButtonLongClick = {
                     showOneTimeImagePickingDialog = true
                 }
@@ -296,7 +359,6 @@ fun CurvesContent(component: CurvesComponent) {
             if (component.bitmap == null) TopAppBarEmoji()
         },
         canShowScreenData = component.bitmap != null,
-        forceImagePreviewToMax = false,
         noDataControls = {
             if (!component.isImageLoading) {
                 ImageNotPickedWidget(onPickImage = pickImage)

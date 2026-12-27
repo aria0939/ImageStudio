@@ -10434,4 +10434,18 @@
     <string name="studio_draw_precision">ظریف</string>
     <string name="studio_draw_bold">ضخیم</string>
     <string name="studio_draw_soft">نرم</string>
+    <string name="studio_curves_title">استودیوی منحنی نور</string>
+    <string name="studio_curves_subtitle">تنظیم نور و رنگ</string>
+    <string name="studio_curves_curve">منحنی</string>
+    <string name="studio_curves_looks">جلوه‌ها</string>
+    <string name="studio_curves_export">خروجی</string>
+    <string name="studio_curves_result">نتیجه</string>
+    <string name="studio_curves_curve_title">ویرایش نور و کانال‌ها</string>
+    <string name="studio_curves_tip">نقطه را بکشید تا نور تنظیم شود. هر کانال را جداگانه ویرایش کنید.</string>
+    <string name="studio_curves_quick">جلوه‌های سریع نور</string>
+    <string name="studio_curves_quick_tip">فقط منحنی روشنایی تغییر می‌کند؛ دیگر تنظیمات رنگ حفظ می‌شوند.</string>
+    <string name="studio_curves_lift">روشن‌کردن سایه‌ها</string>
+    <string name="studio_curves_contrast">کنتراست عمیق</string>
+    <string name="studio_curves_matte">مات ملایم</string>
+    <string name="studio_curves_preset_files">فایل پیش‌تنظیم منحنی</string>
 </resources>

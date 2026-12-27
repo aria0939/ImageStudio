@@ -94,6 +94,7 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -1340,7 +1341,7 @@ private fun CurvesControls(
             onClick = { onCurveTypeChange(type) },
             content = {
                 Text(
-                    text = activeEditorType.channelNames[type],
+                    text = stringArrayResource(R.array.studio_curves_channels)[activeEditorType.curveOffset + type],
                     style = MaterialTheme.typography.labelMedium
                 )
             }
@@ -1598,7 +1599,7 @@ private fun EditorTypeButton(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = activeType.title
+                    text = stringArrayResource(R.array.studio_curves_modes)[activeType.ordinal]
                 )
                 Spacer(Modifier.width(4.dp))
                 Icon(
@@ -1657,7 +1658,7 @@ private fun EditorTypeButton(
                         }
                     ) {
                         Text(
-                            text = type.title,
+                            text = stringArrayResource(R.array.studio_curves_modes)[type.ordinal],
                             modifier = Modifier.weight(1f, false)
                         )
                         if (applied) {

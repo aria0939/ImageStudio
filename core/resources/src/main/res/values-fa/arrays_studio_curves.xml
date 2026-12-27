@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="studio_curves_modes">
+        <item>قرمز سبز آبی</item>
+        <item>فیروزه‌ای سرخابی زرد مشکی</item>
+        <item>لب</item>
+        <item>فام و اشباع</item>
+        <item>فام و فام</item>
+        <item>فام و روشنایی</item>
+        <item>روشنایی و اشباع</item>
+        <item>روشنایی و فام</item>
+        <item>اشباع و اشباع</item>
+        <item>چرخه‌های رنگ</item>
+    </string-array>
+    <string-array name="studio_curves_channels">
+        <item>نور</item>
+        <item>قرمز</item>
+        <item>سبز</item>
+        <item>آبی</item>
+        <item>فیروزه‌ای</item>
+        <item>سرخابی</item>
+        <item>زرد</item>
+        <item>مشکی</item>
+        <item>نور</item>
+        <item>سبز قرمز</item>
+        <item>آبی زرد</item>
+        <item>فام</item>
+        <item>فام</item>
+        <item>فام</item>
+        <item>نور</item>
+        <item>نور</item>
+        <item>اشباع</item>
+    </string-array>
+</resources>

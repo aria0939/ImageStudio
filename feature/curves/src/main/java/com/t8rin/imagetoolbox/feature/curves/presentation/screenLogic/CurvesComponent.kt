@@ -191,6 +191,25 @@ class CurvesComponent @AssistedInject internal constructor(
         schedulePendingHistoryCommit()
     }
 
+    /** Replace only the RGB luminance curve. Other colour curves/wheels stay intact.
+     * Each look is one native undoable transaction, never a preview-only filter. */
+    enum class ToneLook(val points: List<Float>) {
+        Lift(listOf(0f,0f,.25f,.40f,.5f,.64f,.75f,.83f,1f,1f)),
+        Contrast(listOf(0f,0f,.25f,.15f,.5f,.5f,.75f,.85f,1f,1f)),
+        Matte(listOf(0f,.12f,.25f,.32f,.5f,.51f,.75f,.72f,1f,.91f))
+    }
+
+    fun applyToneLook(look: ToneLook) {
+        finalizePendingHistoryTransaction()
+        val updated = curvesState.controlPoints.toMutableList()
+        updated[0] = look.points
+        if (updated == lastControlPoints) return
+        val before = currentHistorySnapshot()
+        _curvesState.value = curvesState.copy(controlPoints = updated)
+        lastControlPoints = _curvesState.value.controlPoints
+        commitHistoryFrom(before)
+    }
+
     fun setImageFormat(imageFormat: ImageFormat) {
         if (imageInfo.imageFormat == imageFormat) return
 

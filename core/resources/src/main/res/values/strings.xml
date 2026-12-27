@@ -10442,4 +10442,18 @@
     <string name="studio_draw_precision">Precision</string>
     <string name="studio_draw_bold">Bold</string>
     <string name="studio_draw_soft">Soft</string>
+    <string name="studio_curves_title">Curves Studio</string>
+    <string name="studio_curves_subtitle">Shape light and color</string>
+    <string name="studio_curves_curve">Curve</string>
+    <string name="studio_curves_looks">Looks</string>
+    <string name="studio_curves_export">Export</string>
+    <string name="studio_curves_result">Result</string>
+    <string name="studio_curves_curve_title">Tone and channel editor</string>
+    <string name="studio_curves_tip">Drag a point to adjust tone. Choose a channel to edit it separately.</string>
+    <string name="studio_curves_quick">Quick tone looks</string>
+    <string name="studio_curves_quick_tip">Replace the luminance curve only. Other color adjustments stay unchanged.</string>
+    <string name="studio_curves_lift">Lift shadows</string>
+    <string name="studio_curves_contrast">Deep contrast</string>
+    <string name="studio_curves_matte">Soft matte</string>
+    <string name="studio_curves_preset_files">Curve preset files</string>
 </resources>

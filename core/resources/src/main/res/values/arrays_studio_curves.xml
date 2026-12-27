@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="studio_curves_modes">
+        <item>RGB</item>
+        <item>CMYK</item>
+        <item>Lab</item>
+        <item>Hue vs Sat</item>
+        <item>Hue vs Hue</item>
+        <item>Hue vs Luma</item>
+        <item>Luma vs Sat</item>
+        <item>Luma vs Hue</item>
+        <item>Sat vs Sat</item>
+        <item>Color Wheels</item>
+    </string-array>
+    <string-array name="studio_curves_channels">
+        <item>Luma</item>
+        <item>R</item>
+        <item>G</item>
+        <item>B</item>
+        <item>C</item>
+        <item>M</item>
+        <item>Y</item>
+        <item>K</item>
+        <item>L</item>
+        <item>a</item>
+        <item>b</item>
+        <item>Hue</item>
+        <item>Hue</item>
+        <item>Hue</item>
+        <item>Luma</item>
+        <item>Luma</item>
+        <item>Sat</item>
+    </string-array>
+</resources>
