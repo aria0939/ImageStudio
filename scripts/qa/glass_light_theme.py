@@ -135,11 +135,10 @@ if __name__=="__main__":
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     adb("shell","cmd","locale","set-app-locales",PKG,"--user","0","--locales","fa")
-    cutter("no")
-    cutter("yes")
-    draw("no")
-    draw("yes")
-    curves("no")
-    curves("yes")
-    ai_studio("no")
-    ai_studio("yes")
+    import sys
+    modes = ("no","yes")
+    if "--mode" in sys.argv[2:]:
+        modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
+    for check in (cutter, draw, curves, ai_studio):
+        for mode in modes:
+            check(mode)

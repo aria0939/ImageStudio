@@ -1583,11 +1583,22 @@ def ai_studio():
     print("PASS: model scopes, model selection, options, real local processing, and generator workflow",flush=True)
 
 
-def main():
+def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    for name,fn in [("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]:
+    routes = [("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    lanes = {
+        "gallery-ai": {"ai-studio"},
+        "gallery-core": {"ready-to-upload","batch-studio","tools","native-multi-picker","legacy-tool-picker","workflow-menu-gallery","pdf-entry-audit","compress-export","editor","compare","pdf-workspace","pdf-remove-pages"},
+        "gallery-editor": {"curves-studio","resize-convert","limits","format","image-cutting","background-remover","filter-studio","draw-studio","native-batch-rename"},
+    }
+    names = [name for name,_ in routes]
+    assigned = [name for selected in lanes.values() for name in selected]
+    assert len(assigned)==len(set(assigned)) and set(assigned)==set(names), "QA lanes must cover each original route exactly once"
+    selected = set(names) if lane is None else lanes[lane]
+    for name,fn in routes:
+        if name not in selected: continue
         try:
             fn()
         except Exception as e:
@@ -1611,5 +1622,7 @@ if __name__ == "__main__":
     elif "--tools-only" in sys.argv[2:]:
         tools()
         print("PASS: complete focused Tools and cold relaunch regression",flush=True)
+    elif "--lane" in sys.argv[2:]:
+        main(sys.argv[sys.argv.index("--lane")+1])
     else:
         main()

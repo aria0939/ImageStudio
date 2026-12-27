@@ -103,11 +103,24 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Upload matching x86_64 QA APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: image-studio-foss-x86_64-qa
+          path: app/build/outputs/apk/foss/debug/*-x86_64-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
 
   processing-ui-smoke:
+    needs: build
     if: github.ref == 'refs/heads/redesign/glass-noir'
     runs-on: ubuntu-24.04
-    timeout-minutes: 115
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [transparent, tools, background, theme-light, theme-dark, direct, gallery-core, gallery-editor, gallery-ai, crop-assist]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -129,15 +142,21 @@ jobs:
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
           echo no | avdmanager create avd --force --name imagestudio-smoke --package 'system-images;android-35;google_apis;x86_64'
-      - name: Build full app for emulator launch test
+      - name: Install build tools for connected tests
+        if: matrix.lane == 'direct'
         run: |
           set -euo pipefail
           if ! command -v 7zz > /dev/null && ! command -v 7z > /dev/null; then
             sudo apt-get update
             sudo apt-get install -y 7zip
           fi
-          bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+      - name: Download exact same-run QA APK
+        uses: actions/download-artifact@v7
+        with:
+          name: image-studio-foss-x86_64-qa
+          path: app/build/outputs/apk/foss/debug
       - name: Focused transparent batch and manual edit
+        if: matrix.lane == 'transparent'
         run: |
           set -euo pipefail
           echo no | avdmanager create avd --force --name imagestudio-transparent-only --package 'system-images;android-35;google_apis;x86_64'
@@ -157,7 +176,7 @@ jobs:
           adb shell wm density 160
           python3 scripts/qa/glass_gallery.py "$RUNNER_TEMP/imagestudio-transparent-qa" --batch-transparent-only
       - name: Upload focused transparent evidence
-        if: always()
+        if: always() && (matrix.lane == 'transparent')
         uses: actions/upload-artifact@v7
         with:
           name: glass-transparent-focused-reports
@@ -168,6 +187,7 @@ jobs:
           retention-days: 7
 
       - name: Focused Tools and cold relaunch regression
+        if: matrix.lane == 'tools'
         run: |
           set -euo pipefail
           echo no | avdmanager create avd --force --name imagestudio-tools-only --package 'system-images;android-35;google_apis;x86_64'
@@ -186,9 +206,8 @@ jobs:
           adb shell wm size 393x873
           adb shell wm density 160
           python3 scripts/qa/glass_gallery.py "$RUNNER_TEMP/imagestudio-tools-qa" --tools-only
-          python3 scripts/qa/glass_gallery.py "$RUNNER_TEMP/imagestudio-tools-qa/batch-background" --batch-background-only
       - name: Upload focused Tools evidence
-        if: always()
+        if: always() && (matrix.lane == 'tools')
         uses: actions/upload-artifact@v7
         with:
           name: glass-tools-focused-reports
@@ -198,7 +217,39 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      - name: Focused background batch regression
+        if: matrix.lane == 'background'
+        run: |
+          set -euo pipefail
+          echo no | avdmanager create avd --force --name imagestudio-background-only --package 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-background-only -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/imagestudio-background-emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          adb install -r -g "$apk"
+          adb shell cmd locale set-app-locales ru.tech.imageresizershrinker.debug --user 0 --locales en
+          adb shell wm size 393x873
+          adb shell wm density 160
+          python3 scripts/qa/glass_gallery.py "$RUNNER_TEMP/imagestudio-background-qa" --batch-background-only
+      - name: Upload focused background evidence
+        if: always() && (matrix.lane == 'background')
+        uses: actions/upload-artifact@v7
+        with:
+          name: glass-background-focused-reports
+          path: |
+            ${{ runner.temp }}/imagestudio-background-qa/
+            ${{ runner.temp }}/imagestudio-background-emulator.log
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Verify Persian light and dark workbench
+        if: startsWith(matrix.lane, 'theme-')
         run: |
           set -euo pipefail
           echo no | avdmanager create avd --force --name imagestudio-theme-only --package 'system-images;android-35;google_apis;x86_64'
@@ -216,12 +267,12 @@ jobs:
           adb shell cmd locale set-app-locales ru.tech.imageresizershrinker.debug --user 0 --locales en
           adb shell wm size 393x873
           adb shell wm density 160
-          python3 scripts/qa/glass_light_theme.py "$RUNNER_TEMP/imagestudio-theme-qa"
+          python3 scripts/qa/glass_light_theme.py "$RUNNER_TEMP/imagestudio-theme-qa" --mode "${{ matrix.lane }}"
       - name: Upload Persian theme evidence
-        if: always()
+        if: always() && (startsWith(matrix.lane, 'theme-'))
         uses: actions/upload-artifact@v7
         with:
-          name: glass-persian-theme-reports
+          name: glass-persian-theme-reports-${{ matrix.lane }}
           path: |
             ${{ runner.temp }}/imagestudio-theme-qa/
             ${{ runner.temp }}/imagestudio-theme-emulator.log
@@ -229,6 +280,7 @@ jobs:
           retention-days: 7
 
       - name: Run processing Compose smoke tests and full app launch
+        if: matrix.lane == 'direct'
         run: |
           set -euo pipefail
           boot_emulator() {
@@ -268,45 +320,68 @@ jobs:
           b30_status=0
           python3 scripts/qa/glass_b30_smoke.py "$qa" || b30_status=$?
           adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors-direct.txt" || b30_status=1
-          # The focused locale/font/display changes exercise the emulator graphics driver.
-          # Restart its process before the long regression suite, keeping the installed app.
-          adb emu kill || true
-          wait "$emu_pid" || true
-          adb kill-server
-          adb start-server
-          boot_emulator "$RUNNER_TEMP/imagestudio-emulator-regression.log"
-          # Reapply locale after emulator process restart (no snapshot). A failed
-          # Persian scenario must not strand the entire English regression suite.
-          adb shell cmd locale set-app-locales "$pkg" --user 0 --locales en
-          adb shell am force-stop "$pkg"
-          sleep 2
-          adb shell wm size 393x873
-          adb shell wm density 160
-          regression_status=0
-          python3 scripts/qa/glass_gallery.py "$qa" || regression_status=$?
-          crop_assist_status=0
-          python3 scripts/qa/glass_crop_assist.py "$qa" || crop_assist_status=$?
-          adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors-regression.txt" || regression_status=1
-          cat "$qa/runtime-errors-direct.txt" "$qa/runtime-errors-regression.txt" > "$qa/runtime-errors.txt"
           test "$b30_status" -eq 0
-          test "$regression_status" -eq 0
-          test "$crop_assist_status" -eq 0
-          if grep -Fq "Process: $pkg," "$qa/runtime-errors.txt"; then
-            cat "$qa/runtime-errors.txt"
+          if grep -Fq "Process: $pkg," "$qa/runtime-errors-direct.txt"; then
+            cat "$qa/runtime-errors-direct.txt"
             exit 1
           fi
 
       - name: Upload smoke test reports
-        if: always()
+        if: always() && (matrix.lane == 'direct')
         uses: actions/upload-artifact@v7
         with:
-          name: glass-processing-smoke-reports
+          name: glass-processing-smoke-reports-direct
           path: |
             feature/weight-resize/build/reports/androidTests/
             feature/weight-resize/build/outputs/androidTest-results/
             core/ui/build/reports/androidTests/
             core/ui/build/outputs/androidTest-results/
             ${{ runner.temp }}/imagestudio-emulator*.log
+            ${{ runner.temp }}/imagestudio-visual-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Native gallery and crop regression
+        if: startsWith(matrix.lane, 'gallery-') || matrix.lane == 'crop-assist'
+        run: |
+          set -euo pipefail
+          echo no | avdmanager create avd --force --name imagestudio-gallery-only --package 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-gallery-only -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim > "$RUNNER_TEMP/imagestudio-gallery-emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          adb install -r -g "$apk"
+          adb shell cmd locale set-app-locales ru.tech.imageresizershrinker.debug --user 0 --locales en
+          adb shell wm size 393x873
+          adb shell wm density 160
+          adb shell cmd uimode night yes
+          qa="$RUNNER_TEMP/imagestudio-visual-qa"
+          mkdir -p "$qa"
+          adb logcat -c
+          if [ "${{ matrix.lane }}" = crop-assist ]; then
+            python3 scripts/qa/glass_crop_assist.py "$qa"
+          else
+            python3 scripts/qa/glass_gallery.py "$qa" --lane "${{ matrix.lane }}"
+          fi
+          adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors-regression.txt"
+          if grep -Fq "Process: ru.tech.imageresizershrinker.debug," "$qa/runtime-errors-regression.txt"; then
+            cat "$qa/runtime-errors-regression.txt"
+            exit 1
+          fi
+
+      - name: Upload gallery and crop evidence
+        if: always() && (startsWith(matrix.lane, 'gallery-') || matrix.lane == 'crop-assist')
+        uses: actions/upload-artifact@v7
+        with:
+          name: glass-processing-smoke-reports-${{ matrix.lane }}
+          path: |
+            ${{ runner.temp }}/imagestudio-gallery-emulator.log
             ${{ runner.temp }}/imagestudio-visual-qa/
           if-no-files-found: warn
           retention-days: 7
