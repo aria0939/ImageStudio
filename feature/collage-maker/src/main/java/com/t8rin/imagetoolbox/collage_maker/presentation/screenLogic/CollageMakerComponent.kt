@@ -680,6 +680,28 @@ class CollageMakerComponent @AssistedInject internal constructor(
         }
     }
 
+    /** A quick frame changes just the canvas decoration, not layouts, slot transforms or export settings. */
+    enum class FrameLook(val color: Color, val margin: Float, val gap: Float, val corner: Float) {
+        CleanWhite(Color.White, 16f, 12f, 0f),
+        NoirFrame(Color(0xFF171B26), 24f, 8f, 18f)
+    }
+
+    fun isFrameLook(look: FrameLook): Boolean =
+        backgroundColor == look.color && backgroundGradient == null &&
+            params.outerPadding == look.margin && params.spacing == look.gap &&
+            params.cornerRadius == look.corner
+
+    fun applyFrameLook(look: FrameLook) {
+        if (isFrameLook(look)) return
+        updateWithHistory {
+            updateParams(params.copy(
+                outerPadding = look.margin, spacing = look.gap, cornerRadius = look.corner
+            ))
+            _backgroundColor.value = look.color
+            backgroundGradient = null
+        }
+    }
+
     fun setSpacing(value: Float) = updateDecoration(params.copy(spacing = value))
 
     fun setCornerRadius(value: Float) = updateDecoration(params.copy(cornerRadius = value))

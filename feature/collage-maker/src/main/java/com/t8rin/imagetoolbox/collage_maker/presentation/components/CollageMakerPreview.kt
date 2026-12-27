@@ -59,6 +59,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.DrawableCompat
 import com.t8rin.collages.components.Collage
@@ -97,11 +99,12 @@ internal fun CollageMakerPreview(
     ) {
         mutableStateOf(false)
     }
+    val canvasLabel = stringResource(R.string.studio_collage_canvas)
     Box(
-        modifier = Modifier
+        modifier = Modifier.semantics { contentDescription = canvasLabel }
             .fillMaxSize()
             .clipToBounds()
-            .padding(20.dp)
+            .padding(8.dp)
     ) {
         var infoHeight by remember(isPortrait) {
             mutableStateOf(0.dp)
@@ -276,7 +279,7 @@ internal fun CollageMakerPreview(
                 EnhancedIconButton(onClick = {
                     onEditSlot(tapIndex)
                 }) {
-                    Icon(Icons.Rounded.Tune, contentDescription = null)
+                    Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.properties))
                 }
                 EnhancedIconButton(
                     onClick = {

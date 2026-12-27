@@ -24,6 +24,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -62,7 +66,7 @@ import com.t8rin.imagetoolbox.core.ui.widget.preferences.PreferenceRowSwitch
 @Composable
 internal fun CollageMakerControls(
     component: CollageMakerComponent,
-    isPortrait: Boolean,
+    section: Int,
     outputSize: Pair<Int, Int>?,
     styleSelectorState: StylePresetSelectorState,
     onSaveProject: () -> Unit,
@@ -72,188 +76,207 @@ internal fun CollageMakerControls(
     val multiplePhotos = images.size > 1
     val hasTransitions = component.hasTransitions
     Column(
-        modifier = Modifier
-            .padding(16.dp)
-            .navigationBarsPadding(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (!isPortrait) {
-            InfoContainer(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                text = stringResource(R.string.collages_info)
-            )
-        }
-
-        PreferenceItem(
-            onClick = onSaveProject,
-            enabled = component.canSaveProject,
-            startIcon = Icons.Outlined.Archive,
-            title = stringResource(R.string.save_markup_project),
-            subtitle = stringResource(R.string.save_collage_project_sub),
-            modifier = Modifier.fillMaxWidth(),
-            shape = ShapeDefaults.large
-        )
-
-        CollageLayoutSelector(component)
-        if (multiplePhotos) {
-            CollageTransitionSelector(
-                transition = component.params.transition,
-                width = { component.transitionWidth() },
-                onTransitionChange = component::setTransition,
-                onWidthChange = { component.setTransitionWidth(it) },
-                onWidthChangeFinished = { component.finishTransitionWidthChange() }
-            )
-        }
-        StylePresetSelector(
-            state = styleSelectorState,
-            showSelection = false,
-            currentStyle = component.currentStyle,
-            styles = component.library.styles.map { it.name to it.style },
-            listStateKey = "COLLAGE_STYLES",
-            summary = { style ->
-                stringResource(
-                    R.string.collage_style_summary,
-                    style.imageCount,
-                    style.spacing.toInt(),
-                    style.outerPadding.toInt(),
-                    style.cornerRadius.toInt()
-                )
-            },
-            onApply = onApplyStyle,
-            onSave = component::saveStyle,
-            onDelete = component::deleteStyle
-        )
-        EnhancedSliderItem(
-            value = component.params.outerPadding,
-            internalStateTransformation = { it.roundToTwoDigits() },
-            title = stringResource(R.string.collage_outer_padding),
-            icon = Icons.Outlined.Padding,
-            valueRange = 0f..50f,
-            onValueChange = component::setOuterPadding,
-            modifier = Modifier.fillMaxWidth(),
-            shape = ShapeDefaults.extraLarge
-        )
-        EnhancedSliderItem(
-            value = component.params.borderWidth,
-            internalStateTransformation = { it.roundToTwoDigits() },
-            title = stringResource(R.string.collage_border),
-            icon = Icons.Rounded.BorderStyle,
-            valueRange = 0f..30f,
-            onValueChange = component::setBorderWidth,
-            modifier = Modifier.fillMaxWidth(),
-            shape = ShapeDefaults.extraLarge
-        )
-        AnimatedVisibility(component.params.borderWidth > 0f) {
-            CollageBorderSelector(
-                color = Color(component.params.borderColor),
-                gradient = component.params.borderGradient,
-                onColorChange = component::setBorderColor,
-                onGradientChange = component::setBorderGradient
-            )
-        }
-        CollageShadowSelector(
-            radius = component.params.shadowRadius,
-            color = Color(component.params.shadowColor),
-            onRadiusChange = component::setShadowRadius,
-            onColorChange = component::setShadowColor
-        )
-
-        BackgroundColorSelector(
-            modifier = Modifier.fillMaxWidth(),
-            shape = ShapeDefaults.extraLarge,
-            icon = Icons.Outlined.BackgroundColor,
-            value = component.backgroundColor,
-            gradient = component.backgroundGradient,
-            onGradientChange = component::updateBackgroundGradient,
-            onValueChange = component::setBackgroundColor
-        )
-        AspectRatioSelector(
-            selectedAspectRatio = component.aspectRatio,
-            onAspectRatioChange = { aspect, _ ->
-                component.setAspectRatio(aspect)
-            },
-            unselectedCardColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            excludedAspectRatios = remember {
-                setOf(DomainAspectRatio.Original)
+        when (section) {
+            0 -> {
+                GlassProcessingSection(stringResource(R.string.studio_collage_arrange)) {
+                    Text(stringResource(R.string.collages_info), fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    CollageLayoutSelector(component)
+                }
+                GlassProcessingSection(stringResource(R.string.studio_collage_geometry)) {
+                    AspectRatioSelector(
+                        selectedAspectRatio = component.aspectRatio,
+                        onAspectRatioChange = { aspect, _ ->
+                            component.setAspectRatio(aspect)
+                        },
+                        unselectedCardColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        excludedAspectRatios = remember {
+                            setOf(DomainAspectRatio.Original)
+                        }
+                    )
+                    PreferenceRowSwitch(
+                        title = stringResource(id = R.string.disable_rotation),
+                        subtitle = stringResource(id = R.string.disable_rotation_sub),
+                        checked = component.params.disableRotation,
+                        startIcon = Icons.Outlined.SwipeVertical,
+                        onClick = component::setDisableRotation
+                    )
+                    PreferenceRowSwitch(
+                        title = stringResource(id = R.string.enable_snapping_to_borders),
+                        subtitle = stringResource(
+                            if (hasTransitions) R.string.collage_transition_requires_snapping
+                            else R.string.enable_snapping_to_borders_sub
+                        ),
+                        checked = hasTransitions || component.params.enableSnapToBorders,
+                        enabled = !hasTransitions,
+                        startIcon = Icons.Rounded.PinEnd,
+                        onClick = component::setEnableSnapToBorders
+                    )
+                }
+                if (multiplePhotos) GlassProcessingSection(stringResource(R.string.studio_collage_transition)) {
+                    CollageTransitionSelector(
+                            transition = component.params.transition,
+                            width = { component.transitionWidth() },
+                            onTransitionChange = component::setTransition,
+                            onWidthChange = { component.setTransitionWidth(it) },
+                        onWidthChangeFinished = { component.finishTransitionWidthChange() }
+                    )
+                }
             }
-        )
-        AnimatedVisibility(!hasTransitions) {
-            EnhancedSliderItem(
-                modifier = Modifier.fillMaxWidth(),
-                value = component.params.spacing,
-                title = stringResource(R.string.spacing),
-                valueRange = 0f..50f,
-                internalStateTransformation = {
-                    it.roundToTwoDigits()
-                },
-                onValueChange = component::setSpacing,
-                sliderModifier = Modifier
-                    .padding(
-                        top = 14.dp,
-                        start = 12.dp,
-                        end = 12.dp,
-                        bottom = 10.dp
-                    ),
-                icon = Icons.Rounded.FormatLineSpacing,
-                shape = ShapeDefaults.extraLarge
-            )
+            1 -> {
+                GlassProcessingSection(stringResource(R.string.studio_collage_quick)) {
+                    Text(stringResource(R.string.studio_collage_quick_tip), fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val looks = CollageMakerComponent.FrameLook.entries
+                    StudioJellyGrid(
+                        labels = listOf(stringResource(R.string.studio_collage_white),
+                            stringResource(R.string.studio_collage_noir)),
+                        selectedIndex = looks.indexOfFirst(component::isFrameLook),
+                        columns = 2,
+                        onSelect = { component.applyFrameLook(looks[it]) }
+                    )
+                }
+                GlassProcessingSection(stringResource(R.string.studio_collage_frame)) {
+                    EnhancedSliderItem(
+                        value = component.params.outerPadding,
+                        internalStateTransformation = { it.roundToTwoDigits() },
+                        title = stringResource(R.string.collage_outer_padding),
+                        icon = Icons.Outlined.Padding,
+                        valueRange = 0f..50f,
+                        onValueChange = component::setOuterPadding,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = ShapeDefaults.extraLarge
+                    )
+                    EnhancedSliderItem(
+                        value = component.params.borderWidth,
+                        internalStateTransformation = { it.roundToTwoDigits() },
+                        title = stringResource(R.string.collage_border),
+                        icon = Icons.Rounded.BorderStyle,
+                        valueRange = 0f..30f,
+                        onValueChange = component::setBorderWidth,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = ShapeDefaults.extraLarge
+                    )
+                    AnimatedVisibility(component.params.borderWidth > 0f) {
+                        CollageBorderSelector(
+                            color = Color(component.params.borderColor),
+                            gradient = component.params.borderGradient,
+                            onColorChange = component::setBorderColor,
+                            onGradientChange = component::setBorderGradient
+                        )
+                    }
+                    CollageShadowSelector(
+                        radius = component.params.shadowRadius,
+                        color = Color(component.params.shadowColor),
+                        onRadiusChange = component::setShadowRadius,
+                        onColorChange = component::setShadowColor
+                    )
+
+                    BackgroundColorSelector(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = ShapeDefaults.extraLarge,
+                        icon = Icons.Outlined.BackgroundColor,
+                        value = component.backgroundColor,
+                        gradient = component.backgroundGradient,
+                        onGradientChange = component::updateBackgroundGradient,
+                        onValueChange = component::setBackgroundColor
+                    )
+                    AnimatedVisibility(!hasTransitions) {
+                        EnhancedSliderItem(
+                            modifier = Modifier.fillMaxWidth(),
+                            value = component.params.spacing,
+                            title = stringResource(R.string.spacing),
+                            valueRange = 0f..50f,
+                            internalStateTransformation = { it.roundToTwoDigits() },
+                            onValueChange = component::setSpacing,
+                            sliderModifier = Modifier.padding(
+                                top = 14.dp, start = 12.dp, end = 12.dp, bottom = 10.dp
+                            ),
+                            icon = Icons.Rounded.FormatLineSpacing,
+                            shape = ShapeDefaults.extraLarge
+                        )
+                    }
+                    EnhancedSliderItem(
+                        modifier = Modifier.fillMaxWidth(),
+                        value = component.params.cornerRadius,
+                        title = stringResource(R.string.corners),
+                        valueRange = 0f..50f,
+                        internalStateTransformation = {
+                            it.roundToTwoDigits()
+                        },
+                        onValueChange = component::setCornerRadius,
+                        sliderModifier = Modifier
+                            .padding(
+                                top = 14.dp,
+                                start = 12.dp,
+                                end = 12.dp,
+                                bottom = 10.dp
+                            ),
+                        icon = Icons.Rounded.RoundedCorner,
+                        shape = ShapeDefaults.extraLarge
+                    )
+                }
+                GlassProcessingSection(stringResource(R.string.studio_collage_saved)) {
+                    StylePresetSelector(
+                        state = styleSelectorState,
+                        showSelection = false,
+                        currentStyle = component.currentStyle,
+                        styles = component.library.styles.map { it.name to it.style },
+                        listStateKey = "COLLAGE_STYLES",
+                        summary = { style ->
+                            stringResource(
+                                R.string.collage_style_summary,
+                                style.imageCount,
+                                style.spacing.toInt(),
+                                style.outerPadding.toInt(),
+                                style.cornerRadius.toInt()
+                            )
+                        },
+                        onApply = onApplyStyle,
+                        onSave = component::saveStyle,
+                        onDelete = component::deleteStyle
+                    )
+                }
+            }
+            else -> {
+                GlassProcessingSection(stringResource(R.string.studio_collage_output)) {
+                    OutputScaleSelector(
+                        value = component.params.outputScaleRatio,
+                        onValueChange = component::setOutputScaleRatio,
+                        outputSize = outputSize
+                    )
+                    QualitySelector(
+                        imageFormat = component.imageFormat,
+                        quality = component.quality,
+                        onQualityChange = component::setQuality
+                    )
+                    ImageFormatSelector(
+                        value = component.imageFormat,
+                        quality = component.quality,
+                        onValueChange = component::setImageFormat,
+                        entries = if (component.hasTransparentBackground) {
+                            ImageFormatGroup.alphaContainedEntries
+                        } else ImageFormatGroup.entries,
+                        forceEnabled = true
+                    )
+                }
+                GlassProcessingSection(stringResource(R.string.studio_collage_project)) {
+                    PreferenceItem(
+                        onClick = onSaveProject,
+                        enabled = component.canSaveProject,
+                        startIcon = Icons.Outlined.Archive,
+                        title = stringResource(R.string.save_markup_project),
+                        subtitle = stringResource(R.string.save_collage_project_sub),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = ShapeDefaults.large
+                    )
+
+                }
+            }
         }
-        EnhancedSliderItem(
-            modifier = Modifier.fillMaxWidth(),
-            value = component.params.cornerRadius,
-            title = stringResource(R.string.corners),
-            valueRange = 0f..50f,
-            internalStateTransformation = {
-                it.roundToTwoDigits()
-            },
-            onValueChange = component::setCornerRadius,
-            sliderModifier = Modifier
-                .padding(
-                    top = 14.dp,
-                    start = 12.dp,
-                    end = 12.dp,
-                    bottom = 10.dp
-                ),
-            icon = Icons.Rounded.RoundedCorner,
-            shape = ShapeDefaults.extraLarge
-        )
-        OutputScaleSelector(
-            value = component.params.outputScaleRatio,
-            onValueChange = component::setOutputScaleRatio,
-            outputSize = outputSize
-        )
-        PreferenceRowSwitch(
-            title = stringResource(id = R.string.disable_rotation),
-            subtitle = stringResource(id = R.string.disable_rotation_sub),
-            checked = component.params.disableRotation,
-            startIcon = Icons.Outlined.SwipeVertical,
-            onClick = component::setDisableRotation
-        )
-        PreferenceRowSwitch(
-            title = stringResource(id = R.string.enable_snapping_to_borders),
-            subtitle = stringResource(
-                if (hasTransitions) R.string.collage_transition_requires_snapping
-                else R.string.enable_snapping_to_borders_sub
-            ),
-            checked = hasTransitions || component.params.enableSnapToBorders,
-            enabled = !hasTransitions,
-            startIcon = Icons.Rounded.PinEnd,
-            onClick = component::setEnableSnapToBorders
-        )
-        QualitySelector(
-            imageFormat = component.imageFormat,
-            quality = component.quality,
-            onQualityChange = component::setQuality
-        )
-        ImageFormatSelector(
-            value = component.imageFormat,
-            quality = component.quality,
-            onValueChange = component::setImageFormat,
-            entries = if (component.hasTransparentBackground) {
-                ImageFormatGroup.alphaContainedEntries
-            } else ImageFormatGroup.entries,
-            forceEnabled = true
-        )
     }
 }

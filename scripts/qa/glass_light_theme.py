@@ -127,6 +127,37 @@ def ai_studio(mode):
     print("PASS: localized RTL AI Studio model library and Export",mode,median,flush=True)
 
 
+def collage(mode):
+    adb("shell","cmd","uimode","night",mode)
+    time.sleep(2)
+    fa_open("Collage Maker","کلاژ ساز")
+    raw=read_ui()
+    if not find(raw,"StudioQA-1.png"):
+        tap("انتخاب تصاویر")
+    wait_for("StudioQA-1.png")
+    tap("StudioQA-1.png")
+    tap("StudioQA-2.png")
+    tap("انتخاب",bottom=True)
+    label="چیدمان عکس‌ها"
+    capture("48-fa-collage-layout-"+mode,label)
+    raw=read_ui()
+    cx,cy=bounds(find(raw,label)[0])
+    w,h,c,rows=decode_png((OUT/("48-fa-collage-layout-"+mode+".png")).read_bytes())
+    assert cx>w/2,"Collage layout heading is not RTL"
+    assert find(raw,"بوم کلاژ") and find(raw,"ذخیره"),"Missing localized native canvas or Save"
+    samples=sorted(sum(rows[y][x*c:x*c+3])/3 for y in range(cy-6,cy+7,2)
+                   for x in range(int(w*.10),int(w*.22),3))
+    median=samples[len(samples)//2]
+    assert (median>190 if mode=="no" else median<105),(mode,median,"Collage glass panel theme mismatch")
+    tap("سبک")
+    capture("48-fa-collage-style-"+mode,"قاب‌های سریع")
+    scroll_dialog_to("قاب تیره")
+    tap("قاب تیره")
+    tap("خروجی")
+    capture("48-fa-collage-export-"+mode,"تنظیمات خروجی")
+    print("PASS: actual Persian RTL Collage layout, quick frame and output",mode,median,flush=True)
+
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -139,6 +170,6 @@ if __name__=="__main__":
     modes = ("no","yes")
     if "--mode" in sys.argv[2:]:
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
-    for check in (cutter, draw, curves, ai_studio):
+    for check in (cutter, draw, curves, ai_studio, collage):
         for mode in modes:
             check(mode)

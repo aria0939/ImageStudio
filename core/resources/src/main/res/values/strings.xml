@@ -10478,4 +10478,21 @@
     <string name="studio_ai_library_counts">%1$d installed · %2$d available</string>
     <string name="studio_ai_ram_tip">Only models with a known memory recommendation within device RAM. This does not guarantee successful processing.</string>
     <string name="studio_ai_preview_action">Preview result</string>
+    <string name="studio_collage_title">Collage Studio</string>
+    <string name="studio_collage_subtitle">%1$d photos · Live composition</string>
+    <string name="studio_collage_canvas">Collage canvas</string>
+    <string name="studio_collage_layout">Layout</string>
+    <string name="studio_collage_style">Style</string>
+    <string name="studio_collage_export">Export</string>
+    <string name="studio_collage_arrange">Arrange your photos</string>
+    <string name="studio_collage_geometry">Canvas &amp; gestures</string>
+    <string name="studio_collage_transition">Photo transitions</string>
+    <string name="studio_collage_quick">Quick frames</string>
+    <string name="studio_collage_quick_tip">Set the canvas color, margins, spacing and corners together. Your layout and photo positions stay unchanged; undo restores the prior frame. Spacing is hidden while transitions are active.</string>
+    <string name="studio_collage_white">Clean White</string>
+    <string name="studio_collage_noir">Noir Frame</string>
+    <string name="studio_collage_frame">Frame &amp; background</string>
+    <string name="studio_collage_saved">Saved styles</string>
+    <string name="studio_collage_output">Output settings</string>
+    <string name="studio_collage_project">Editable project</string>
 </resources>

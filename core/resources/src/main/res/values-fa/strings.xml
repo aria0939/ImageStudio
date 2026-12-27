@@ -10470,4 +10470,21 @@
     <string name="studio_ai_library_counts">%1$d نصب‌شده · %2$d قابل دریافت</string>
     <string name="studio_ai_ram_tip">فقط مدل‌هایی که حافظهٔ پیشنهادی مشخص و متناسب با رم دستگاه دارند. این فیلتر موفقیت پردازش را تضمین نمی‌کند.</string>
     <string name="studio_ai_preview_action">پیش‌نمایش نتیجه</string>
+    <string name="studio_collage_title">استودیوی کلاژ</string>
+    <string name="studio_collage_subtitle">%1$d عکس · ترکیب زنده</string>
+    <string name="studio_collage_canvas">بوم کلاژ</string>
+    <string name="studio_collage_layout">چیدمان</string>
+    <string name="studio_collage_style">سبک</string>
+    <string name="studio_collage_export">خروجی</string>
+    <string name="studio_collage_arrange">چیدمان عکس‌ها</string>
+    <string name="studio_collage_geometry">بوم و حرکت‌ها</string>
+    <string name="studio_collage_transition">گذار بین عکس‌ها</string>
+    <string name="studio_collage_quick">قاب‌های سریع</string>
+    <string name="studio_collage_quick_tip">رنگ بوم، حاشیه، فاصله و گوشه‌ها را یکجا تنظیم کنید. چیدمان و موقعیت عکس‌ها حفظ می‌شوند؛ واگرد قاب قبلی را بازمی‌گرداند. هنگام فعال بودن گذار، فاصله نمایش داده نمی‌شود.</string>
+    <string name="studio_collage_white">سفید ساده</string>
+    <string name="studio_collage_noir">قاب تیره</string>
+    <string name="studio_collage_frame">قاب و پس‌زمینه</string>
+    <string name="studio_collage_saved">سبک‌های ذخیره‌شده</string>
+    <string name="studio_collage_output">تنظیمات خروجی</string>
+    <string name="studio_collage_project">پروژهٔ قابل ویرایش</string>
 </resources>

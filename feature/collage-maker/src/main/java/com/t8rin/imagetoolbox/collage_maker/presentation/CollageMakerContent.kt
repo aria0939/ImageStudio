@@ -18,12 +18,14 @@
 package com.t8rin.imagetoolbox.collage_maker.presentation
 
 import android.net.Uri
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,21 +59,19 @@ import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberFileCreator
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberFilePicker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.AppToastHost
-import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveBottomScaffoldLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.rememberStylePresetSelectorState
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.ExitWithoutSavingDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.LoadingDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.OneTimeImagePickingDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.OneTimeSaveLocationSelectionDialog
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.ResetDialog
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedBadge
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedIconButton
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.scaleOnTap
 import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
-import com.t8rin.imagetoolbox.core.ui.widget.text.TopAppBarTitle
-import com.t8rin.imagetoolbox.core.ui.widget.text.marquee
 import com.t8rin.imagetoolbox.core.utils.getString
 import kotlinx.coroutines.launch
 
@@ -87,7 +87,7 @@ fun CollageMakerContent(
     val styleToApply = component.library.styles.firstOrNull { it.name == styleToApplyName }
     var showStyleApply by rememberSaveable { mutableStateOf(false) }
     val styleSelectorState = rememberStylePresetSelectorState()
-    var closeControls by remember { mutableStateOf(false) }
+    var section by rememberSaveable { mutableIntStateOf(0) }
 
     LaunchedEffect(component.uris?.size, component.collageType.imageCount) {
         val count = component.uris.orEmpty().size
@@ -119,7 +119,7 @@ fun CollageMakerContent(
                     }
                     component.applyStyle(style, includeLayout)
                     styleSelectorState.hide()
-                    closeControls = true
+                    section = 1
                 }
             }
         }
@@ -167,8 +167,6 @@ fun CollageMakerContent(
         )
     }
 
-    val isPortrait by isPortraitOrientationAsState()
-
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
 
     val onBack = {
@@ -178,61 +176,41 @@ fun CollageMakerContent(
 
     val canShowScreenData = !component.uris.isNullOrEmpty()
 
-    AdaptiveBottomScaffoldLayoutScreen(
-        isLoading = component.isImageLoading,
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.studio_collage_title),
         title = {
-            AnimatedContent(
-                targetState = component.uris.isNullOrEmpty()
-            ) { noData ->
-                if (noData) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.marquee()
-                    ) {
-                        Text(
-                            text = stringResource(R.string.collage_maker)
-                        )
-                        EnhancedBadge(
-                            content = {
-                                Text(
-                                    text = CollageLayoutStore.layoutCount.toString()
-                                )
-                            },
-                            containerColor = MaterialTheme.colorScheme.tertiary,
-                            contentColor = MaterialTheme.colorScheme.onTertiary,
-                            modifier = Modifier
-                                .padding(horizontal = 2.dp)
-                                .padding(bottom = 12.dp)
-                                .scaleOnTap {
-                                    AppToastHost.showConfetti()
-                                }
-                        )
-                    }
-                } else {
-                    TopAppBarTitle(
-                        title = stringResource(R.string.collage_maker),
-                        input = component.uris,
-                        isLoading = component.isImageLoading,
-                        size = null
-                    )
-                }
-            }
+            Text(stringResource(R.string.studio_collage_subtitle, component.uris.orEmpty().size),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         },
+        isLoading = component.isImageLoading,
         onGoBack = onBack,
         shouldDisableBackHandler = !component.haveChanges,
-        actions = { scaffoldState ->
-            CollageMakerActions(
-                component = component,
-                onToggleControls = {
-                    scope.launch {
-                        if (scaffoldState.bottomSheetState.currentValue == SheetValue.Expanded) {
-                            scaffoldState.bottomSheetState.partialExpand()
-                        } else {
-                            scaffoldState.bottomSheetState.expand()
-                        }
-                    }
-                }
-            )
+        jellyFocus = true,
+        previewFraction = .34f,
+        previewMaxHeight = 320.dp,
+        controlsKey = section,
+        clearFocusOnBackgroundTap = false,
+        underTopAppBarContent = {},
+        controlsNavigation = {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                StudioJellyGrid(
+                    labels = listOf(
+                        stringResource(R.string.studio_collage_layout),
+                        stringResource(R.string.studio_collage_style),
+                        stringResource(R.string.studio_collage_export)
+                    ),
+                    selectedIndex = section,
+                    columns = 3,
+                    onSelect = { section = it },
+                    modifier = Modifier.padding(4.dp)
+                )
+            }
+        },
+        actions = {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically
+            ) { CollageMakerActions(component = component) }
         },
         topAppBarPersistentActions = {
             if (component.uris.isNullOrEmpty()) {
@@ -258,31 +236,27 @@ fun CollageMakerContent(
                 )
             }
         },
-        mainContent = {
-            CollageMakerPreview(
-                component = component,
-                isPortrait = isPortrait,
-                isLoading = isLoading,
-                onLoadingChange = { isLoading = it },
-                onOutputSizeChanged = { width, height ->
-                    outputSize = width to height
-                },
-                onEditSlot = {
-                    editSlot = it
-                    showSlotSettings = true
-                }
-            )
-        },
-        controls = { scaffoldState ->
-            LaunchedEffect(closeControls) {
-                if (closeControls) {
-                    scaffoldState.bottomSheetState.partialExpand()
-                    closeControls = false
-                }
+        imagePreview = {
+            GlassPanel(Modifier.fillMaxSize(), radius = 18.dp) {
+                CollageMakerPreview(
+                    component = component,
+                    isPortrait = false,
+                    isLoading = isLoading,
+                    onLoadingChange = { isLoading = it },
+                    onOutputSizeChanged = { width, height ->
+                        outputSize = width to height
+                    },
+                    onEditSlot = {
+                        editSlot = it
+                        showSlotSettings = true
+                    }
+                )
             }
+        },
+        controls = {
             CollageMakerControls(
                 component = component,
-                isPortrait = isPortrait,
+                section = section,
                 outputSize = outputSize,
                 styleSelectorState = styleSelectorState,
                 onSaveProject = {
@@ -295,15 +269,18 @@ fun CollageMakerContent(
                 }
             )
         },
-        buttons = {
+        buttons = { actions ->
             var showFolderSelectionDialog by rememberSaveable {
                 mutableStateOf(false)
             }
             var showOneTimeImagePickingDialog by rememberSaveable {
                 mutableStateOf(false)
             }
-            BottomButtonsBlock(
+            StudioProcessingActions(
                 isNoData = component.uris.isNullOrEmpty(),
+                primaryButtonText = stringResource(R.string.save),
+                roundedSave = true,
+                isPrimaryButtonEnabled = !isLoading && !component.isSaving && !component.isImageLoading,
                 onSecondaryButtonClick = pickImage,
                 onPrimaryButtonClick = {
                     saveBitmaps(null)
@@ -311,14 +288,10 @@ fun CollageMakerContent(
                 onPrimaryButtonLongClick = {
                     showFolderSelectionDialog = true
                 },
-                actions = {
-                    if (isPortrait) it()
-                },
+                actions = actions,
                 onSecondaryButtonLongClick = {
                     showOneTimeImagePickingDialog = true
-                },
-                showNullDataButtonAsContainer = true,
-                drawBothStrokes = true
+                }
             )
             OneTimeSaveLocationSelectionDialog(
                 visible = showFolderSelectionDialog,
@@ -335,7 +308,6 @@ fun CollageMakerContent(
                 visible = showOneTimeImagePickingDialog
             )
         },
-        enableNoDataScroll = false,
         noDataControls = {
             CollageMakerNoDataControls(
                 onPickImages = pickImage,

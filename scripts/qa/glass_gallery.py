@@ -1583,13 +1583,76 @@ def ai_studio():
     print("PASS: model scopes, model selection, options, real local processing, and generator workflow",flush=True)
 
 
+def collage_studio():
+    open_picker(2)
+    find_action("Collage Maker")
+    capture("48-collage-layout","Arrange your photos")
+    capture("48-collage-canvas","Collage canvas")
+    raw=read_ui()
+    assert find(raw,"Save") and find(raw,"Collage Type"), "Missing live native layout/dock"
+    src=["/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"]
+    hashes=[adb("shell","sha256sum",p) for p in src]
+    tap("Style")
+    capture("48-collage-style","Quick frames")
+    def paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+    def export(tag):
+        before=paths()
+        tap("Save",bottom=True)
+        for _ in range(25):
+            for remote in sorted(paths()-before):
+                local=OUT/("48-collage-output-"+tag+".png")
+                adb("pull",remote,str(local))
+                blob=local.read_bytes()
+                if not blob.startswith(b"\x89PNG\r\n\x1a\n"): continue
+                w,h,c,rows=decode_png(blob)
+                if w!=h or min(w,h)<128: continue
+                assert c in (3,4),c
+                def rgb(x,y): return tuple(rows[y][x*c:x*c+3])
+                # Distinct photo slots on the initial two-column layout.
+                left=rgb(w//4,h//3); right=rgb(3*w//4,h//3)
+                assert max(abs(a-b) for a,b in zip(left,right))>12,(left,right,"both photo slots must render")
+                time.sleep(8)
+                return (w,h,c,rows,rgb(2,2),rgb(w//2,h//2))
+            time.sleep(2)
+        raise AssertionError("Missing real square collage PNG: "+tag)
+    original=export("original")
+    assert min(original[4])>=245,original[4]
+    scroll_dialog_to("Noir Frame")
+    tap("Noir Frame")
+    capture("48-collage-noir","Quick frames")
+    noir=export("noir")
+    assert max(abs(a-b) for a,b in zip(noir[4],(23,27,38)))<=5,noir[4]
+    assert max(abs(a-b) for a,b in zip(noir[5],(23,27,38)))<=5,noir[5]
+    tap("Undo")
+    time.sleep(2)
+    restored=export("undo")
+    assert restored[:4]==original[:4],"Undo did not restore original composite"
+    tap("Redo")
+    time.sleep(2)
+    reapplied=export("redo")
+    assert reapplied[:4]==noir[:4],"Redo did not restore Noir frame"
+    scroll_dialog_to("Clean White")
+    tap("Clean White")
+    capture("48-collage-white","Quick frames")
+    clean=export("clean")
+    assert min(clean[4])>=245 and clean[:4]!=original[:4],"Clean White did not apply native frame dimensions"
+    tap("Export")
+    capture("48-collage-export","Output settings")
+    scroll_dialog_to("Image Format")
+    capture("48-collage-formats","Image Format")
+    assert [adb("shell","sha256sum",p) for p in src]==hashes,"Collage changed originals"
+    print("PASS: real two-photo Collage PNGs; native Noir/Clean frame, center gap, undo/redo and sources verified",original[:3],noir[4],noir[5],flush=True)
+
+
 def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
         "gallery-ai": {"ai-studio"},
+        "gallery-collage": {"collage-studio"},
         "gallery-core": {"ready-to-upload","batch-studio","tools","native-multi-picker","legacy-tool-picker","workflow-menu-gallery","pdf-entry-audit","compress-export","editor","compare","pdf-workspace","pdf-remove-pages"},
         "gallery-editor": {"curves-studio","resize-convert","limits","format","image-cutting","background-remover","filter-studio","draw-studio","native-batch-rename"},
     }

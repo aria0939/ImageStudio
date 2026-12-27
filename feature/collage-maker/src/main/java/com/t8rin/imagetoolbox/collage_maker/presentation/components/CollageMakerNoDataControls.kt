@@ -18,28 +18,24 @@
 package com.t8rin.imagetoolbox.collage_maker.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.ImagesMode
 import com.t8rin.imagetoolbox.core.resources.icons.Unarchive
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.enhancedFlingBehavior
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
 import com.t8rin.imagetoolbox.core.ui.widget.preferences.PreferenceItem
 
 @Composable
@@ -47,40 +43,21 @@ internal fun CollageMakerNoDataControls(
     onPickImages: () -> Unit,
     onOpenProject: () -> Unit
 ) {
-    val cutout = WindowInsets.displayCutout.asPaddingValues()
-    LazyVerticalStaggeredGrid(
-        modifier = Modifier.fillMaxHeight(),
-        columns = StaggeredGridCells.Adaptive(300.dp),
-        horizontalArrangement = Arrangement.spacedBy(
-            space = 12.dp,
-            alignment = Alignment.CenterHorizontally
-        ),
-        verticalItemSpacing = 12.dp,
-        contentPadding = PaddingValues(
-            bottom = 12.dp + WindowInsets
-                .navigationBars
-                .asPaddingValues()
-                .calculateBottomPadding(),
-            top = 12.dp,
-            end = 12.dp + cutout.calculateEndPadding(
-                LocalLayoutDirection.current
-            ),
-            start = 12.dp + cutout.calculateStartPadding(
-                LocalLayoutDirection.current
-            )
-        ),
-        flingBehavior = enhancedFlingBehavior()
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
+        GlassProcessingSection(stringResource(R.string.studio_collage_arrange)) {
+            Text(stringResource(R.string.collage_maker_sub), color = MaterialTheme.colorScheme.onSurfaceVariant)
             PreferenceItem(
                 onClick = onPickImages,
                 startIcon = Icons.Outlined.ImagesMode,
                 title = stringResource(R.string.pick_images),
-                subtitle = stringResource(R.string.collage_maker_sub),
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        item {
+        GlassProcessingSection(stringResource(R.string.studio_collage_project)) {
             PreferenceItem(
                 onClick = onOpenProject,
                 startIcon = Icons.Outlined.Unarchive,

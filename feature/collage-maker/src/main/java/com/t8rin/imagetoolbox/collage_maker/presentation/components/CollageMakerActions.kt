@@ -40,19 +40,10 @@ import com.t8rin.imagetoolbox.core.ui.widget.sheets.ProcessImagesPreferenceSheet
 
 @Composable
 internal fun CollageMakerActions(
-    component: CollageMakerComponent,
-    onToggleControls: () -> Unit
+    component: CollageMakerComponent
 ) {
     var editSheetData by remember {
         mutableStateOf(listOf<Uri>())
-    }
-    EnhancedIconButton(
-        onClick = onToggleControls
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Tune,
-            contentDescription = stringResource(R.string.properties)
-        )
     }
     ShareButton(
         onShare = component::performSharing,
