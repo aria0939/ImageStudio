@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.enhancedHorizontalScroll
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.enhancedVerticalScroll
@@ -52,6 +53,18 @@ fun CompareSelectionButtons(
     isPortrait: Boolean,
     modifier: Modifier = Modifier
 ) {
+    if (isPortrait) {
+        val modes = CompareType.entries
+        StudioJellyGrid(
+            labels = modes.map { stringResource(it.title) },
+            selectedIndex = modes.indexOf(value),
+            columns = 3,
+            onSelect = { onValueChange(modes[it]) },
+            modifier = modifier,
+            icons = modes.map { it.icon }
+        )
+        return
+    }
     val buttonsContent = @Composable {
         CompareType.entries.forEach { compareType ->
             val selected = compareType == value

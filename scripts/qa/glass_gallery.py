@@ -557,6 +557,71 @@ def compare():
     find_action("Compare")
     capture("06-compare","Before / After")
 
+def compare_studio():
+    open_picker(2)
+    find_action("Compare")
+    capture("49-compare-modes","Comparison modes")
+    tap("Details")
+    capture("49-compare-details","Photo details")
+    for _ in range(10):
+        raw=read_ui()
+        if any((n.get("text") or "").startswith("File size change:") for n in ET.fromstring(raw).iter("node")): break
+        time.sleep(1)
+    else: raise AssertionError("Missing actual file delta")
+    tap("Adjust")
+    capture("49-compare-adjust","Split position: 50%")
+    sources=["/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"]
+    hashes=[adb("shell","sha256sum",p) for p in sources]
+    originals=[decode_png((OUT/f"StudioQA-{i}.png").read_bytes()) for i in [1,2]]
+    def paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+    def export(percent):
+        tap(f"{percent}%")
+        capture("49-compare-split-"+str(percent),f"Split position: {percent}%")
+        before=paths()
+        tap("Export comparison")
+        scroll_dialog_to("Save")
+        tap("Save",bottom=True)
+        for _ in range(25):
+            for remote in sorted(paths()-before):
+                local=OUT/f"49-compare-output-{percent}.png"
+                adb("pull",remote,str(local))
+                blob=local.read_bytes()
+                if not blob.startswith(b"\x89PNG\r\n\x1a\n") or struct.unpack(">II",blob[16:24])!=(768,512): continue
+                w,h,c,rows=decode_png(blob)
+                checked=0
+                for yf in (.2,.5,.8):
+                    for xf in (.1,.4,.6,.9):
+                        x,y=int(w*xf),int(h*yf)
+                        reference=originals[0 if xf<percent/100 else 1]
+                        sc,srows=reference[2],reference[3]
+                        assert max(abs(a-b) for a,b in zip(rows[y][x*c:x*c+3],srows[y][x*sc:x*sc+3]))<=3,(percent,x,y,"actual split differs")
+                        checked+=1
+                assert checked==12
+                time.sleep(8)
+                return
+            time.sleep(2)
+        raise AssertionError("Missing full resolution comparison PNG")
+    export(25)
+    export(75)
+    tap("Modes")
+    tap("Side By Side")
+    capture("49-compare-side","Comparison modes")
+    tap("Toggle Tap")
+    capture("49-compare-tap","Comparison modes")
+    tap("Transparency")
+    tap("Adjust")
+    tap("50%")
+    capture("49-compare-blend","Blend position: 50%")
+    tap("Modes")
+    tap("Pixel By Pixel")
+    capture("49-compare-pixel","Comparison modes")
+    tap("Adjust")
+    capture("49-compare-threshold","Difference threshold")
+    assert [adb("shell","sha256sum",p) for p in sources]==hashes,"Compare changed originals"
+    print("PASS: real full-resolution 25%/75% comparison PNGs match the two source photos at all sample points; all modes and source preservation",flush=True)
+
+
 def batch():
     open_picker(2)
     find_action("Batch Rename")
@@ -1649,10 +1714,11 @@ def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
         "gallery-ai": {"ai-studio"},
         "gallery-collage": {"collage-studio"},
+        "gallery-compare": {"compare-studio"},
         "gallery-core": {"ready-to-upload","batch-studio","tools","native-multi-picker","legacy-tool-picker","workflow-menu-gallery","pdf-entry-audit","compress-export","editor","compare","pdf-workspace","pdf-remove-pages"},
         "gallery-editor": {"curves-studio","resize-convert","limits","format","image-cutting","background-remover","filter-studio","draw-studio","native-batch-rename"},
     }

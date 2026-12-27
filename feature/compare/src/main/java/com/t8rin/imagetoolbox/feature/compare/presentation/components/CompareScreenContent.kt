@@ -43,13 +43,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.Button
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +61,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -89,6 +91,8 @@ import com.t8rin.imagetoolbox.core.resources.icons.Tune
 import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsState
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
 import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
 import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 import com.t8rin.imagetoolbox.core.domain.utils.humanFileSize
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.rememberFileSize
@@ -137,6 +141,7 @@ internal fun CompareScreenContent(
     imagePicker: ImagePicker,
     isLabelsEnabled: Boolean,
     createPixelByPixelTransformation: () -> Transformation,
+    onExport: () -> Unit,
     contentPadding: PaddingValues
 ) {
     var showOneTimeImagePickingDialog by rememberSaveable { mutableStateOf(false) }
@@ -191,7 +196,7 @@ internal fun CompareScreenContent(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Tune,
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.properties)
                         )
                     }
 
@@ -323,18 +328,17 @@ internal fun CompareScreenContent(
 
             val frameShape = RoundedCornerShape(20.dp)
             if (isPortrait) {
-                Column {
-                    CompareSelectionButtons(
-                        value = compareType,
-                        onValueChange = onCompareTypeSelected,
-                        isPortrait = true,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)
-                    )
+                var section by rememberSaveable { mutableIntStateOf(0) }
+                val splitMode = compareType == CompareType.Slide || compareType == CompareType.Transparency
+                val exportAvailable = compareType == CompareType.Slide || compareType == CompareType.PixelByPixel
+                Column(
+                    Modifier.fillMaxSize().padding(horizontal = 10.dp).navigationBarsPadding(),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .padding(14.dp)
                             .clip(frameShape)
                             .background(GlassNoir.brush(GlassSurface.Card))
                             .border(1.dp, MaterialTheme.colorScheme.outline, frameShape)
@@ -364,80 +368,129 @@ internal fun CompareScreenContent(
                         scoreBadge()
                     }
 
-                    val showButtonsAtTheTop =
-                        compareType != CompareType.Tap && compareType != CompareType.SideBySide
-
-                    if (LocalScreenSize.current.height > 540.dp) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                        StudioJellyGrid(
+                            labels = listOf(
+                                stringResource(R.string.studio_compare_modes),
+                                stringResource(R.string.studio_compare_adjust),
+                                stringResource(R.string.studio_compare_details)
+                            ),
+                            selectedIndex = section,
+                            columns = 3,
+                            onSelect = { section = it },
+                            modifier = Modifier.padding(4.dp)
+                        )
+                    }
+                    val panelHeight = (LocalScreenSize.current.height * .32f).coerceIn(144.dp, 250.dp)
+                    androidx.compose.runtime.key(section) {
+                        Column(
+                            Modifier.fillMaxWidth().heightIn(max = panelHeight)
+                                .enhancedVerticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            listOf(
-                                R.string.compare_animation_before to bitmapPair.first,
-                                R.string.compare_animation_after to bitmapPair.second
-                            ).forEach { (label, entry) ->
-                                GlassPanel(Modifier.weight(1f), radius = 16.dp) {
-                                    Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                                        Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
-                                        val bytes = rememberFileSize(entry?.uri)
-                                        Text(
-                                            if (bytes > 0) humanFileSize(bytes) else stringResource(R.string.studio_compress_unavailable),
-                                            style = MaterialTheme.typography.titleLarge
+                            if (section == 0) {
+                                GlassProcessingSection(stringResource(R.string.studio_compare_choose_mode)) {
+                                    CompareSelectionButtons(
+                                        value = compareType,
+                                        onValueChange = onCompareTypeSelected,
+                                        isPortrait = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            } else if (section == 1) {
+                                if (splitMode) {
+                                    GlassProcessingSection(
+                                        stringResource(if (compareType == CompareType.Slide)
+                                            R.string.studio_compare_split else R.string.studio_compare_opacity,
+                                            progressState.floatValue.toInt())
+                                    ) {
+                                        val presets = listOf(25f, 50f, 75f)
+                                        StudioJellyGrid(
+                                            labels = presets.map { stringResource(R.string.studio_compare_percent, it.toInt()) },
+                                            selectedIndex = presets.indexOf(progressState.floatValue),
+                                            columns = 3,
+                                            onSelect = { index ->
+                                                progressState.floatValue = presets[index]
+                                                onCompareProgressChange(presets[index])
+                                            }
                                         )
+                                        EnhancedSlider(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            value = progressState.floatValue,
+                                            onValueChange = { progressState.floatValue = it },
+                                            onValueChangeFinished = { onCompareProgressChange(progressState.floatValue) },
+                                            valueRange = 0f..100f,
+                                            isAnimated = false
+                                        )
+                                    }
+                                } else if (compareType == CompareType.PixelByPixel) {
+                                    GlassProcessingSection(stringResource(R.string.studio_compare_threshold_title)) {
+                                        EnhancedSlider(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            value = progressState.floatValue,
+                                            onValueChange = { progressState.floatValue = it },
+                                            onValueChangeFinished = { onCompareProgressChange(progressState.floatValue) },
+                                            valueRange = 0f..100f,
+                                            isAnimated = false
+                                        )
+                                        Text(stringResource(R.string.studio_compare_pixel_tip), style = MaterialTheme.typography.bodySmall)
+                                    }
+                                } else {
+                                    GlassProcessingSection(stringResource(R.string.studio_compare_adjust)) {
+                                        Text(stringResource(R.string.studio_compare_gesture_tip), style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            } else {
+                                val beforeBytes = rememberFileSize(bitmapPair.first?.uri)
+                                val afterBytes = rememberFileSize(bitmapPair.second?.uri)
+                                GlassProcessingSection(stringResource(R.string.studio_compare_file_details)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        listOf(
+                                            Triple(R.string.compare_animation_before, bitmapPair.first, beforeBytes),
+                                            Triple(R.string.compare_animation_after, bitmapPair.second, afterBytes)
+                                        ).forEach { (label, entry, bytes) ->
+                                            GlassPanel(Modifier.weight(1f), radius = 14.dp) {
+                                                Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                                                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
+                                                    Text(if (bytes > 0) humanFileSize(bytes) else stringResource(R.string.studio_compress_unavailable),
+                                                        style = MaterialTheme.typography.titleMedium)
+                                                    entry?.image?.let { bitmap ->
+                                                        Text(stringResource(R.string.studio_compare_dimensions, bitmap.width, bitmap.height),
+                                                            style = MaterialTheme.typography.bodySmall)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (beforeBytes > 0 && afterBytes > 0) {
+                                        val change = afterBytes - beforeBytes
+                                        val sign = if (change > 0) "+" else if (change < 0) "−" else ""
+                                        Text(stringResource(R.string.studio_compare_file_delta,
+                                            sign + humanFileSize(kotlin.math.abs(change))), style = MaterialTheme.typography.titleSmall)
+                                        Text(stringResource(R.string.studio_compare_file_tip), style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
                             }
                         }
                     }
-                    BottomAppBar(
-                        containerColor = BottomAppBarDefaults.containerColor.toAmoled(),
-                        modifier = Modifier
-                            .drawHorizontalStroke(
-                                top = true,
-                                enabled = !showButtonsAtTheTop
-                            )
-                            .appBackgroundBehind(),
-                        floatingActionButton = {
+                    GlassPanel(Modifier.fillMaxWidth().padding(bottom = 4.dp), surface = GlassSurface.Navigation) {
+                        Row(Modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
                             EnhancedFloatingActionButton(
                                 onClick = imagePicker::pickImage,
-                                onLongClick = {
-                                    showOneTimeImagePickingDialog = true
-                                },
+                                onLongClick = { showOneTimeImagePickingDialog = true }
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.AddPhotoAlt,
-                                    contentDescription = stringResource(R.string.pick_image_alt)
-                                )
+                                Icon(Icons.Rounded.AddPhotoAlt, contentDescription = stringResource(R.string.pick_image_alt))
                             }
-                        },
-                        actions = {
-                            AnimatedContent(
-                                targetState = !showButtonsAtTheTop
-                            ) { showButtons ->
-                                if (showButtons) {
-                                    Text(
-                                        text = stringResource(compareType.title),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 16.dp)
-                                    )
-                                } else {
-                                    EnhancedSlider(
-                                        modifier = Modifier
-                                            .padding(horizontal = 16.dp)
-                                            .weight(100f, true)
-                                            .offset(y = (-2).dp),
-                                        value = progressState.floatValue,
-                                        onValueChange = { progressState.floatValue = it },
-                                        onValueChangeFinished = {
-                                            onCompareProgressChange(progressState.floatValue)
-                                        },
-                                        valueRange = 0f..100f,
-                                        isAnimated = false
-                                    )
-                                }
+                            Button(
+                                onClick = onExport, enabled = exportAvailable,
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(28.dp)
+                            ) {
+                                Text(stringResource(R.string.studio_compare_export))
                             }
                         }
-                    )
+                    }
                 }
             } else {
                 Row {

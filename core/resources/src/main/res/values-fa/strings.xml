@@ -10487,4 +10487,19 @@
     <string name="studio_collage_saved">سبک‌های ذخیره‌شده</string>
     <string name="studio_collage_output">تنظیمات خروجی</string>
     <string name="studio_collage_project">پروژهٔ قابل ویرایش</string>
+    <string name="studio_compare_modes">حالت‌ها</string>
+    <string name="studio_compare_details">جزئیات</string>
+    <string name="studio_compare_choose_mode">حالت‌های مقایسه</string>
+    <string name="studio_compare_split">موقعیت تقسیم: %1$d٪</string>
+    <string name="studio_compare_opacity">موقعیت ترکیب: %1$d٪</string>
+    <string name="studio_compare_percent">%1$d٪</string>
+    <string name="studio_compare_threshold_title">آستانهٔ تفاوت</string>
+    <string name="studio_compare_pixel_tip">برای رنگ و معیارهای شباهت، تنظیمات روی بوم را لمس کنید.</string>
+    <string name="studio_compare_file_details">جزئیات عکس‌ها</string>
+    <string name="studio_compare_dimensions">پیش‌نمایش: %1$d × %2$d پیکسل</string>
+    <string name="studio_compare_file_delta">تغییر حجم فایل: %1$s</string>
+    <string name="studio_compare_file_tip">بر اساس فایل‌های انتخابی؛ این عدد معیار کیفیت تصویر نیست.</string>
+    <string name="studio_compare_export">خروجی مقایسه</string>
+    <string name="studio_compare_adjust">تنظیم</string>
+    <string name="studio_compare_gesture_tip">با حرکت‌های روی بوم هر دو تصویر را بررسی کنید.</string>
 </resources>

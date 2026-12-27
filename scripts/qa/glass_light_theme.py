@@ -158,6 +158,42 @@ def collage(mode):
     print("PASS: actual Persian RTL Collage layout, quick frame and output",mode,median,flush=True)
 
 
+def compare_studio(mode):
+    adb("shell","cmd","uimode","night",mode)
+    time.sleep(2)
+    fa_open("Compare","مقایسه")
+    raw=read_ui()
+    if not find(raw,"StudioQA-1.png"):
+        if find(raw,"انتخاب عکس‌ها"): tap("انتخاب عکس‌ها",bottom=True)
+    wait_for("StudioQA-1.png")
+    tap("StudioQA-1.png")
+    tap("StudioQA-2.png")
+    tap("انتخاب",bottom=True)
+    label="حالت‌های مقایسه"
+    capture("49-fa-compare-modes-"+mode,label)
+    raw=read_ui()
+    cx,cy=bounds(find(raw,label)[0])
+    w,h,c,rows=decode_png((OUT/("49-fa-compare-modes-"+mode+".png")).read_bytes())
+    assert cx>w/2,"Compare heading is not RTL"
+    samples=sorted(sum(rows[y][x*c:x*c+3])/3 for y in range(cy-6,cy+7,2)
+                   for x in range(int(w*.10),int(w*.22),3))
+    median=samples[len(samples)//2]
+    assert (median>190 if mode=="no" else median<105),(mode,median,"Compare glass theme mismatch")
+    tap("تنظیم")
+    raw=read_ui()
+    if find(raw,"موقعیت تقسیم: ۵۰٪"):
+        capture("49-fa-compare-adjust-"+mode,"موقعیت تقسیم: ۵۰٪")
+        tap("۲۵٪")
+        capture("49-fa-compare-25-"+mode,"موقعیت تقسیم: ۲۵٪")
+    else:
+        capture("49-fa-compare-adjust-"+mode,"موقعیت تقسیم: 50٪")
+        tap("25٪")
+        capture("49-fa-compare-25-"+mode,"موقعیت تقسیم: 25٪")
+    tap("جزئیات")
+    capture("49-fa-compare-details-"+mode,"جزئیات عکس‌ها")
+    print("PASS: Persian RTL comparison tabs, real split and file details",mode,median,flush=True)
+
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -170,6 +206,6 @@ if __name__=="__main__":
     modes = ("no","yes")
     if "--mode" in sys.argv[2:]:
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
-    for check in (cutter, draw, curves, ai_studio, collage):
+    for check in (cutter, draw, curves, ai_studio, collage, compare_studio):
         for mode in modes:
             check(mode)

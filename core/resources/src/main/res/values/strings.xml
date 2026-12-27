@@ -10495,4 +10495,19 @@
     <string name="studio_collage_saved">Saved styles</string>
     <string name="studio_collage_output">Output settings</string>
     <string name="studio_collage_project">Editable project</string>
+    <string name="studio_compare_modes">Modes</string>
+    <string name="studio_compare_details">Details</string>
+    <string name="studio_compare_choose_mode">Comparison modes</string>
+    <string name="studio_compare_split">Split position: %1$d%%</string>
+    <string name="studio_compare_opacity">Blend position: %1$d%%</string>
+    <string name="studio_compare_percent">%1$d%%</string>
+    <string name="studio_compare_threshold_title">Difference threshold</string>
+    <string name="studio_compare_pixel_tip">Tap the canvas settings icon for color and similarity metrics.</string>
+    <string name="studio_compare_file_details">Photo details</string>
+    <string name="studio_compare_dimensions">Preview: %1$d × %2$d px</string>
+    <string name="studio_compare_file_delta">File size change: %1$s</string>
+    <string name="studio_compare_file_tip">Based on the selected files; this does not measure image quality.</string>
+    <string name="studio_compare_export">Export comparison</string>
+    <string name="studio_compare_adjust">Adjust</string>
+    <string name="studio_compare_gesture_tip">Use the canvas gestures to inspect both images.</string>
 </resources>

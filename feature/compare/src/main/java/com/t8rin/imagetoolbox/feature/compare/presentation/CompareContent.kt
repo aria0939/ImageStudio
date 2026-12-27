@@ -173,6 +173,7 @@ private fun CompareGlassBody(component: CompareComponent) {
                 pixelByPixelCompareState = component.pixelByPixelCompareState,
                 onPixelByPixelCompareStateChange = component::updatePixelByPixelCompareState,
                 createPixelByPixelTransformation = component::createPixelByPixelTransformation,
+                onExport = { showShareSheet = true },
                 contentPadding = contentPadding
             )
         }
