@@ -10456,4 +10456,26 @@
     <string name="studio_curves_contrast">Deep contrast</string>
     <string name="studio_curves_matte">Soft matte</string>
     <string name="studio_curves_preset_files">Curve preset files</string>
+
+    <string name="studio_ai_title">AI Studio</string>
+    <string name="studio_ai_model_tab">Model</string>
+    <string name="studio_ai_tune_tab">Adjust</string>
+    <string name="studio_ai_export_tab">Export</string>
+    <string name="studio_ai_model_title">Choose your model</string>
+    <string name="studio_ai_model_tip">Choose a model for your task. Check its download size and recommended memory first.</string>
+    <string name="studio_ai_next_title">Next step</string>
+    <string name="studio_ai_next_generator">Use Adjust to write the prompt and choose image settings, then Create.</string>
+    <string name="studio_ai_next_process">Use Adjust for model settings, then preview or save the processed images.</string>
+    <string name="studio_ai_export_title">Output format</string>
+    <string name="studio_ai_tune_title">Model settings</string>
+    <string name="studio_ai_tune_tip">Available controls depend on the selected model.</string>
+    <string name="studio_ai_home_edit">Edit with AI</string>
+    <string name="studio_ai_home_create">Create with AI</string>
+    <string name="studio_ai_library_title">Model library</string>
+    <string name="studio_ai_all">All</string>
+    <string name="studio_ai_ready">Installed</string>
+    <string name="studio_ai_ram_fit">RAM fit</string>
+    <string name="studio_ai_library_counts">%1$d installed · %2$d available</string>
+    <string name="studio_ai_ram_tip">Only models with a known memory recommendation within device RAM. This does not guarantee successful processing.</string>
+    <string name="studio_ai_preview_action">Preview result</string>
 </resources>

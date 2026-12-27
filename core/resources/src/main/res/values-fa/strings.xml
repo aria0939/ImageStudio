@@ -10448,4 +10448,26 @@
     <string name="studio_curves_contrast">کنتراست عمیق</string>
     <string name="studio_curves_matte">مات ملایم</string>
     <string name="studio_curves_preset_files">فایل پیش‌تنظیم منحنی</string>
+
+    <string name="studio_ai_title">استودیوی هوش مصنوعی</string>
+    <string name="studio_ai_model_tab">مدل</string>
+    <string name="studio_ai_tune_tab">تنظیمات</string>
+    <string name="studio_ai_export_tab">خروجی</string>
+    <string name="studio_ai_model_title">انتخاب مدل</string>
+    <string name="studio_ai_model_tip">مدل مناسب کار خود را انتخاب کنید. ابتدا حجم دانلود و حافظهٔ پیشنهادی را بررسی کنید.</string>
+    <string name="studio_ai_next_title">مرحلهٔ بعد</string>
+    <string name="studio_ai_next_generator">در تنظیمات، متن درخواست و مشخصات تصویر را تعیین کنید و سپس آن را بسازید.</string>
+    <string name="studio_ai_next_process">در تنظیمات، گزینه‌های مدل را تغییر دهید و سپس تصاویر پردازش‌شده را پیش‌نمایش یا ذخیره کنید.</string>
+    <string name="studio_ai_export_title">قالب خروجی</string>
+    <string name="studio_ai_tune_title">تنظیمات مدل</string>
+    <string name="studio_ai_tune_tip">گزینه‌های موجود به مدل انتخاب‌شده بستگی دارند.</string>
+    <string name="studio_ai_home_edit">ویرایش هوشمند</string>
+    <string name="studio_ai_home_create">ساخت تصویر هوشمند</string>
+    <string name="studio_ai_library_title">کتابخانهٔ مدل‌ها</string>
+    <string name="studio_ai_all">همه</string>
+    <string name="studio_ai_ready">نصب‌شده</string>
+    <string name="studio_ai_ram_fit">متناسب با رم</string>
+    <string name="studio_ai_library_counts">%1$d نصب‌شده · %2$d قابل دریافت</string>
+    <string name="studio_ai_ram_tip">فقط مدل‌هایی که حافظهٔ پیشنهادی مشخص و متناسب با رم دستگاه دارند. این فیلتر موفقیت پردازش را تضمین نمی‌کند.</string>
+    <string name="studio_ai_preview_action">پیش‌نمایش نتیجه</string>
 </resources>

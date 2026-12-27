@@ -96,6 +96,37 @@ def curves(mode):
     capture("46-fa-curves-export-"+mode,"قالب تصویر")
     print("PASS: actual Persian RTL Curves and native look in",mode,"theme",flush=True)
 
+def ai_studio(mode):
+    adb("shell","cmd","uimode","night",mode)
+    time.sleep(2)
+    fa_open("AI Tools","ابزارهای هوش مصنوعی")
+    raw=read_ui()
+    if find(raw,"پردازش تصاویر") and not find(raw,"StudioQA-1.png"):
+        capture("47-fa-ai-home-"+mode,"ویرایش هوشمند")
+        tap("پردازش تصاویر")
+    wait_for("StudioQA-1.png")
+    tap("StudioQA-1.png")
+    tap("انتخاب",bottom=True)
+    label="انتخاب مدل"
+    capture("47-fa-ai-model-"+mode,label)
+    raw=read_ui()
+    w,h,c,rows=decode_png((OUT/("47-fa-ai-model-"+mode+".png")).read_bytes())
+    cx,cy=bounds(find(raw,label)[0])
+    assert cx>w/2,"AI Studio model heading is not RTL"
+    samples=sorted(sum(rows[y][x*c:x*c+3])/3 for y in range(cy-6,cy+7,2)
+                   for x in range(int(w*.10),int(w*.22),3))
+    median=samples[len(samples)//2]
+    assert (median>190 if mode=="no" else median<105),(mode,median,"AI Studio glass theme mismatch")
+    tap("مدل فعال")
+    capture("47-fa-ai-library-"+mode,"کتابخانهٔ مدل‌ها")
+    tap("نصب‌شده")
+    capture("47-fa-ai-installed-"+mode,"کتابخانهٔ مدل‌ها")
+    tap("بستن",bottom=True)
+    tap("خروجی")
+    capture("47-fa-ai-export-"+mode,"قالب خروجی")
+    print("PASS: localized RTL AI Studio model library and Export",mode,median,flush=True)
+
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -110,3 +141,5 @@ if __name__=="__main__":
     draw("yes")
     curves("no")
     curves("yes")
+    ai_studio("no")
+    ai_studio("yes")

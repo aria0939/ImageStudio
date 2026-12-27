@@ -17,6 +17,9 @@
 
 package com.t8rin.imagetoolbox.feature.ai_tools.presentation.components
 
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,7 +59,7 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlin.math.roundToInt
 
 @Composable
-internal fun AiToolsControls(component: AiToolsComponent) {
+internal fun AiToolsControls(component: AiToolsComponent, section: Int) {
     val selectedModel by component.selectedModel.collectAsStateWithLifecycle()
     val downloadedModels by component.downloadedModels.collectAsStateWithLifecycle()
     val notDownloadedModels by component.notDownloadedModels.collectAsStateWithLifecycle()
@@ -69,19 +72,66 @@ internal fun AiToolsControls(component: AiToolsComponent) {
     val fixedTileSize = selectedModel?.fixedTileSize
     val isChunkable = isModelChunkable && (params.enableChunking || fixedTileSize != null)
 
-    NeuralModelSelector(
-        value = selectedModel,
-        isGenerator = isGenerator,
-        onSelectModel = component::selectModel,
-        onDownloadModel = component::downloadModel,
-        onDeleteModel = component::deleteModel,
-        onImportModel = component::importModel,
-        downloadedModels = downloadedModels,
-        notDownloadedModels = notDownloadedModels,
-        downloadProgresses = component.downloadProgresses,
-        occupiedStorageSize = occupiedStorageSize,
-        onCancelDownload = component::cancelDownload
-    )
+    if (section == 0) {
+        GlassProcessingSection(stringResource(R.string.studio_ai_model_title)) {
+            Text(
+                stringResource(R.string.studio_ai_model_tip),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            NeuralModelSelector(
+                value = selectedModel,
+                isGenerator = isGenerator,
+                onSelectModel = component::selectModel,
+                onDownloadModel = component::downloadModel,
+                onDeleteModel = component::deleteModel,
+                onImportModel = component::importModel,
+                downloadedModels = downloadedModels,
+                notDownloadedModels = notDownloadedModels,
+                downloadProgresses = component.downloadProgresses,
+                occupiedStorageSize = occupiedStorageSize,
+                onCancelDownload = component::cancelDownload
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        if (selectedModel?.isAiDetector == true) {
+            InfoContainer(
+                text = stringResource(R.string.ai_detector_disclaimer),
+                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(0.4f),
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(0.8f)
+            )
+        } else {
+            GlassProcessingSection(stringResource(R.string.studio_ai_next_title)) {
+                Text(stringResource(if (isGenerator) R.string.studio_ai_next_generator else R.string.studio_ai_next_process),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            }
+        }
+        return
+    }
+
+    if (section == 2) {
+        GlassProcessingSection(stringResource(R.string.studio_ai_export_title)) {
+            if (selectedModel?.isAiDetector == true) {
+                Text(stringResource(R.string.ai_detector_disclaimer),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                ImageFormatSelector(
+                    value = component.imageFormat,
+                    entries = if (component.requiresAlphaOutput) ImageFormatGroup.alphaContainedEntries
+                        else ImageFormatGroup.entries,
+                    onValueChange = component::setImageFormat,
+                    onAutoClick = { component.setImageFormat(null) }
+                )
+            }
+        }
+        return
+    }
+
+    GlassProcessingSection(stringResource(R.string.studio_ai_tune_title)) {
+        Text(stringResource(R.string.studio_ai_tune_tip),
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (selectedModel == null && !isGenerator) return
 
     if (isDiffusion) {
         Spacer(Modifier.height(8.dp))
@@ -262,14 +312,4 @@ internal fun AiToolsControls(component: AiToolsComponent) {
 
     Spacer(Modifier.height(8.dp))
 
-    ImageFormatSelector(
-        value = component.imageFormat,
-        entries = if (component.requiresAlphaOutput) {
-            ImageFormatGroup.alphaContainedEntries
-        } else {
-            ImageFormatGroup.entries
-        },
-        onValueChange = component::setImageFormat,
-        onAutoClick = { component.setImageFormat(null) }
-    )
 }

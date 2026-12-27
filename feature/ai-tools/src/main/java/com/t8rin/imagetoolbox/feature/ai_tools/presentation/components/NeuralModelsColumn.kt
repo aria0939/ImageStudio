@@ -107,7 +107,8 @@ internal fun NeuralModelsColumn(
     onImportModel: (Uri) -> Unit,
     downloadProgresses: Map<String, DownloadProgress>,
     occupiedStorageSize: Long,
-    onCancelDownload: (NeuralModel) -> Unit
+    onCancelDownload: (NeuralModel) -> Unit,
+    catalogHeader: @Composable () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
 
@@ -130,13 +131,9 @@ internal fun NeuralModelsColumn(
         }
     }.value
 
-    val scrollToSelected = suspend {
-        downloadedModels.indexOf(selectedModel).takeIf {
-            it != -1
-        }.let {
-            listState.animateScrollToItem(it ?: 0)
-        }
-    }
+    // Catalog scopes are controls, not list data. Always preserve their discoverability
+    // when the model list changes, including when a download completes.
+    val scrollToSelected = suspend { listState.animateScrollToItem(0) }
 
     var isSelectRequested by remember {
         mutableStateOf(false)
@@ -176,6 +173,7 @@ internal fun NeuralModelsColumn(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         flingBehavior = enhancedFlingBehavior()
     ) {
+        item { catalogHeader() }
         item {
             PreferenceItem(
                 title = stringResource(R.string.import_model),
@@ -565,7 +563,7 @@ internal fun NeuralModelsColumn(
             )
         }
 
-        if (downloadedModels.isEmpty() && notDownloadedModels.isEmpty()) {
+        if (importedModels.isEmpty() && downloadedModels.isEmpty() && notDownloadedModels.isEmpty()) {
             item {
                 Column(
                     modifier = Modifier

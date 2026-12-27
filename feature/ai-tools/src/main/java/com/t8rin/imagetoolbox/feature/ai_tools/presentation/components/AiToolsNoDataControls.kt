@@ -17,6 +17,12 @@
 
 package com.t8rin.imagetoolbox.feature.ai_tools.presentation.components
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -72,22 +78,26 @@ internal fun AiToolsNoDataControls(
         flingBehavior = enhancedFlingBehavior()
     ) {
         item {
-            PreferenceItem(
+            GlassProcessingSection(stringResource(R.string.studio_ai_home_edit)) {
+                PreferenceItem(
                 onClick = onPickImage,
                 startIcon = Icons.Outlined.ImagesMode,
                 title = stringResource(R.string.ai_process_images),
                 subtitle = stringResource(R.string.ai_process_images_sub),
                 modifier = Modifier.fillMaxWidth()
-            )
+                )
+            }
         }
         item {
-            PreferenceItem(
+            GlassProcessingSection(stringResource(R.string.studio_ai_home_create)) {
+                PreferenceItem(
                 onClick = onGenerate,
                 startIcon = Icons.Outlined.WandStars,
                 title = stringResource(R.string.sd_txt2img),
                 subtitle = stringResource(R.string.sd_txt2img_sub),
                 modifier = Modifier.fillMaxWidth()
-            )
+                )
+            }
         }
     }
 }

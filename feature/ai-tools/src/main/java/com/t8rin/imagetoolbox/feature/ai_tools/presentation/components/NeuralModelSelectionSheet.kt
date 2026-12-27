@@ -17,6 +17,11 @@
 
 package com.t8rin.imagetoolbox.feature.ai_tools.presentation.components
 
+import androidx.compose.ui.unit.sp
+import com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingSection
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.widget.other.rememberDeviceRam
+import com.t8rin.imagetoolbox.core.ui.widget.other.isBelowRecommendedRam
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -79,6 +84,9 @@ internal fun NeuralModelSelectionSheet(
     var keywordFilter by rememberSaveable {
         mutableStateOf("")
     }
+
+    var catalogScope by rememberSaveable(isGenerator) { mutableStateOf(0) }
+    val totalRam = rememberDeviceRam()
 
     var showFilterSheet by rememberSaveable {
         mutableStateOf(false)
@@ -159,12 +167,48 @@ internal fun NeuralModelSelectionSheet(
                 keywordFilter = keywordFilter
             ).value
 
-            key(typeFilters, speedFilters, ramFilters, keywordFilter) {
+            // RAM is the same total-memory estimate as the model's existing warning.
+            // Unknown requirements are not presented as verified compatible.
+            val readyModels = filteredDownloadedModels
+            val availableModels = filteredNotDownloadedModels
+            fun fits(model: NeuralModel): Boolean = totalRam > 0 &&
+                model.recommendedRamGb?.let { !totalRam.isBelowRecommendedRam(it) } == true
+            val shownReady = if (catalogScope == 2) readyModels.filter(::fits) else readyModels
+            val shownAvailable = when (catalogScope) {
+                1 -> emptyList()
+                2 -> availableModels.filter(::fits)
+                else -> availableModels
+            }
+
+            key(typeFilters, speedFilters, ramFilters, keywordFilter, catalogScope) {
                 NeuralModelsColumn(
                     selectedModel = selectedModel,
                     isGenerator = isGenerator,
-                    downloadedModels = filteredDownloadedModels,
-                    notDownloadedModels = filteredNotDownloadedModels,
+                    downloadedModels = shownReady,
+                    notDownloadedModels = shownAvailable,
+                    catalogHeader = {
+                        GlassProcessingSection(stringResource(R.string.studio_ai_library_title)) {
+                            StudioJellyGrid(
+                                labels = listOf(
+                                    stringResource(R.string.studio_ai_all),
+                                    stringResource(R.string.studio_ai_ready),
+                                    stringResource(R.string.studio_ai_ram_fit)
+                                ),
+                                selectedIndex = catalogScope, columns = 3,
+                                onSelect = { catalogScope = it }
+                            )
+                            Text(
+                                stringResource(R.string.studio_ai_library_counts, shownReady.size, shownAvailable.size),
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (catalogScope == 2) Text(
+                                stringResource(R.string.studio_ai_ram_tip),
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
                     onSelectModel = onSelectModel,
                     onDownloadModel = onDownloadModel,
                     onDeleteModel = onDeleteModel,

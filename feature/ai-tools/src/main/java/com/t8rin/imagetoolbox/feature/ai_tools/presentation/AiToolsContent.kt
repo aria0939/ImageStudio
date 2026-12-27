@@ -17,6 +17,12 @@
 
 package com.t8rin.imagetoolbox.feature.ai_tools.presentation
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Row
@@ -157,7 +163,29 @@ fun AiToolsContent(
         val showGenerateButton = isGenerator && !resultsVisible
         val aiDetectionResultsVisible = currentResultsMode == ResultsMode.AiDetection
         val showImagePreview = !resultsVisible && hasInput && !isGenerator
+        var section by rememberSaveable(isGenerator) { mutableStateOf(0) }
+        val listState = rememberLazyListState()
+        LaunchedEffect(section) { listState.scrollToItem(0) }
         AdaptiveLayoutScreen(
+            listState = listState,
+            contentPadding = 12.dp,
+            underTopAppBarContent = if (!isNoData && !resultsVisible) {
+                {
+                    GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                        StudioJellyGrid(
+                            labels = listOf(
+                                stringResource(R.string.studio_ai_model_tab),
+                                stringResource(R.string.studio_ai_tune_tab),
+                                stringResource(R.string.studio_ai_export_tab)
+                            ),
+                            selectedIndex = section,
+                            columns = 3,
+                            onSelect = { section = it },
+                            modifier = Modifier.padding(4.dp)
+                        )
+                    }
+                }
+            } else null,
             shouldDisableBackHandler = isNoData && !component.haveChanges,
             title = {
                 Row(
@@ -165,7 +193,7 @@ fun AiToolsContent(
                     modifier = Modifier.marquee()
                 ) {
                     Text(
-                        text = stringResource(R.string.ai_tools)
+                        text = stringResource(R.string.studio_ai_title)
                     )
                     EnhancedBadge(
                         content = {
@@ -246,7 +274,7 @@ fun AiToolsContent(
                         )
                     }
 
-                    ResultsMode.None -> AiToolsControls(component = component)
+                    ResultsMode.None -> AiToolsControls(component = component, section = section)
                 }
             },
             enableNoDataScroll = false,
@@ -272,6 +300,7 @@ fun AiToolsContent(
                     BottomButtonsBlock(
                         isNoData = isNoData,
                         showNullDataButtonAsContainer = true,
+                        emptyIntakeInContent = true,
                         isPrimaryButtonVisible = showGenerateButton || canProcess || resultsVisible,
                         isPrimaryButtonEnabled = !showGenerateButton || canProcess,
                         isSecondaryButtonVisible = !resultsVisible && !isGenerator,
@@ -293,7 +322,7 @@ fun AiToolsContent(
                             stringResource(R.string.create)
                         } else if (isAiDetectionMode) {
                             stringResource(R.string.ai_detector_analyze)
-                        } else "",
+                        } else stringResource(R.string.save),
                         middleFab = if (showImagePreview && canProcess && !isAiDetectionMode) {
                             {
                                 EnhancedFloatingActionButton(
@@ -302,7 +331,7 @@ fun AiToolsContent(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Preview,
-                                        contentDescription = null
+                                        contentDescription = stringResource(R.string.studio_ai_preview_action)
                                     )
                                 }
                             }

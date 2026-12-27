@@ -1506,11 +1506,88 @@ def curves_studio():
     print("PASS: native lift shadows changes pixels, undo restores and redo reapplies full PNG; source unchanged",changed,undone,redone,delta,flush=True)
 
 
+def ai_studio():
+    open_picker(1)
+    find_action("AI Tools")
+    capture("47-ai-studio-model","Choose your model")
+    tap("Active model")
+    capture("47-ai-library-all","Model library")
+    tap("Installed")
+    capture("47-ai-library-installed","Model library")
+    raw=read_ui()
+    assert any(re.fullmatch(r"\d+ installed · 0 available",n.get("text") or "") for n in ET.fromstring(raw).iter("node")), "Installed scope still lists downloadable models"
+    assert not find(raw,"Available Models"),"Downloadable model section leaked into installed scope"
+    scroll_dialog_to("U2NetP")
+    tap("U2NetP")
+    tap("Close",bottom=True)
+    capture("47-ai-selected","U2NetP")
+    tap("Adjust")
+    capture("47-ai-adjust","Model settings")
+    tap("Export")
+    scroll_dialog_to("PNG")
+    tap("PNG")
+    capture("47-ai-export","Output format")
+    # U2NetP is the bundled local model already visible as downloaded in B46.
+    # Run the actual engine and validate a real full-resolution alpha PNG.
+    src="/sdcard/Pictures/StudioQA/StudioQA-1.png"
+    before_sha=adb("shell","sha256sum",src)
+    def paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+    before=paths()
+    tap("Save",bottom=True)
+    verified=False
+    for _ in range(60):
+        for path in sorted(paths()-before):
+            target=OUT/"47-ai-u2netp-output.png"
+            adb("pull",path,str(target))
+            try: w,h,c,rows=decode_png(target.read_bytes())
+            except (ValueError,zlib.error,struct.error): continue
+            if (w,h,c)!=(768,512,4): continue
+            nonopaque=sum(row[x*4+3]<255 for row in rows for x in range(w))
+            assert nonopaque>0,"U2NetP export has no modified alpha"
+            verified=True
+            break
+        if verified: break
+        time.sleep(2)
+    assert verified,"No actual U2NetP alpha export"
+    assert adb("shell","sha256sum",src)==before_sha,"AI save overwrote source"
+    print("PASS: actual U2NetP processed full-size alpha PNG",nonopaque,flush=True)
+    time.sleep(7)
+    tap("Model")
+    tap("Active model")
+    tap("RAM fit")
+    capture("47-ai-library-ram","Model library")
+    ram_tip="Only models with a known memory recommendation within device RAM. This does not guarantee successful processing."
+    wait_for(ram_tip)
+    tap("All")
+    capture("47-ai-library-reset","Model library")
+    tap("Close",bottom=True)
+    launch_home()
+    tap("Tools",bottom=True)
+    wait_for("Find a tool")
+    find_action("AI Tools")
+    capture("47-ai-home","Process images")
+    tap("Create an image")
+    capture("47-ai-generator","Choose your model")
+    tap("Active model")
+    tap("Installed")
+    capture("47-ai-generator-installed","Model library")
+    assert not find(read_ui(),"Available Models")
+    tap("All")
+    capture("47-ai-generator-all","Model library")
+    tap("Close",bottom=True)
+    tap("Adjust")
+    capture("47-ai-generator-adjust","Model settings")
+    scroll_dialog_to("Prompt")
+    snapshot("47-ai-generator-prompt")
+    print("PASS: model scopes, model selection, options, real local processing, and generator workflow",flush=True)
+
+
 def main():
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    for name,fn in [("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]:
+    for name,fn in [("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]:
         try:
             fn()
         except Exception as e:
