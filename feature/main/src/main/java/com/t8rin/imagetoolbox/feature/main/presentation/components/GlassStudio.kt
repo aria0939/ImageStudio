@@ -375,7 +375,7 @@ internal fun GlassStudio(
                             )
                         }
                     }
-                    if (!wide && page != StudioPage.Settings && WindowInsets.ime.getBottom(LocalDensity.current) == 0) navigation(false)
+                    if (!wide && WindowInsets.ime.getBottom(LocalDensity.current) == 0) navigation(false)
                 }
             }
         }
