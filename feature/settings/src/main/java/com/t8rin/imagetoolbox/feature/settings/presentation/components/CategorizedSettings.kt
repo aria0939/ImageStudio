@@ -93,7 +93,8 @@ internal fun CategorizedSettings(
     contentPadding: PaddingValues,
     targetSetting: Setting?,
     targetModifier: Modifier,
-    highlightedContainerColor: Color
+    highlightedContainerColor: Color,
+    drawCatalogBackground: Boolean = true
 ) {
     val settingsState = LocalSettingsState.current
     val compactOrder = listOf(28, 29, 30, 31, 32, 33, 25, 34, 27, 35, 19, 36)
@@ -133,7 +134,7 @@ internal fun CategorizedSettings(
 
             LazyVerticalStaggeredGrid(
                 state = state,
-                modifier = if (group == null) Modifier.background(catalogBackground) else Modifier,
+                modifier = if (group == null && drawCatalogBackground) Modifier.background(catalogBackground) else Modifier,
                 contentPadding = padding,
                 columns = if (group == null) StaggeredGridCells.Fixed(1)
                           else StaggeredGridCells.Adaptive(300.dp),
@@ -189,10 +190,15 @@ private fun StudioSettingsCategoryCard(group: SettingsGroup, onClick: () -> Unit
     val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     val shape = RoundedCornerShape(15.dp)
-    val fill = if (light) Brush.linearGradient(listOf(Color(0xBBFFFFFF), Color(0x66F1F6FF), Color(0x99EAF3FF)))
+    val fill = if (light) Brush.verticalGradient(listOf(Color(0xCEFFFFFF), Color(0x80F5F9FF), Color(0xA8EAF3FF)))
         else GlassNoir.brush(GlassSurface.Card)
     Box(Modifier.fillMaxWidth().shadow(2.dp, shape).clip(shape).background(fill)
-        .border(1.dp, if (light) Color.White.copy(alpha = .83f) else scheme.outline, shape)
+        .border(
+            1.dp,
+            Brush.verticalGradient(if (light) listOf(Color(0xFAFFFFFF), Color(0x88FFFFFF), Color(0xE2FFFFFF))
+                else listOf(scheme.outline, scheme.outline.copy(alpha = .55f))),
+            shape
+        )
         .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 10.dp, vertical = 3.dp),
@@ -217,7 +223,7 @@ private fun StudioSettingsCategoryCard(group: SettingsGroup, onClick: () -> Unit
             }
             if (light && referenceTile != null) {
                 androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(referenceTile), null,
-                    Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)))
+                    Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)))
             } else Box(
                 modifier = Modifier.size(42.dp)
                     .background(GlassNoir.brush(GlassSurface.Hero), tileShape)

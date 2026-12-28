@@ -130,6 +130,8 @@ import com.t8rin.imagetoolbox.core.ui.widget.text.isKeyboardVisibleAsState
 import com.t8rin.imagetoolbox.core.ui.widget.text.marquee
 import com.t8rin.imagetoolbox.core.utils.getString
 import com.t8rin.imagetoolbox.feature.settings.presentation.components.BackupProgressDialog
+import androidx.compose.ui.graphics.luminance
+import com.t8rin.imagetoolbox.feature.settings.presentation.components.settingsCatalogBackdrop
 import com.t8rin.imagetoolbox.feature.settings.presentation.components.CategorizedSettings
 import com.t8rin.imagetoolbox.feature.settings.presentation.components.SearchableSettingItem
 import com.t8rin.imagetoolbox.feature.settings.presentation.components.SettingGroupItem
@@ -325,6 +327,7 @@ fun SettingsContent(
         progress = component.backupProgress
     )
 
+    val showCatalogBackdrop = studioTab && useCategorizedSettings && selectedGroup == null && !showSearch && searchKeyword.isEmpty()
     Scaffold(
         modifier = if (isStandaloneScreen) {
             Modifier
@@ -332,9 +335,14 @@ fun SettingsContent(
                 .nestedScroll(
                     scrollBehavior.nestedScrollConnection
                 )
-        } else if (studioTab) Modifier.fillMaxSize() else Modifier,
+        } else if (studioTab) {
+            Modifier.fillMaxSize().then(
+                if (showCatalogBackdrop) Modifier.settingsCatalogBackdrop(MaterialTheme.colorScheme.background.luminance() > .5f)
+                else Modifier
+            )
+        } else Modifier,
         topBar = {
-            if (studioTab && useCategorizedSettings && selectedGroup == null && !showSearch && searchKeyword.isEmpty()) {
+            if (showCatalogBackdrop) {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -464,7 +472,7 @@ fun SettingsContent(
                 } else null
             )
         },
-        containerColor = if (studioTab && !LocalSettingsState.current.isNightMode) Color(0xFFDFE9FB) else if (isStandaloneScreen) MaterialTheme.colorScheme.surface else Color.Transparent,
+        containerColor = if (showCatalogBackdrop) Color.Transparent else if (studioTab && !LocalSettingsState.current.isNightMode) Color(0xFFDFE9FB) else if (isStandaloneScreen) MaterialTheme.colorScheme.surface else Color.Transparent,
         contentWindowInsets = WindowInsets()
     ) { contentPadding ->
         Box(
@@ -503,7 +511,8 @@ fun SettingsContent(
                         contentPadding = padding,
                         targetSetting = targetSetting,
                         targetModifier = targetModifier,
-                        highlightedContainerColor = highlightedContainerColor
+                        highlightedContainerColor = highlightedContainerColor,
+                        drawCatalogBackground = !showCatalogBackdrop
                     )
                 } else if (haveSettings == null) {
                     LazyVerticalStaggeredGrid(
