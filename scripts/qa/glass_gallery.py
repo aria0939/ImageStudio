@@ -1887,6 +1887,49 @@ def stitch_studio():
     print("PASS: native two-photo strip PNG; exact flush/32px Noir/White seams, undo/redo, vertical layout and unchanged sources",flush=True)
 
 
+def settings_catalog(locale="en", mode="no"):
+    """Real category cards: stacked geometry, actual deep navigation, return and legal notices."""
+    adb("shell","cmd","uimode","night",mode)
+    time.sleep(2)
+    if locale=="fa":
+        from glass_b30_smoke import fa_home
+        fa_home()
+        labels=("تنظیمات","ظاهر","عناصر رابط","نمایش و متن","طرح رنگی","درباره برنامه","تعمیر و نگهداری","مجوزهای منبع باز")
+    else:
+        launch_home()
+        labels=("Settings","Appearance","Interface elements","Display & text","Color scheme","About app","Maintenance","Open Source Licenses")
+    tab,appearance,interface,display,scheme,about,maintenance,licenses=labels
+    tap(tab,bottom=True)
+    tag=f"52-settings-{locale}-{mode}"
+    capture(tag+"-top",appearance)
+    raw=read_ui()
+    nodes=[find(raw,title)[0] for title in (appearance,interface,display)]
+    rs=[tuple(map(int,re.findall(r"\d+",node.get("bounds","")))) for node in nodes]
+    edges=[rect[2 if locale=="fa" else 0] for rect in rs]
+    assert max(edges)-min(edges)<=8,(locale,rs,"The settings cards must form one aligned vertical column")
+    assert rs[0][3]<rs[1][1] and rs[1][3]<rs[2][1],(rs,"Settings cards overlap or form a grid")
+    w,h,c,rows=decode_png((OUT/(tag+"-top.png")).read_bytes())
+    # Sample the quiet edge of the first card: verify the rendered theme, not just system setting.
+    text_y=(rs[0][1]+rs[0][3])//2
+    xs=range(int(w*.09),int(w*.13),2) if locale=="fa" else range(int(w*.79),int(w*.83),2)
+    samples=sorted(sum(rows[y][x*c:x*c+3])/3 for y in range(text_y-4,text_y+5,2) for x in xs)
+    median=samples[len(samples)//2]
+    assert (median>180 if mode=="no" else median<135),(mode,median,"Settings card must follow active light/dark theme")
+    tap(appearance)
+    capture(tag+"-appearance",scheme)
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    wait_for(interface)
+    scroll_dialog_to(about)
+    scroll_dialog_to(maintenance)
+    capture(tag+"-bottom",maintenance)
+    tap(about)
+    scroll_dialog_to(licenses)
+    capture(tag+"-licenses",licenses)
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    wait_for(about)
+    print("PASS: actual single-column Settings card geometry, theme, category navigation and legal notices",locale,mode,median,flush=True)
+
+
 def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
@@ -1929,6 +1972,7 @@ if __name__ == "__main__":
         batch_background()
     elif "--tools-only" in sys.argv[2:]:
         tools()
+        settings_catalog()
         print("PASS: complete focused Tools and cold relaunch regression",flush=True)
     elif "--lane" in sys.argv[2:]:
         main(sys.argv[sys.argv.index("--lane")+1])

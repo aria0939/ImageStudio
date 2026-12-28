@@ -22,17 +22,32 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
+import java.text.NumberFormat
+import java.util.Locale
+import androidx.core.os.ConfigurationCompat
 import androidx.compose.ui.text.style.TextOverflow
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
@@ -61,7 +76,6 @@ import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
 import com.t8rin.imagetoolbox.core.ui.utils.provider.ProvideContainerDefaults
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.enhancedFlingBehavior
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
-import com.t8rin.imagetoolbox.core.ui.widget.preferences.PreferenceItem
 import com.t8rin.imagetoolbox.feature.settings.presentation.screenLogic.SettingsComponent
 
 @Composable
@@ -78,8 +92,19 @@ internal fun CategorizedSettings(
     highlightedContainerColor: Color
 ) {
     val settingsState = LocalSettingsState.current
-    val visibleGroups = groups.filter {
+    val compactOrder = listOf(28, 29, 30, 31, 32, 33, 25, 34, 27, 35, 19, 36)
+    val filteredGroups = groups.filter {
         it != SettingsGroup.Shadows || settingsState.borderWidth <= 0.dp
+    }
+    // Preserve all native categories; only the approved compact catalog's display order changes.
+    val visibleGroups = if (filteredGroups.any { it.id == 28 }) {
+        filteredGroups.sortedBy { compactOrder.indexOf(it.id).takeIf { index -> index >= 0 } ?: Int.MAX_VALUE }
+    } else filteredGroups
+    val isLight = MaterialTheme.colorScheme.background.luminance() > .5f
+    val catalogBackground = if (isLight) {
+        Brush.linearGradient(listOf(Color(0xFFE4ECFC), Color(0xFFF4F7FC), Color(0xFFDCE8F8)))
+    } else {
+        Brush.linearGradient(listOf(MaterialTheme.colorScheme.background, Color(0xFF131D2B), MaterialTheme.colorScheme.background))
     }
     val layoutDirection = LocalLayoutDirection.current
 
@@ -104,43 +129,20 @@ internal fun CategorizedSettings(
 
             LazyVerticalStaggeredGrid(
                 state = state,
+                modifier = if (group == null) Modifier.background(catalogBackground) else Modifier,
                 contentPadding = padding,
-                columns = StaggeredGridCells.Adaptive(
-                    if (group == null) (153 * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp else 300.dp
-                ),
-                verticalItemSpacing = if (group == null) 12.dp else if (oneColumn) 6.dp else 16.dp,
-                horizontalArrangement = Arrangement.spacedBy(if (group == null) 12.dp else 0.dp),
+                columns = if (group == null) StaggeredGridCells.Fixed(1)
+                          else StaggeredGridCells.Adaptive(300.dp),
+                verticalItemSpacing = if (group == null) 8.dp else if (oneColumn) 6.dp else 16.dp,
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
                 flingBehavior = enhancedFlingBehavior()
             ) {
                 if (group == null) {
                     itemsIndexed(
                         items = visibleGroups,
                         key = { _, item -> item.id }
-                    ) { index, item ->
-                        GlassPanel(
-                            modifier = Modifier.fillMaxWidth(),
-                            radius = 20.dp,
-                            surface = GlassSurface.Card,
-                            onClick = { onSelectGroup(item) }
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 132.dp).padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                GlassPanel(radius = 13.dp, surface = GlassSurface.Hero) {
-                                    Icon(item.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(42.dp).padding(10.dp))
-                                }
-                                Text(stringResource(item.titleId), fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleMedium, maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis)
-                                Text(stringResource(R.string.studio_settings_item_count, item.settingsList.size),
-                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                                Text(item.settingsList.take(2).map { stringResource(it.title) }.joinToString(" · "),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
+                    ) { _, item ->
+                        StudioSettingsCategoryCard(item, onClick = { onSelectGroup(item) })
                     }
                 } else {
                     itemsIndexed(
@@ -165,6 +167,88 @@ internal fun CategorizedSettings(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudioSettingsCategoryCard(group: SettingsGroup, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val light = scheme.background.luminance() > .5f
+    val count = group.settingsList.size
+    val countLabel = stringResource(R.string.studio_settings_item_count, count)
+    val configuration = LocalConfiguration.current
+    val displayCount = remember(count, configuration) {
+        NumberFormat.getIntegerInstance(ConfigurationCompat.getLocales(configuration)[0] ?: Locale.getDefault()).format(count)
+    }
+    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+    GlassPanel(
+        modifier = Modifier.fillMaxWidth(),
+        radius = 18.dp,
+        surface = GlassSurface.Card,
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 74.dp).padding(horizontal = 11.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            val tileShape = RoundedCornerShape(13.dp)
+            Box(
+                modifier = Modifier.size(48.dp)
+                    .background(GlassNoir.brush(GlassSurface.Hero), tileShape)
+                    .border(1.dp, Brush.verticalGradient(listOf(
+                        Color.White.copy(alpha = if (light) .88f else .24f),
+                        scheme.primary.copy(alpha = if (light) .20f else .40f)
+                    )), tileShape),
+                contentAlignment = Alignment.Center
+            ) {
+                StudioSettingsGlyph(group, modifier = Modifier.size(32.dp))
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = stringResource(group.titleId),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = group.settingsList.take(2).map { stringResource(it.title) }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Box(
+                modifier = Modifier.widthIn(min = 32.dp)
+                    .background(scheme.primaryContainer.copy(alpha = if (light) .72f else .78f), RoundedCornerShape(50))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .semantics { contentDescription = countLabel },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = displayCount,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.primary
+                )
+            }
+            Canvas(modifier = Modifier.size(13.dp)) {
+                val startX = if (rightToLeft) size.width * .68f else size.width * .32f
+                val endX = if (rightToLeft) size.width * .32f else size.width * .68f
+                val width = 1.65.dp.toPx()
+                drawLine(scheme.onSurfaceVariant, Offset(startX, size.height*.23f), Offset(endX, size.height*.5f), width, StrokeCap.Round)
+                drawLine(scheme.onSurfaceVariant, Offset(endX, size.height*.5f), Offset(startX, size.height*.77f), width, StrokeCap.Round)
             }
         }
     }

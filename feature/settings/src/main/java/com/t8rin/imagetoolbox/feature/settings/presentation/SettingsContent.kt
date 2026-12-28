@@ -346,12 +346,29 @@ fun SettingsContent(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.marquee()
                             ) {
-                                Text(
-                                    text = stringResource(groupTitle ?: R.string.settings),
-                                    style = if (!isStandaloneScreen) {
-                                        MaterialTheme.typography.titleLarge
-                                    } else LocalTextStyle.current
-                                )
+                                if (studioTab && groupTitle == null && useCategorizedSettings) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = stringResource(R.string.settings),
+                                            style = MaterialTheme.typography.headlineSmall,
+                                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.studio_settings_catalog_subtitle),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                        )
+                                    }
+                                } else {
+                                    Text(
+                                        text = stringResource(groupTitle ?: R.string.settings),
+                                        style = if (!isStandaloneScreen) {
+                                            MaterialTheme.typography.titleLarge
+                                        } else LocalTextStyle.current
+                                    )
+                                }
                                 if (isStandaloneScreen && groupTitle == null) {
                                     Spacer(modifier = Modifier.width(8.dp))
                                     TopAppBarEmoji()

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Real Persian Image Cutting workbench against both actual Android themes."""
 import time
-from glass_gallery import adb, capture, find, bounds, read_ui, tap, wait_for, snapshot, seed_photos, launch_home, decode_png, scroll_dialog_to, OUT, PKG
+from glass_gallery import adb, capture, find, bounds, read_ui, tap, wait_for, snapshot, seed_photos, launch_home, decode_png, scroll_dialog_to, OUT, PKG, settings_catalog
 from glass_b30_smoke import fa_open
 
 def cutter(mode):
@@ -274,6 +274,8 @@ if __name__=="__main__":
     modes = ("no","yes")
     if "--mode" in sys.argv[2:]:
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
+    for mode in modes:
+        settings_catalog(locale="fa", mode=mode)
     for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio):
         for mode in modes:
             check(mode)
