@@ -119,9 +119,9 @@ internal fun CategorizedSettings(
             transitionSpec = { fadeIn() togetherWith fadeOut() }
         ) { group ->
             val padding = if (group == null) contentPadding else PaddingValues(
-                start = contentPadding.calculateStartPadding(layoutDirection) - 8.dp,
+                start = (contentPadding.calculateStartPadding(layoutDirection) - 8.dp).coerceAtLeast(0.dp),
                 top = contentPadding.calculateTopPadding(),
-                end = contentPadding.calculateEndPadding(layoutDirection) - 8.dp,
+                end = (contentPadding.calculateEndPadding(layoutDirection) - 8.dp).coerceAtLeast(0.dp),
                 bottom = contentPadding.calculateBottomPadding()
             )
             val contentWidth = maxWidth - padding.calculateLeftPadding(layoutDirection) -
