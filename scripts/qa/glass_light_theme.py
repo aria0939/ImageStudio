@@ -262,6 +262,39 @@ def stitch_studio(mode):
     print("PASS: actual Persian RTL Stitch Studio tabs and preset",mode,median,flush=True)
 
 
+def stack_studio(mode):
+    adb("shell","cmd","uimode","night",mode)
+    time.sleep(2)
+    fa_open("Image Stacking","انباشتن تصویر")
+    raw=read_ui()
+    if not find(raw,"StudioQA-1.png"):
+        tap("انتخاب عکس‌ها",bottom=True)
+    wait_for("StudioQA-1.png")
+    tap("StudioQA-1.png")
+    tap("StudioQA-2.png")
+    tap("انتخاب",bottom=True)
+    label="چیدمان لایه‌ها"
+    capture("53-fa-stack-photos-"+mode,label)
+    raw=read_ui()
+    cx,cy=bounds(find(raw,label)[0])
+    w,h,c,rows=decode_png((OUT/("53-fa-stack-photos-"+mode+".png")).read_bytes())
+    assert cx>w/2,"Stack title is not RTL"
+    samples=sorted(sum(rows[y][x*c:x*c+3])/3 for y in range(cy-6,cy+7,2)
+                   for x in range(int(w*.10),int(w*.22),3))
+    median=samples[len(samples)//2]
+    assert (median>190 if mode=="no" else median<105),(mode,median,"Stack glass theme mismatch")
+    assert find(raw,"ذخیره"),"Missing localized Save"
+    tap("لایه‌ها")
+    capture("53-fa-stack-layers-"+mode,"ترکیب سریع")
+    tap("ترکیب برابر")
+    capture("53-fa-stack-even-"+mode,"ترکیب سریع")
+    tap("اندازه")
+    capture("53-fa-stack-size-"+mode,"اندازه بوم")
+    tap("خروجی")
+    capture("53-fa-stack-export-"+mode,"تنظیمات خروجی")
+    print("PASS: actual Persian RTL Stack Studio tabs and blend preset",mode,median,flush=True)
+
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -276,6 +309,6 @@ if __name__=="__main__":
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
     for mode in modes:
         settings_catalog(locale="fa", mode=mode)
-    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio):
+    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio):
         for mode in modes:
             check(mode)

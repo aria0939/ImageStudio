@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_stack_title">استودیوی لایه‌ها</string>
+    <string name="studio_stack_canvas">پیش‌نمایش لایه‌ها</string>
+    <string name="studio_stack_photos">عکس‌ها</string>
+    <string name="studio_stack_layers">لایه‌ها</string>
+    <string name="studio_stack_size">اندازه</string>
+    <string name="studio_stack_export">خروجی</string>
+    <string name="studio_stack_subtitle">%1$d لایه · ترکیب زنده</string>
+    <string name="studio_stack_order">چیدمان لایه‌ها</string>
+    <string name="studio_stack_order_tip">لایه اول پایین و لایه آخر بالاست. برای تغییر ترتیب، عکس‌ها را بکشید.</string>
+    <string name="studio_stack_quick">ترکیب سریع</string>
+    <string name="studio_stack_top">لایه بالا</string>
+    <string name="studio_stack_even">ترکیب برابر</string>
+    <string name="studio_stack_base">فقط پایه</string>
+    <string name="studio_stack_blend_tip">پیش‌تنظیم‌ها حالت ترکیب عادی و شفافیت همه لایه‌ها را تغییر می‌دهند. ترکیب برابر سهم پیکسل‌های مات هم‌پوشان را متعادل می‌کند؛ موقعیت و مقیاس ثابت می‌ماند.</string>
+    <string name="studio_stack_layer_controls">کنترل لایه‌ها</string>
+    <string name="studio_stack_size_title">اندازه بوم</string>
+    <string name="studio_stack_output">تنظیمات خروجی</string>
+</resources>

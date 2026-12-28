@@ -1887,6 +1887,76 @@ def stitch_studio():
     print("PASS: native two-photo strip PNG; exact flush/32px Noir/White seams, undo/redo, vertical layout and unchanged sources",flush=True)
 
 
+def stack_studio():
+    open_picker(2)
+    find_action("Image Stacking")
+    capture("53-stack-photos","Arrange layers")
+    wait_for("Stack preview")
+    raw=read_ui()
+    for label in ("Layers","Size","Export","Save"):
+        assert find(raw,label),"Missing Stack Studio control: "+label
+    sources=["/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"]
+    hashes=[adb("shell","sha256sum",p) for p in sources]
+    originals=[]
+    for i,remote in enumerate(sources):
+        local=OUT/f"53-stack-source-{i}.png"
+        adb("pull",remote,str(local))
+        originals.append(decode_png(local.read_bytes()))
+    def paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+    def export(tag):
+        before=paths()
+        tap("Save",bottom=True)
+        for _ in range(35):
+            for i,remote in enumerate(sorted(paths()-before)):
+                local=OUT/f"53-stack-{tag}-candidate-{i}.png"
+                adb("pull",remote,str(local))
+                blob=local.read_bytes()
+                if not blob.startswith(b"\x89PNG\r\n\x1a\n"): continue
+                try: w,h,c,rows=decode_png(blob)
+                except (ValueError,zlib.error,struct.error): continue
+                if (w,h)!=(768,512) or c not in (3,4): continue
+                (OUT/f"53-stack-output-{tag}.png").write_bytes(blob)
+                time.sleep(8)
+                return w,h,c,rows
+            time.sleep(2)
+        raise AssertionError("Missing real stack PNG: "+tag)
+    def rgb(image,x,y):
+        _,_,c,rows=image
+        return tuple(rows[y][x*c:x*c+3])
+    samples=[(x,y) for x in (100,310,600) for y in (70,220,440)]
+    def mismatch(a,b):
+        return max(abs(v-w) for x,y in samples for v,w in zip(rgb(a,x,y),rgb(b,x,y)))
+    tap("Layers")
+    capture("53-stack-layers","Quick blend")
+    tap("Top layer")
+    top=export("top")
+    tap("Base only")
+    base=export("base")
+    assert min(mismatch(top,o) for o in originals)<=3 and min(mismatch(base,o) for o in originals)<=3
+    assert mismatch(base,top)>=15, "Top and base must expose different real images"
+    tap("Even blend")
+    capture("53-stack-even","Quick blend")
+    even=export("even")
+    for x,y in samples:
+        expected=tuple((a+b)/2 for a,b in zip(rgb(top,x,y),rgb(base,x,y)))
+        assert max(abs(a-b) for a,b in zip(rgb(even,x,y),expected))<=3,(x,y,rgb(even,x,y),expected)
+    tap("Undo")
+    time.sleep(2)
+    assert export("undo")==base,"Undo must restore exact base"
+    tap("Redo")
+    time.sleep(2)
+    assert export("redo")==even,"Redo must restore exact even blend"
+    tap("Size")
+    capture("53-stack-size","Canvas size")
+    tap("Export")
+    capture("53-stack-export","Output settings")
+    scroll_dialog_to("Image Format")
+    capture("53-stack-formats","Image Format")
+    assert [adb("shell","sha256sum",p) for p in sources]==hashes,"Stack altered original sources"
+    print("PASS: actual stacked PNG, source top/base, accurate 50/50 compositing, undo/redo and unchanged sources",flush=True)
+
+
 def settings_catalog(locale="en", mode="no"):
     """Real category cards: stacked geometry, actual deep navigation, return and legal notices."""
     adb("shell","cmd","uimode","night",mode)
@@ -1934,13 +2004,14 @@ def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
         "gallery-ai": {"ai-studio"},
         "gallery-collage": {"collage-studio"},
         "gallery-compare": {"compare-studio"},
         "gallery-watermark": {"watermark-studio"},
         "gallery-stitch": {"stitch-studio"},
+        "gallery-stack": {"stack-studio"},
         "gallery-core": {"ready-to-upload","batch-studio","tools","native-multi-picker","legacy-tool-picker","workflow-menu-gallery","pdf-entry-audit","compress-export","editor","compare","pdf-workspace","pdf-remove-pages"},
         "gallery-editor": {"curves-studio","resize-convert","limits","format","image-cutting","background-remover","filter-studio","draw-studio","native-batch-rename"},
     }

@@ -48,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import com.t8rin.colors.util.roundToTwoDigits
 import com.t8rin.imagetoolbox.core.domain.model.Position
 import com.t8rin.imagetoolbox.core.resources.Icons
@@ -77,11 +78,12 @@ fun StackImageItem(
     modifier: Modifier = Modifier,
     onStackImageChange: (StackImage) -> Unit,
     isRemoveVisible: Boolean,
+    initiallyExpanded: Boolean = true,
     backgroundColor: Color = Color.Unspecified,
     shape: Shape = MaterialTheme.shapes.extraLarge
 ) {
     var isControlsExpanded by rememberSaveable {
-        mutableStateOf(true)
+        mutableStateOf(initiallyExpanded)
     }
 
     Row(
@@ -94,7 +96,7 @@ fun StackImageItem(
             modifier = Modifier.weight(1f)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!isRemoveVisible) {
+                if (isRemoveVisible) {
                     EnhancedIconButton(
                         onClick = onRemove
                     ) {
@@ -144,7 +146,11 @@ fun StackImageItem(
                             )
                         }
                     }
-
+                    Text(
+                        text = "${(stackImage.alpha * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
                 }
                 EnhancedIconButton(
                     onClick = {

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_stack_title">Stack Studio</string>
+    <string name="studio_stack_canvas">Stack preview</string>
+    <string name="studio_stack_photos">Photos</string>
+    <string name="studio_stack_layers">Layers</string>
+    <string name="studio_stack_size">Size</string>
+    <string name="studio_stack_export">Export</string>
+    <string name="studio_stack_subtitle">%1$d layers · Live composite</string>
+    <string name="studio_stack_order">Arrange layers</string>
+    <string name="studio_stack_order_tip">First layer at the bottom, last layer on top. Drag to reorder the photos.</string>
+    <string name="studio_stack_quick">Quick blend</string>
+    <string name="studio_stack_top">Top layer</string>
+    <string name="studio_stack_even">Even blend</string>
+    <string name="studio_stack_base">Base only</string>
+    <string name="studio_stack_blend_tip">Presets set normal blending and opacity for every layer. Even blend balances overlapping opaque pixels; placement and scale stay unchanged.</string>
+    <string name="studio_stack_layer_controls">Layer controls</string>
+    <string name="studio_stack_size_title">Canvas size</string>
+    <string name="studio_stack_output">Output settings</string>
+</resources>

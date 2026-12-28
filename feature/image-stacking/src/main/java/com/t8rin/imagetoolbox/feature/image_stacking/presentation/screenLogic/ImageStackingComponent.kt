@@ -45,6 +45,7 @@ import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
 import com.t8rin.imagetoolbox.core.ui.utils.state.update
 import com.t8rin.imagetoolbox.feature.image_stacking.domain.ImageStacker
 import com.t8rin.imagetoolbox.feature.image_stacking.domain.StackImage
+import com.t8rin.imagetoolbox.feature.image_stacking.domain.StackBlendPreset
 import com.t8rin.imagetoolbox.feature.image_stacking.domain.StackingParams
 import com.t8rin.imagetoolbox.feature.image_stacking.domain.toStackImage
 import com.t8rin.imagetoolbox.feature.image_stacking.presentation.screenLogic.ImageStackingComponent.HistorySnapshot
@@ -358,6 +359,16 @@ class ImageStackingComponent @AssistedInject internal constructor(
         registerChanges()
         calculatePreview()
         schedulePendingHistoryCommit()
+    }
+
+    fun applyBlendPreset(preset: StackBlendPreset) {
+        val updated = preset.applyTo(stackImages)
+        if (updated == stackImages || updated.isEmpty()) return
+        finalizePendingHistoryTransaction()
+        val beforeSnapshot = currentHistorySnapshot()
+        _stackImages.value = updated
+        commitHistoryFrom(beforeSnapshot)
+        calculatePreview()
     }
 
     fun reorderUris(uris: List<Uri>) {
