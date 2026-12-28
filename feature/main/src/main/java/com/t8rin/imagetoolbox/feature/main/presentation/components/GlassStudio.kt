@@ -206,7 +206,7 @@ internal fun GlassStudio(
                 )
             }
 
-            Row(Modifier.fillMaxSize().padding(horizontal = padding), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxSize().padding(horizontal = if (page == StudioPage.Settings) 5.dp else padding), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (wide) Box(Modifier.align(Alignment.CenterVertically)) { navigation(true) }
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     if (page == StudioPage.Home) {
@@ -375,7 +375,7 @@ internal fun GlassStudio(
                             )
                         }
                     }
-                    if (!wide && WindowInsets.ime.getBottom(LocalDensity.current) == 0) navigation(false)
+                    if (!wide && page != StudioPage.Settings && WindowInsets.ime.getBottom(LocalDensity.current) == 0) navigation(false)
                 }
             }
         }

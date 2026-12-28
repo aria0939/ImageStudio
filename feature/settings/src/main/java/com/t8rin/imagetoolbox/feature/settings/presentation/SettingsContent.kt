@@ -243,7 +243,7 @@ fun SettingsContent(
     }
 
     val contentSpacing = when {
-        studioTab -> 8.dp
+        studioTab -> 4.dp
         !isStandaloneScreen -> 12.dp
         useCategorizedSettings -> 16.dp
         else -> 8.dp
@@ -334,7 +334,21 @@ fun SettingsContent(
                 )
         } else if (studioTab) Modifier.fillMaxSize() else Modifier,
         topBar = {
-            EnhancedTopAppBar(
+            if (studioTab && useCategorizedSettings && selectedGroup == null && !showSearch && searchKeyword.isEmpty()) {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        Text(stringResource(R.string.studio_settings_catalog_subtitle),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    androidx.compose.material3.IconButton(onClick = { showSearch = true }) {
+                        Icon(Icons.Outlined.Search, stringResource(R.string.search_here),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            } else EnhancedTopAppBar(
                 type = if (isStandaloneScreen) EnhancedTopAppBarType.Large
                 else EnhancedTopAppBarType.Normal,
                 title = {
@@ -450,7 +464,7 @@ fun SettingsContent(
                 } else null
             )
         },
-        containerColor = if (isStandaloneScreen) MaterialTheme.colorScheme.surface else Color.Transparent,
+        containerColor = if (studioTab && !LocalSettingsState.current.isNightMode) Color(0xFFDFE9FB) else if (isStandaloneScreen) MaterialTheme.colorScheme.surface else Color.Transparent,
         contentWindowInsets = WindowInsets()
     ) { contentPadding ->
         Box(

@@ -23,6 +23,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -102,7 +106,7 @@ internal fun CategorizedSettings(
     } else filteredGroups
     val isLight = MaterialTheme.colorScheme.background.luminance() > .5f
     val catalogBackground = if (isLight) {
-        Brush.linearGradient(listOf(Color(0xFFE4ECFC), Color(0xFFF4F7FC), Color(0xFFDCE8F8)))
+        Brush.linearGradient(listOf(Color(0xFFDBE6FB), Color(0xFFE8EFFB), Color(0xFFD2E1F7)))
     } else {
         Brush.linearGradient(listOf(MaterialTheme.colorScheme.background, Color(0xFF131D2B), MaterialTheme.colorScheme.background))
     }
@@ -133,7 +137,7 @@ internal fun CategorizedSettings(
                 contentPadding = padding,
                 columns = if (group == null) StaggeredGridCells.Fixed(1)
                           else StaggeredGridCells.Adaptive(300.dp),
-                verticalItemSpacing = if (group == null) 8.dp else if (oneColumn) 6.dp else 16.dp,
+                verticalItemSpacing = if (group == null) 6.dp else if (oneColumn) 6.dp else 16.dp,
                 horizontalArrangement = Arrangement.spacedBy(0.dp),
                 flingBehavior = enhancedFlingBehavior()
             ) {
@@ -184,20 +188,38 @@ private fun StudioSettingsCategoryCard(group: SettingsGroup, onClick: () -> Unit
     }
     val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    GlassPanel(
-        modifier = Modifier.fillMaxWidth(),
-        radius = 18.dp,
-        surface = GlassSurface.Card,
-        onClick = onClick
-    ) {
+    val shape = RoundedCornerShape(15.dp)
+    val fill = if (light) Brush.linearGradient(listOf(Color(0xBBFFFFFF), Color(0x66F1F6FF), Color(0x99EAF3FF)))
+        else GlassNoir.brush(GlassSurface.Card)
+    Box(Modifier.fillMaxWidth().shadow(2.dp, shape).clip(shape).background(fill)
+        .border(1.dp, if (light) Color.White.copy(alpha = .83f) else scheme.outline, shape)
+        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 74.dp).padding(horizontal = 11.dp, vertical = 9.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 10.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val tileShape = RoundedCornerShape(13.dp)
-            Box(
-                modifier = Modifier.size(48.dp)
+            val referenceTile = when (group.id) {
+                28 -> R.drawable.catalog_tile_28
+                29 -> R.drawable.catalog_tile_29
+                30 -> R.drawable.catalog_tile_30
+                31 -> R.drawable.catalog_tile_31
+                32 -> R.drawable.catalog_tile_32
+                33 -> R.drawable.catalog_tile_33
+                25 -> R.drawable.catalog_tile_25
+                34 -> R.drawable.catalog_tile_34
+                27 -> R.drawable.catalog_tile_27
+                35 -> R.drawable.catalog_tile_35
+                19 -> R.drawable.catalog_tile_19
+                36 -> R.drawable.catalog_tile_36
+                else -> null
+            }
+            if (light && referenceTile != null) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(referenceTile), null,
+                    Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)))
+            } else Box(
+                modifier = Modifier.size(42.dp)
                     .background(GlassNoir.brush(GlassSurface.Hero), tileShape)
                     .border(1.dp, Brush.verticalGradient(listOf(
                         Color.White.copy(alpha = if (light) .88f else .24f),
@@ -210,11 +232,11 @@ private fun StudioSettingsCategoryCard(group: SettingsGroup, onClick: () -> Unit
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 Text(
                     text = stringResource(group.titleId),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, lineHeight = 18.sp),
                     fontWeight = FontWeight.Bold,
                     color = scheme.onSurface,
                     maxLines = 2,
@@ -222,7 +244,7 @@ private fun StudioSettingsCategoryCard(group: SettingsGroup, onClick: () -> Unit
                 )
                 Text(
                     text = group.settingsList.take(2).map { stringResource(it.title) }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
                     color = scheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -230,9 +252,9 @@ private fun StudioSettingsCategoryCard(group: SettingsGroup, onClick: () -> Unit
             }
 
             Box(
-                modifier = Modifier.widthIn(min = 32.dp)
+                modifier = Modifier.widthIn(min = 27.dp)
                     .background(scheme.primaryContainer.copy(alpha = if (light) .72f else .78f), RoundedCornerShape(50))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .padding(horizontal = 6.dp, vertical = 1.dp)
                     .semantics { contentDescription = countLabel },
                 contentAlignment = Alignment.Center
             ) {
