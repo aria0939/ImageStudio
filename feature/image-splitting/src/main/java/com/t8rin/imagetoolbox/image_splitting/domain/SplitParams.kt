@@ -28,6 +28,13 @@ data class SplitParams(
     val imageFormat: ImageFormat,
     val quality: Quality,
 ) {
+    fun withEqualGrid(rows: Int, columns: Int): SplitParams = copy(
+        rowsCount = rows.coerceIn(1, 20),
+        columnsCount = columns.coerceIn(1, 20),
+        rowPercentages = emptyList(),
+        columnPercentages = emptyList()
+    )
+
     fun withAspectRatio(
         targetAspectRatio: Float,
         maxRows: Int = rowsCount,

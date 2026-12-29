@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="studio_split_title">Split Studio</string>
+  <string name="studio_split_subtitle">%1$d output parts</string>
+  <string name="studio_split_grid">Grid</string>
+  <string name="studio_split_parts">Parts</string>
+  <string name="studio_split_export">Export</string>
+  <string name="studio_split_guide">Grid guide</string>
+  <string name="studio_split_quick">Quick grids</string>
+  <string name="studio_split_preset">%1$d × %2$d</string>
+  <string name="studio_split_tip">Rows × columns. Each preset resets spacing to equal parts.</string>
+  <string name="studio_split_results">Actual split parts</string>
+  <string name="studio_split_custom">Custom proportions</string>
+  <string name="studio_split_output">Output settings</string>
+  <string name="studio_split_row_ratios">Row proportions</string>
+  <string name="studio_split_col_ratios">Column proportions</string>
+  <string name="studio_split_apply">Apply proportions</string>
+  <string name="studio_split_invalid">Use positive ratios separated by /; partial ratios must add up to less than 1.</string>
+</resources>

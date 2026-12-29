@@ -1887,6 +1887,65 @@ def stitch_studio():
     print("PASS: native two-photo strip PNG; exact flush/32px Noir/White seams, undo/redo, vertical layout and unchanged sources",flush=True)
 
 
+def split_studio():
+    open_picker(1)
+    find_action("Image Splitting")
+    capture("54-split-grid","Quick grids")
+    wait_for("Grid guide")
+    sources=["/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"]
+    hashes=[adb("shell","sha256sum",path) for path in sources]
+    originals=[]
+    for i,remote in enumerate(sources):
+        local=OUT/f"54-split-source-{i}.png"
+        adb("pull",remote,str(local)); originals.append(decode_png(local.read_bytes()))
+    tap("Export")
+    capture("54-split-export","Output settings")
+    scroll_dialog_to("PNG");tap("PNG");time.sleep(3)
+    tap("Grid")
+    def paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+    def export(tag, count, dims):
+        wait_for(f"{count} output parts",timeout=40)
+        time.sleep(2)
+        before=paths();tap("Save",bottom=True)
+        for _ in range(35):
+            candidates=[]
+            for i,remote in enumerate(sorted(paths()-before)):
+                local=OUT/f"54-split-{tag}-candidate-{i}.png"
+                adb("pull",remote,str(local));blob=local.read_bytes()
+                if not blob.startswith(b"\x89PNG\r\n\x1a\n"):continue
+                try: w,h,c,rows=decode_png(blob)
+                except (ValueError,zlib.error,struct.error):continue
+                if (w,h)!=dims or c not in (3,4):continue
+                candidates.append(((w,h,c,rows),blob))
+            if len(candidates)==count:
+                for i,(decoded,blob) in enumerate(candidates):(OUT/f"54-split-output-{tag}-{i}.png").write_bytes(blob)
+                time.sleep(8)
+                return [decoded for decoded,_ in candidates]
+            time.sleep(2)
+        raise AssertionError(f"Missing {count} actual PNG tiles of size {dims}: {tag}")
+    def signature(img):
+        w,h,c,rows=img
+        return tuple(tuple(rows[y][x*c:x*c+3]) for y in (h//5,h//2,4*h//5) for x in (w//5,w//2,4*w//5))
+    def expected(src,rows_count,columns_count):
+        w,h,c,rows=src;tw,th=w//columns_count,h//rows_count
+        return sorted(tuple(tuple(rows[ry*th+y][(cx*tw+x)*c:(cx*tw+x)*c+3]) for y in (th//5,th//2,4*th//5) for x in (tw//5,tw//2,4*tw//5)) for ry in range(rows_count) for cx in range(columns_count))
+    def equivalent(actual,r,c):
+        result=sorted(signature(t) for t in actual)
+        assert any(result==expected(src,r,c) for src in originals), (r,c,"Actual tiles must contain the source pixels at correct crop positions")
+        return result
+    tap("2 × 2");capture("54-split-quad","Quick grids")
+    quad=equivalent(export("quad",4,(384,256)),2,2)
+    tap("1 × 3");capture("54-split-triptych","Quick grids")
+    triptych=equivalent(export("triptych",3,(256,512)),1,3)
+    tap("Undo");assert equivalent(export("undo",4,(384,256)),2,2)==quad
+    tap("Redo");assert equivalent(export("redo",3,(256,512)),1,3)==triptych
+    tap("Parts");capture("54-split-parts","Actual split parts")
+    scroll_dialog_to("Custom proportions");capture("54-split-custom","Custom proportions")
+    assert [adb("shell","sha256sum",path) for path in sources]==hashes,"Source changed"
+    print("PASS: native 2x2 and 1x3 PNG tiles, source pixels and dimensions, undo/redo and untouched source",flush=True)
+
+
 def stack_studio():
     open_picker(2)
     find_action("Image Stacking")
@@ -2004,7 +2063,7 @@ def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
         "gallery-ai": {"ai-studio"},
         "gallery-collage": {"collage-studio"},
@@ -2012,6 +2071,7 @@ def main(lane=None):
         "gallery-watermark": {"watermark-studio"},
         "gallery-stitch": {"stitch-studio"},
         "gallery-stack": {"stack-studio"},
+        "gallery-split": {"split-studio"},
         "gallery-core": {"ready-to-upload","batch-studio","tools","native-multi-picker","legacy-tool-picker","workflow-menu-gallery","pdf-entry-audit","compress-export","editor","compare","pdf-workspace","pdf-remove-pages"},
         "gallery-editor": {"curves-studio","resize-convert","limits","format","image-cutting","background-remover","filter-studio","draw-studio","native-batch-rename"},
     }

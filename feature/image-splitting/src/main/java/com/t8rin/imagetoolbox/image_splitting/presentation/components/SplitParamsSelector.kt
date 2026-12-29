@@ -17,28 +17,14 @@
 
 package com.t8rin.imagetoolbox.image_splitting.presentation.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import com.t8rin.imagetoolbox.core.resources.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -51,274 +37,76 @@ import com.t8rin.imagetoolbox.core.resources.icons.CheckCircle
 import com.t8rin.imagetoolbox.core.resources.icons.Percent
 import com.t8rin.imagetoolbox.core.resources.icons.TableRows
 import com.t8rin.imagetoolbox.core.resources.icons.ViewColumn
-import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.ImageFormatSelector
-import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.QualitySelector
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedIconButton
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedSliderItem
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.container
 import com.t8rin.imagetoolbox.core.ui.widget.text.RoundedTextField
 import com.t8rin.imagetoolbox.core.ui.widget.text.TitleItem
 import com.t8rin.imagetoolbox.image_splitting.domain.SplitParams
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
-internal fun SplitParamsSelector(
-    value: SplitParams,
-    onValueChange: (SplitParams) -> Unit
-) {
-    var recomputeTrigger by remember {
-        mutableIntStateOf(0)
-    }
-    var rowsCount by remember(recomputeTrigger) {
-        mutableIntStateOf(value.rowsCount)
-    }
-    var columnsCount by remember(recomputeTrigger) {
-        mutableIntStateOf(value.columnsCount)
-    }
-
-    Column(
-        modifier = Modifier.container(
-            shape = ShapeDefaults.top
-        )
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            TitleItem(
-                text = stringResource(R.string.compute_percents),
-                icon = Icons.Rounded.Percent,
-                modifier = Modifier.padding(
-                    start = 12.dp,
-                    top = 8.dp,
-                    bottom = 4.dp,
-                    end = 12.dp
-                )
-            )
-        }
-
-        var aspectRatio by rememberSaveable {
-            mutableStateOf("")
-        }
-        val focus = LocalFocusManager.current
-
-        val computed by remember(aspectRatio) {
-            derivedStateOf {
-                aspectRatio
-                    .replace(',', '.')
-                    .filter { it.isDigit() || it == '.' }
-                    .takeIf { it.isNotEmpty() }
-                    ?.toFloatOrNull() ?: 0f
-            }
-        }
-        val scope = rememberCoroutineScope()
-
-        RoundedTextField(
-            value = aspectRatio,
-            onValueChange = { text ->
-                aspectRatio = text
-            },
-            hint = {
-                Text(1f.toString())
-            },
-            label = {
-                Text(stringResource(R.string.aspect_ratio))
-            },
-            endIcon = {
-                AnimatedVisibility(
-                    visible = computed > 0f,
-                    enter = scaleIn() + fadeIn(),
-                    exit = scaleOut() + fadeOut()
-                ) {
-                    EnhancedIconButton(
-                        onClick = {
-                            onValueChange(
-                                value.withAspectRatio(computed)
-                            )
-                            aspectRatio = ""
-                            scope.launch {
-                                delay(200)
-                                recomputeTrigger++
-                                focus.clearFocus()
-                            }
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
-                            contentDescription = null
-                        )
-                    }
-                }
-            },
-            modifier = Modifier.padding(12.dp)
-        )
-    }
-    Spacer(Modifier.height(4.dp))
+internal fun SplitGridControls(value: SplitParams, onValueChange: (SplitParams) -> Unit) {
     EnhancedSliderItem(
-        value = rowsCount,
+        value = value.rowsCount,
         title = stringResource(R.string.rows_count),
-        sliderModifier = Modifier
-            .padding(
-                top = 14.dp,
-                start = 12.dp,
-                end = 12.dp,
-                bottom = 10.dp
-            ),
+        sliderModifier = Modifier.padding(12.dp),
         icon = Icons.Rounded.TableRows,
         valueRange = 1f..20f,
         steps = 18,
-        internalStateTransformation = {
-            it.roundToInt()
-        },
-        onValueChangeFinished = {
-            onValueChange(
-                value.copy(rowsCount = it.roundToInt())
-            )
-            rowsCount = it.roundToInt()
-        },
+        internalStateTransformation = { it.roundToInt() },
+        onValueChangeFinished = { onValueChange(value.copy(rowsCount = it.roundToInt(), rowPercentages = emptyList())) },
         onValueChange = {},
-        shape = ShapeDefaults.center,
-        additionalContent = if (rowsCount > 1) {
-            {
-                PercentagesField(
-                    totalSize = rowsCount,
-                    percentageValues = value.rowPercentages,
-                    onValueChange = {
-                        onValueChange(
-                            value.copy(
-                                rowPercentages = it
-                            )
-                        )
-                    }
-                )
-            }
-        } else null
+        shape = ShapeDefaults.top
     )
-    Spacer(Modifier.height(4.dp))
     EnhancedSliderItem(
-        value = columnsCount,
+        value = value.columnsCount,
         title = stringResource(R.string.columns_count),
-        sliderModifier = Modifier
-            .padding(
-                top = 14.dp,
-                start = 12.dp,
-                end = 12.dp,
-                bottom = 10.dp
-            ),
-        steps = 18,
+        sliderModifier = Modifier.padding(12.dp),
         icon = Icons.Rounded.ViewColumn,
         valueRange = 1f..20f,
-        internalStateTransformation = {
-            it.roundToInt()
-        },
-        onValueChangeFinished = {
-            onValueChange(
-                value.copy(columnsCount = it.roundToInt())
-            )
-            columnsCount = it.roundToInt()
-        },
+        steps = 18,
+        internalStateTransformation = { it.roundToInt() },
+        onValueChangeFinished = { onValueChange(value.copy(columnsCount = it.roundToInt(), columnPercentages = emptyList())) },
         onValueChange = {},
-        shape = ShapeDefaults.bottom,
-        additionalContent = if (columnsCount > 1) {
-            {
-                PercentagesField(
-                    totalSize = columnsCount,
-                    percentageValues = value.columnPercentages,
-                    onValueChange = {
-                        onValueChange(
-                            value.copy(
-                                columnPercentages = it
-                            )
-                        )
-                    }
-                )
-            }
-        } else null
-    )
-    if (value.imageFormat.canChangeCompressionValue) {
-        Spacer(Modifier.height(8.dp))
-    }
-    QualitySelector(
-        imageFormat = value.imageFormat,
-        quality = value.quality,
-        onQualityChange = {
-            onValueChange(
-                value.copy(quality = it)
-            )
-        }
-    )
-    Spacer(Modifier.height(8.dp))
-    ImageFormatSelector(
-        value = value.imageFormat,
-        onValueChange = {
-            onValueChange(
-                value.copy(imageFormat = it)
-            )
-        },
-        quality = value.quality,
+        shape = ShapeDefaults.bottom
     )
 }
 
 @Composable
-private fun PercentagesField(
-    totalSize: Int,
-    percentageValues: List<Float>,
-    onValueChange: (List<Float>) -> Unit
-) {
-    val default by remember(totalSize) {
-        derivedStateOf {
-            List(totalSize) { 1f / totalSize }.joinToString("/") {
-                it.roundToTwoDigits().toString()
-            }
-        }
-    }
-    var percentages by remember {
-        mutableStateOf(
-            percentageValues.joinToString("/") {
-                it.roundToTwoDigits().toString()
-            }
-        )
-    }
-
-    LaunchedEffect(percentageValues, totalSize) {
-        if (percentageValues.size > totalSize) {
-            percentages = percentageValues.take(totalSize).joinToString("/") {
-                it.roundToTwoDigits().toString()
-            }
-        }
-    }
-
-    LaunchedEffect(percentages) {
-        onValueChange(
-            percentages.split("/").mapNotNull { it.toFloatOrNull() }
-        )
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        TitleItem(
-            text = stringResource(R.string.part_percents),
-            icon = Icons.Rounded.Percent,
-            modifier = Modifier.padding(
-                start = 12.dp,
-                top = 8.dp,
-                bottom = 4.dp,
-                end = 12.dp
-            )
-        )
-    }
-
+internal fun SplitProportionsControls(value: SplitParams, onValueChange: (SplitParams) -> Unit) {
+    var aspectRatio by rememberSaveable { mutableStateOf("") }
+    val focus = LocalFocusManager.current
+    val computed = aspectRatio.replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() && it > 0f }
     RoundedTextField(
-        value = percentages,
-        onValueChange = {
-            percentages = it
+        value = aspectRatio,
+        onValueChange = { aspectRatio = it },
+        hint = { Text("1.0") },
+        label = { Text(stringResource(R.string.aspect_ratio)) },
+        endIcon = {
+            if (computed != null) EnhancedIconButton(onClick = {
+                onValueChange(value.withAspectRatio(computed)); aspectRatio = ""; focus.clearFocus()
+            }) { Icon(Icons.Outlined.CheckCircle, contentDescription = stringResource(R.string.studio_split_apply)) }
         },
-        hint = {
-            Text(text = default)
-        },
-        modifier = Modifier.padding(12.dp)
+        modifier = Modifier.padding(4.dp)
     )
+    if (value.rowsCount > 1) PercentagesField(value.rowsCount, value.rowPercentages, R.string.studio_split_row_ratios) {
+        onValueChange(value.copy(rowPercentages = it))
+    }
+    if (value.columnsCount > 1) PercentagesField(value.columnsCount, value.columnPercentages, R.string.studio_split_col_ratios) {
+        onValueChange(value.copy(columnPercentages = it))
+    }
+}
+
+@Composable
+private fun PercentagesField(totalSize: Int, percentageValues: List<Float>, title: Int, onValueChange: (List<Float>) -> Unit) {
+    val default = remember(totalSize) { List(totalSize) { (1f / totalSize).roundToTwoDigits() }.joinToString("/") }
+    var percentages by remember(totalSize, percentageValues) { mutableStateOf(percentageValues.joinToString("/")) }
+    val parsed = if (percentages.isBlank()) emptyList() else percentages.split("/").map { it.trim().replace(',', '.').toFloatOrNull() }
+    val valid = parsed.size <= totalSize && parsed.all { it != null && it.isFinite() && it > 0f } &&
+        (parsed.isEmpty() || parsed.size == totalSize || parsed.filterNotNull().sum() < 1f)
+    TitleItem(text = stringResource(title), icon = Icons.Rounded.Percent, modifier = Modifier.padding(4.dp))
+    RoundedTextField(value = percentages, onValueChange = { percentages = it }, hint = { Text(default) }, modifier = Modifier.padding(4.dp),
+        endIcon = { if (valid) EnhancedIconButton(onClick = { onValueChange(parsed.filterNotNull()); }) { Icon(Icons.Outlined.CheckCircle, contentDescription = stringResource(R.string.studio_split_apply)) } })
+    if (!valid) Text(stringResource(R.string.studio_split_invalid))
 }

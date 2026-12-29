@@ -24,6 +24,7 @@ import com.t8rin.imagetoolbox.core.domain.image.ImageShareProvider
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageInfo
 import com.t8rin.imagetoolbox.image_splitting.domain.ImageSplitter
 import com.t8rin.imagetoolbox.image_splitting.domain.SplitParams
+import com.t8rin.imagetoolbox.image_splitting.domain.calculatePartSizes
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -78,50 +79,6 @@ internal class AndroidImageSplitter @Inject constructor(
         }
 
         uris
-    }
-
-    private fun calculatePartSizes(
-        totalSize: Int,
-        percentages: List<Float>,
-        count: Int
-    ): List<Int> {
-        val count = count.coerceIn(1, totalSize)
-        if (percentages.isEmpty()) {
-            val partSize = totalSize / count
-            return List(count) { index ->
-                if (index == count - 1) {
-                    totalSize - (partSize * (count - 1))
-                } else {
-                    partSize
-                }
-            }
-        }
-
-        val normalizedPercentages = if (percentages.size < count) {
-            val remainingPercentage = 1f - percentages.sum()
-            val remainingParts = count - percentages.size
-            val equalPercentage = remainingPercentage / remainingParts
-            percentages + List(remainingParts) { equalPercentage }
-        } else if (percentages.size > count) {
-            percentages.take(count)
-        } else {
-            percentages
-        }
-
-        val totalPercentage = normalizedPercentages.sum()
-        val normalized = normalizedPercentages.map { it / totalPercentage }
-
-        var remainingSize = totalSize
-        return normalized.mapIndexed { index, percentage ->
-            val remainingParts = count - index - 1
-            val size = if (remainingParts == 0) {
-                remainingSize
-            } else {
-                (totalSize * percentage).toInt().coerceIn(1, remainingSize - remainingParts)
-            }
-            remainingSize -= size
-            size
-        }
     }
 
 }

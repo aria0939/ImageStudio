@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="studio_split_title">استودیوی تقسیم تصویر</string>
+  <string name="studio_split_subtitle">%1$d بخش خروجی</string>
+  <string name="studio_split_grid">شبکه</string>
+  <string name="studio_split_parts">بخش‌ها</string>
+  <string name="studio_split_export">خروجی</string>
+  <string name="studio_split_guide">راهنمای شبکه</string>
+  <string name="studio_split_quick">شبکه‌های سریع</string>
+  <string name="studio_split_preset">%1$d × %2$d</string>
+  <string name="studio_split_tip">ردیف × ستون؛ هر پیش‌تنظیم بخش‌ها را هم‌اندازه می‌کند.</string>
+  <string name="studio_split_results">بخش‌های واقعی تصویر</string>
+  <string name="studio_split_custom">نسبت‌های دلخواه</string>
+  <string name="studio_split_output">تنظیمات خروجی</string>
+  <string name="studio_split_row_ratios">نسبت ردیف‌ها</string>
+  <string name="studio_split_col_ratios">نسبت ستون‌ها</string>
+  <string name="studio_split_apply">اعمال نسبت‌ها</string>
+  <string name="studio_split_invalid">نسبت‌های مثبت را با / جدا کنید؛ جمع نسبت‌های ناقص باید کمتر از ۱ باشد.</string>
+</resources>
