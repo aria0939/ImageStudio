@@ -120,7 +120,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [transparent, tools, background, theme-light, theme-dark, direct, gallery-core, gallery-editor, gallery-ai, gallery-collage, gallery-compare, gallery-watermark, gallery-stitch, gallery-stack, gallery-split, crop-assist]
+        lane: [transparent, tools, background, theme-light, theme-dark, direct, gallery-core, gallery-editor, gallery-ai, gallery-collage, gallery-compare, gallery-watermark, gallery-stitch, gallery-stack, gallery-split, gallery-markup, crop-assist]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -353,7 +353,7 @@ jobs:
           gpu=swiftshader_indirect
           # The current emulator deprecates indirect rendering. Use the supported
           # software renderer for the lanes with repeated host segmentation faults.
-          if [ "${{ matrix.lane }}" = gallery-stitch ] || [ "${{ matrix.lane }}" = gallery-stack ] || [ "${{ matrix.lane }}" = gallery-split ]; then gpu=software; fi
+          if [ "${{ matrix.lane }}" = gallery-stitch ] || [ "${{ matrix.lane }}" = gallery-stack ] || [ "${{ matrix.lane }}" = gallery-split ] || [ "${{ matrix.lane }}" = gallery-markup ]; then gpu=software; fi
           "$ANDROID_HOME/emulator/emulator" -avd imagestudio-gallery-only -no-window -no-audio -no-snapshot -gpu "$gpu" -no-boot-anim > "$RUNNER_TEMP/imagestudio-gallery-emulator.log" 2>&1 &
           emu_pid=$!
           trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT

@@ -37,6 +37,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,6 +66,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.zIndex
@@ -83,7 +92,6 @@ import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
 import com.t8rin.imagetoolbox.core.ui.utils.helper.toBrush
 import com.t8rin.imagetoolbox.core.ui.utils.provider.LocalScreenSize
 import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveBottomScaffoldLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
 import com.t8rin.imagetoolbox.core.ui.widget.controls.SaveExifWidget
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.BackgroundColorSelector
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.ImageFormatSelector
@@ -239,6 +247,9 @@ fun MarkupLayersContent(
         }
     }
 
+    var propertiesSection by rememberSaveable { mutableStateOf(0) }
+    val canvasLabel = stringResource(R.string.studio_markup_canvas_area)
+
     val canShowScreenData = component.backgroundBehavior !is BackgroundBehavior.None
 
     AdaptiveBottomScaffoldLayoutScreen(
@@ -251,7 +262,7 @@ fun MarkupLayersContent(
             },
         title = {
             TopAppBarTitle(
-                title = stringResource(R.string.markup_layers),
+                title = stringResource(R.string.studio_markup_title),
                 input = component.backgroundBehavior.takeIf { it !is BackgroundBehavior.None },
                 isLoading = component.isImageLoading,
                 size = null
@@ -281,6 +292,9 @@ fun MarkupLayersContent(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
                     .clipToBounds()
                     .zoomable(
                         zoomState = zoomState,
@@ -301,6 +315,7 @@ fun MarkupLayersContent(
                         )
                         .padding(16.dp)
                         .aspectRatio(canvasAspectRatio, isPortrait)
+                        .semantics { contentDescription = canvasLabel }
                         .fillMaxSize()
                         .clip(ShapeDefaults.extremeSmall)
                 ) {
@@ -411,84 +426,120 @@ fun MarkupLayersContent(
                     )
                     Spacer(Modifier.height(4.dp))
                 }
-                val behavior = component.backgroundBehavior
-                if (behavior is BackgroundBehavior.Color) {
-                    BackgroundColorSelector(
-                        value = behavior.color.toColor(),
-                        gradient = behavior.gradient,
-                        onGradientChange = component::updateBackgroundGradient,
-                        onValueChange = component::updateBackgroundColor,
-                        icon = Icons.Outlined.BackgroundColor,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = ShapeDefaults.extraLarge
-                    )
-                    BackgroundCanvasSizeControls(
-                        behavior = behavior,
-                        imageFormat = component.imageFormat,
-                        onApply = component::resizeBackgroundCanvas
+                GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                    StudioJellyGrid(
+                        labels = listOf(stringResource(R.string.studio_markup_canvas), stringResource(R.string.studio_markup_menu), stringResource(R.string.studio_markup_export)),
+                        selectedIndex = propertiesSection,
+                        columns = 3,
+                        onSelect = { propertiesSection = it },
+                        modifier = Modifier.padding(4.dp)
                     )
                 }
-                PreferenceRowSwitch(
-                    title = stringResource(R.string.snap_to_grid),
-                    subtitle = stringResource(R.string.snap_to_grid_sub),
-                    startIcon = Icons.Outlined.GridOn,
-                    checked = snappingEnabled,
-                    onClick = { snappingEnabled = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = ShapeDefaults.large
-                )
-                SaveExifWidget(
-                    modifier = Modifier.fillMaxWidth(),
-                    checked = component.saveExif,
-                    imageFormat = component.imageFormat,
-                    onCheckedChange = component::setSaveExif
-                )
-                PreferenceItem(
-                    onClick = {
-                        projectSaver.make(component.createProjectFilename())
-                    },
-                    startIcon = Icons.Outlined.Archive,
-                    title = stringResource(R.string.save_markup_project),
-                    subtitle = stringResource(R.string.save_markup_project_sub),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = ShapeDefaults.large,
-                )
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    EnhancedSliderItem(
-                        value = component.sideMenuScale,
-                        title = stringResource(R.string.markup_layers_side_menu_scale),
-                        valueRange = 0.5f..1f,
-                        internalStateTransformation = { it.roundToTwoDigits() },
-                        onValueChange = component::updateSideMenuScale,
-                        shape = ShapeDefaults.top,
-                        icon = Icons.Outlined.ImageResize,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    EnhancedSliderItem(
-                        value = component.sideMenuAlpha,
-                        title = stringResource(R.string.markup_layers_side_menu_alpha),
-                        valueRange = 0.5f..1f,
-                        internalStateTransformation = { it.roundToTwoDigits() },
-                        onValueChange = component::updateSideMenuAlpha,
-                        shape = ShapeDefaults.bottom,
-                        icon = Icons.Rounded.Opacity,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                when (propertiesSection) {
+                    0 -> {
+                    GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.studio_markup_canvas_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            val behavior = component.backgroundBehavior
+                            if (behavior is BackgroundBehavior.Color) {
+                                BackgroundColorSelector(
+                                    value = behavior.color.toColor(),
+                                    gradient = behavior.gradient,
+                                    onGradientChange = component::updateBackgroundGradient,
+                                    onValueChange = component::updateBackgroundColor,
+                                    icon = Icons.Outlined.BackgroundColor,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = ShapeDefaults.extraLarge
+                                )
+                                BackgroundCanvasSizeControls(
+                                    behavior = behavior,
+                                    imageFormat = component.imageFormat,
+                                    onApply = component::resizeBackgroundCanvas
+                                )
+                            }
+                            PreferenceRowSwitch(
+                                title = stringResource(R.string.snap_to_grid),
+                                subtitle = stringResource(R.string.snap_to_grid_sub),
+                                startIcon = Icons.Outlined.GridOn,
+                                checked = snappingEnabled,
+                                onClick = { snappingEnabled = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = ShapeDefaults.large
+                            )
+                        }
+                    }
+                    }
+                    1 -> {
+                    GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.studio_markup_menu_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                EnhancedSliderItem(
+                                    value = component.sideMenuScale,
+                                    title = stringResource(R.string.markup_layers_side_menu_scale),
+                                    valueRange = 0.5f..1f,
+                                    internalStateTransformation = { it.roundToTwoDigits() },
+                                    onValueChange = component::updateSideMenuScale,
+                                    shape = ShapeDefaults.top,
+                                    icon = Icons.Outlined.ImageResize,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                EnhancedSliderItem(
+                                    value = component.sideMenuAlpha,
+                                    title = stringResource(R.string.markup_layers_side_menu_alpha),
+                                    valueRange = 0.5f..1f,
+                                    internalStateTransformation = { it.roundToTwoDigits() },
+                                    onValueChange = component::updateSideMenuAlpha,
+                                    shape = ShapeDefaults.bottom,
+                                    icon = Icons.Rounded.Opacity,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                    }
+                    else -> {
+                    GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.studio_markup_export_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            SaveExifWidget(
+                                modifier = Modifier.fillMaxWidth(),
+                                checked = component.saveExif,
+                                imageFormat = component.imageFormat,
+                                onCheckedChange = component::setSaveExif
+                            )
+                            PreferenceItem(
+                                onClick = {
+                                    projectSaver.make(component.createProjectFilename())
+                                },
+                                startIcon = Icons.Outlined.Archive,
+                                title = stringResource(R.string.save_markup_project),
+                                subtitle = stringResource(R.string.save_markup_project_sub),
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = ShapeDefaults.large,
+                            )
+                            ImageFormatSelector(
+                                forceEnabled = component.backgroundBehavior is BackgroundBehavior.Color,
+                                value = component.imageFormat,
+                                onValueChange = component::setImageFormat
+                            )
+                        }
+                    }
+                    }
                 }
-                ImageFormatSelector(
-                    forceEnabled = component.backgroundBehavior is BackgroundBehavior.Color,
-                    value = component.imageFormat,
-                    onValueChange = component::setImageFormat
-                )
+
             }
         },
         buttons = {
             var showFolderSelectionDialog by rememberSaveable {
                 mutableStateOf(false)
             }
-            BottomButtonsBlock(
+            StudioProcessingActions(
+                primaryButtonText = stringResource(R.string.save),
+                roundedSave = true,
+                isPrimaryButtonEnabled = !component.isSaving && !component.isImageLoading,
                 isNoData = component.backgroundBehavior is BackgroundBehavior.None,
                 onSecondaryButtonClick = pickImage,
                 onSecondaryButtonLongClick = {
@@ -505,8 +556,7 @@ fun MarkupLayersContent(
                 actions = {
                     if (isPortrait) it()
                 },
-                showNullDataButtonAsContainer = true,
-                drawBothStrokes = true
+                allowPrimaryOptions = true
             )
             OneTimeSaveLocationSelectionDialog(
                 visible = showFolderSelectionDialog,

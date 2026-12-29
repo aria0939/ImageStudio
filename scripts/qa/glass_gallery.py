@@ -1887,6 +1887,64 @@ def stitch_studio():
     print("PASS: native two-photo strip PNG; exact flush/32px Noir/White seams, undo/redo, vertical layout and unchanged sources",flush=True)
 
 
+def markup_studio():
+    open_picker(1)
+    find_action("Markup Layers")
+    capture("55-markup-canvas","Layer canvas")
+    wait_for("Add layer")
+    sources=["/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png"]
+    hashes=[adb("shell","sha256sum",path) for path in sources]
+    tap("Properties")
+    capture("55-markup-canvas-settings","Canvas settings")
+    tap("Menu");capture("55-markup-menu-settings","Layer menu settings")
+    tap("Export");capture("55-markup-export-settings","Export and project")
+    scroll_dialog_to("PNG");tap("PNG");time.sleep(2)
+    tap("Properties");time.sleep(2)
+    def paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f -iname '*.png' 2>/dev/null || true").decode().splitlines())
+    def export(tag):
+        before=paths();tap("Save",bottom=True)
+        for _ in range(35):
+            for i,remote in enumerate(sorted(paths()-before)):
+                local=OUT/f"55-markup-{tag}-candidate-{i}.png"
+                adb("pull",remote,str(local));blob=local.read_bytes()
+                if not blob.startswith(b"\x89PNG\r\n\x1a\n"):continue
+                try:w,h,c,rows=decode_png(blob)
+                except (ValueError,zlib.error,struct.error):continue
+                if (w,h)!=(768,512) or c not in (3,4):continue
+                (OUT/f"55-markup-output-{tag}.png").write_bytes(blob)
+                time.sleep(8)
+                return (w,h,c,rows)
+            time.sleep(2)
+        raise AssertionError("Missing actual Markup PNG: "+tag)
+    def difference(a,b):
+        w,h,ca,ra=a;_,_,cb,rb=b
+        return sum(ra[y][x*ca:x*ca+3]!=rb[y][x*cb:x*cb+3] for y in range(h) for x in range(w))
+    base=export("base")
+    tap("Add layer");capture("55-markup-add","Add text")
+    tap("Add text")
+    raw=wait_for("Layer text")
+    fields=[n for n in ET.fromstring(raw).iter("node") if n.get("class")=="android.widget.EditText"]
+    assert len(fields)==1,"Native layer text entry not found"
+    x,y=bounds(fields[0]);adb("shell","input","tap",str(x),str(y));adb("shell","input","text","STUDIOQA")
+    wait_for("STUDIOQA");adb("shell","input","keyevent","KEYCODE_BACK");tap("Add",bottom=True)
+    capture("55-markup-text","Layer canvas")
+    single=export("single")
+    assert difference(base,single)>100,"Text layer not rendered"
+    # Native save intentionally deactivates the layer; tap center of real canvas to select it again.
+    raw=wait_for("Layer canvas");x,y=bounds(find(raw,"Layer canvas")[0]);adb("shell","input","tap",str(x),str(y));time.sleep(1)
+    tap("Add layer");tap("Duplicate with offset",bottom=True)
+    capture("55-markup-duplicate","Layer canvas")
+    duplicate=export("duplicate")
+    assert difference(single,duplicate)>100 and difference(base,duplicate)>difference(base,single),"Actual offset clone not rendered"
+    tap("Undo");time.sleep(2);assert export("undo")==single,"Undo must remove duplicate in one step"
+    tap("Redo");time.sleep(2);assert export("redo")==duplicate,"Redo must restore duplicate exactly"
+    tap("Layers");capture("55-markup-layer-stack","Layer stack")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    assert [adb("shell","sha256sum",path) for path in sources]==hashes,"Source changed"
+    print("PASS: native markup text and offset duplicate PNG, one-step exact undo/redo, actual layer stack, unchanged input",flush=True)
+
+
 def split_studio():
     open_picker(1)
     find_action("Image Splitting")
@@ -2063,7 +2121,7 @@ def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
         "gallery-ai": {"ai-studio"},
         "gallery-collage": {"collage-studio"},
@@ -2072,6 +2130,7 @@ def main(lane=None):
         "gallery-stitch": {"stitch-studio"},
         "gallery-stack": {"stack-studio"},
         "gallery-split": {"split-studio"},
+        "gallery-markup": {"markup-studio"},
         "gallery-core": {"ready-to-upload","batch-studio","tools","native-multi-picker","legacy-tool-picker","workflow-menu-gallery","pdf-entry-audit","compress-export","editor","compare","pdf-workspace","pdf-remove-pages"},
         "gallery-editor": {"curves-studio","resize-convert","limits","format","image-cutting","background-remover","filter-studio","draw-studio","native-batch-rename"},
     }

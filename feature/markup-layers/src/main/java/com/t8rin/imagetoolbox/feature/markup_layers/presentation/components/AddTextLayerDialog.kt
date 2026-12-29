@@ -74,6 +74,7 @@ internal fun AddTextLayerDialog(
                 OutlinedTextField(
                     shape = ShapeDefaults.default,
                     value = dialogText,
+                    label = { Text(stringResource(R.string.studio_markup_text_entry)) },
                     textStyle = MaterialTheme.typography.titleMedium.copy(
                         textAlign = TextAlign.Center
                     ),

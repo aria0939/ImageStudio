@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="studio_markup_title">استودیوی لایه‌ها</string>
+  <string name="studio_markup_layers">لایه‌ها</string>
+  <string name="studio_markup_add_layer">افزودن لایه</string>
+  <string name="studio_markup_add_text">افزودن متن</string>
+  <string name="studio_markup_add_photo">افزودن عکس</string>
+  <string name="studio_markup_add_shape">افزودن شکل</string>
+  <string name="studio_markup_add_sticker">افزودن برچسب</string>
+  <string name="studio_markup_duplicate">تکثیر</string>
+  <string name="studio_markup_duplicate_offset">تکثیر با فاصله</string>
+  <string name="studio_markup_canvas">بوم</string>
+  <string name="studio_markup_menu">منو</string>
+  <string name="studio_markup_export">خروجی</string>
+  <string name="studio_markup_canvas_title">تنظیمات بوم</string>
+  <string name="studio_markup_menu_title">تنظیمات منوی لایه</string>
+  <string name="studio_markup_export_title">خروجی و پروژه</string>
+  <string name="studio_markup_canvas_area">بوم لایه‌ها</string>
+  <string name="studio_markup_text_entry">متن لایه</string>
+  <string name="studio_markup_stack">چیدمان لایه‌ها</string>
+  <string name="studio_markup_group">گروه‌بندی لایه‌ها</string>
+  <string name="studio_markup_ungroup">جداسازی گروه لایه‌ها</string>
+</resources>

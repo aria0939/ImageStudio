@@ -249,6 +249,25 @@ class MarkupLayersComponent @AssistedInject internal constructor(
         }
     }
 
+    /** Duplicate a selected, editable layer above the original with a visible offset.
+     * The clone and movement are committed together, so one Undo removes it.
+     */
+    fun duplicateActiveLayerWithOffset() {
+        val layer = layers.firstOrNull { it.state.isActive && !it.isBackground && !it.isLocked } ?: return
+        if (isGroupingSelectionMode) return
+        cancelGroupingSelection()
+        runEditorChange {
+            val copied = layer.deepDuplicate()
+            val canvas = layer.state.canvasSize
+            val delta = (minOf(canvas.width, canvas.height) * 0.10f).coerceAtLeast(12f)
+            val dx = if (layer.state.offset.x > 0) -delta else delta
+            val dy = if (layer.state.offset.y > 0) -delta else delta
+            _layers.update { old -> old.toMutableList().apply { add(indexOf(layer) + 1, copied) } }
+            moveLayerBy(copied, Offset(dx, dy), commitToHistory = false)
+            activateLayer(copied)
+        }
+    }
+
     fun updateLayerAt(
         index: Int,
         layer: UiMarkupLayer,

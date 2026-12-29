@@ -41,6 +41,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import com.t8rin.imagetoolbox.core.resources.R
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -163,6 +168,7 @@ internal fun MarkupLayersSideMenu(
                             )
                             .width(168.dp)
                             .container(
+                                shape = RoundedCornerShape(18.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainer.copy(
                                     alpha = sideMenuAlpha
                                 ),
@@ -232,6 +238,7 @@ internal fun MarkupLayersSideMenu(
                                                 isContextOptionsVisible &&
                                                 (activeLayer != null || component.isGroupingSelectionMode)
 
+                                    Text(stringResource(R.string.studio_markup_stack), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.Center
@@ -245,7 +252,7 @@ internal fun MarkupLayersSideMenu(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Delete,
-                                                contentDescription = null
+                                                contentDescription = stringResource(R.string.delete)
                                             )
                                         }
 
@@ -261,7 +268,7 @@ internal fun MarkupLayersSideMenu(
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Outlined.StackSticky,
-                                                        contentDescription = null
+                                                        contentDescription = stringResource(R.string.studio_markup_group)
                                                     )
                                                 }
                                             } else if (canUngroupLayer) {
@@ -273,7 +280,7 @@ internal fun MarkupLayersSideMenu(
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Outlined.StackStickyOff,
-                                                        contentDescription = null
+                                                        contentDescription = stringResource(R.string.studio_markup_ungroup)
                                                     )
                                                 }
                                             } else {
@@ -290,7 +297,7 @@ internal fun MarkupLayersSideMenu(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.Build,
-                                                    contentDescription = null
+                                                    contentDescription = stringResource(R.string.properties)
                                                 )
                                             }
                                             MarkupLayersContextActions(

@@ -32,6 +32,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.t8rin.imagetoolbox.core.resources.icons.ContentCopy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -92,119 +100,69 @@ internal fun MarkupLayersActions(
         mutableStateOf(false)
     }
 
+    var showAddMenu by rememberSaveable { mutableStateOf(false) }
     val state = rememberScrollState()
+    val canDuplicate = component.layers.any { it.state.isActive && !it.isBackground && !it.isLocked } && !component.isGroupingSelectionMode
     Row(
-        modifier = Modifier
-            .fadingEdges(state)
-            .enhancedHorizontalScroll(state)
-            .padding(bottom = 2.dp),
+        modifier = Modifier.fadingEdges(state).enhancedHorizontalScroll(state).padding(bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        EnhancedIconButton(
-            containerColor = takeColorFromScheme {
-                if (showLayersSelection) tertiary
-                else Color.Transparent
-            },
-            onLongClick = onToggleLayersSectionQuick,
+        LayerStudioAction(
+            icon = Icons.Rounded.Layers,
+            label = stringResource(R.string.studio_markup_layers),
+            selected = showLayersSelection,
+            enabled = component.layers.isNotEmpty(),
             onClick = onToggleLayersSection,
-            enabled = component.layers.isNotEmpty()
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Layers,
-                contentDescription = null
+            onLongClick = onToggleLayersSectionQuick
+        )
+        Box {
+            LayerStudioAction(
+                icon = Icons.Outlined.AddSticky,
+                label = stringResource(R.string.add),
+                description = stringResource(R.string.studio_markup_add_layer),
+                selected = showAddMenu,
+                onClick = { showAddMenu = true }
             )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.container(
-                shape = ShapeDefaults.circle,
-                color = takeColorFromScheme {
-                    if (component.isOptionsExpanded) surface else Color.Transparent
-                },
-                composeColorOnTopOfBackground = false,
-                clip = false,
-                resultPadding = 0.dp
-            )
-        ) {
-            EnhancedIconButton(
-                onClick = component::toggleExpandOptions,
-                containerColor = takeColorFromScheme {
-                    if (component.isOptionsExpanded) secondaryContainer else Color.Transparent
-                },
-                contentColor = takeColorFromScheme {
-                    if (component.isOptionsExpanded) onSecondaryContainer else LocalContentColor.current
-                }
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AddSticky,
-                    contentDescription = null
+            DropdownMenu(expanded = showAddMenu, onDismissRequest = { showAddMenu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.studio_markup_add_text)) },
+                    leadingIcon = { Icon(Icons.Outlined.TextSticky, contentDescription = null) },
+                    onClick = { showAddMenu = false; showTextEnteringDialog = true }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.studio_markup_add_photo)) },
+                    leadingIcon = { Icon(Icons.Outlined.ImageSticky, contentDescription = null) },
+                    onClick = { showAddMenu = false; layerImagePicker.pickImage() }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.studio_markup_add_shape)) },
+                    leadingIcon = { Icon(Icons.Outlined.StarSticky, contentDescription = null) },
+                    onClick = { showAddMenu = false; showShapePicker = true }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.studio_markup_add_sticker)) },
+                    leadingIcon = { Icon(Icons.Outlined.EmojiSticky, contentDescription = null) },
+                    onClick = { showAddMenu = false; showEmojiPicker = true }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.studio_markup_duplicate_offset)) },
+                    leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
+                    enabled = canDuplicate,
+                    onClick = { showAddMenu = false; component.duplicateActiveLayerWithOffset() }
                 )
             }
-
-            AnimatedVisibility(
-                visible = component.isOptionsExpanded,
-                enter = fadeIn() + expandHorizontally(),
-                exit = fadeOut() + shrinkHorizontally()
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(end = 4.dp)
-                ) {
-                    EnhancedIconButton(
-                        onClick = {
-                            showTextEnteringDialog = true
-                        },
-                        forceMinimumInteractiveComponentSize = false
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.TextSticky,
-                            contentDescription = null
-                        )
-                    }
-                    EnhancedIconButton(
-                        onClick = layerImagePicker::pickImage,
-                        forceMinimumInteractiveComponentSize = false
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.ImageSticky,
-                            contentDescription = null
-                        )
-                    }
-                    EnhancedIconButton(
-                        onClick = {
-                            showEmojiPicker = true
-                        },
-                        forceMinimumInteractiveComponentSize = false
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.EmojiSticky,
-                            contentDescription = null
-                        )
-                    }
-                    EnhancedIconButton(
-                        onClick = {
-                            showShapePicker = true
-                        },
-                        forceMinimumInteractiveComponentSize = false
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.StarSticky,
-                            contentDescription = null
-                        )
-                    }
-                }
-            }
         }
-
+        LayerStudioAction(
+            icon = Icons.Rounded.ContentCopy,
+            label = stringResource(R.string.studio_markup_duplicate),
+            description = stringResource(R.string.studio_markup_duplicate_offset),
+            enabled = canDuplicate,
+            onClick = component::duplicateActiveLayerWithOffset
+        )
         val isPortrait by isPortraitOrientationAsState()
         if (isPortrait) {
-            Spacer(Modifier.width(8.dp))
-            MarkupLayersUndoRedo(
-                component = component,
-                color = MaterialTheme.colorScheme.surface,
-                removePadding = true
-            )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
+            MarkupLayersUndoRedo(component = component, color = MaterialTheme.colorScheme.surface, removePadding = true)
         }
     }
 
@@ -246,6 +204,31 @@ internal fun MarkupLayersActions(
         onDismiss = { showTextEnteringDialog = false },
         onAddLayer = component::addLayer
     )
+}
+
+@Composable
+private fun LayerStudioAction(
+    icon: ImageVector,
+    label: String,
+    description: String = label,
+    selected: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null
+) {
+    EnhancedIconButton(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        enabled = enabled,
+        modifier = Modifier.size(width = 62.dp, height = 50.dp),
+        shape = MaterialTheme.shapes.medium,
+        containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, contentDescription = description, modifier = Modifier.size(20.dp))
+            Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        }
+    }
 }
 
 @Composable

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="studio_markup_title">Layer Studio</string>
+  <string name="studio_markup_layers">Layers</string>
+  <string name="studio_markup_add_layer">Add layer</string>
+  <string name="studio_markup_add_text">Add text</string>
+  <string name="studio_markup_add_photo">Add photo</string>
+  <string name="studio_markup_add_shape">Add shape</string>
+  <string name="studio_markup_add_sticker">Add sticker</string>
+  <string name="studio_markup_duplicate">Duplicate</string>
+  <string name="studio_markup_duplicate_offset">Duplicate with offset</string>
+  <string name="studio_markup_canvas">Canvas</string>
+  <string name="studio_markup_menu">Menu</string>
+  <string name="studio_markup_export">Export</string>
+  <string name="studio_markup_canvas_title">Canvas settings</string>
+  <string name="studio_markup_menu_title">Layer menu settings</string>
+  <string name="studio_markup_export_title">Export and project</string>
+  <string name="studio_markup_canvas_area">Layer canvas</string>
+  <string name="studio_markup_text_entry">Layer text</string>
+  <string name="studio_markup_stack">Layer stack</string>
+  <string name="studio_markup_group">Group layers</string>
+  <string name="studio_markup_ungroup">Ungroup layers</string>
+</resources>
