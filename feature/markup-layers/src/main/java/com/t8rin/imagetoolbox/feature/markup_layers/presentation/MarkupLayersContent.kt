@@ -536,6 +536,7 @@ fun MarkupLayersContent(
             var showFolderSelectionDialog by rememberSaveable {
                 mutableStateOf(false)
             }
+            Column(Modifier.then(if (isPortrait) Modifier.navigationBarsPadding() else Modifier)) {
             StudioProcessingActions(
                 primaryButtonText = stringResource(R.string.save),
                 roundedSave = true,
@@ -558,6 +559,7 @@ fun MarkupLayersContent(
                 },
                 allowPrimaryOptions = true
             )
+            }
             OneTimeSaveLocationSelectionDialog(
                 visible = showFolderSelectionDialog,
                 onDismiss = { showFolderSelectionDialog = false },
@@ -580,7 +582,8 @@ fun MarkupLayersContent(
             )
         },
         canShowScreenData = canShowScreenData,
-        mainContentWeight = 0.65f
+        mainContentWeight = 0.65f,
+        sheetPeekContentHeight = 112.dp
     )
 
     MarkupLayersSideMenu(

@@ -1927,7 +1927,22 @@ def markup_studio():
     fields=[n for n in ET.fromstring(raw).iter("node") if n.get("class")=="android.widget.EditText"]
     assert len(fields)==1,"Native layer text entry not found"
     x,y=bounds(fields[0]);adb("shell","input","tap",str(x),str(y));adb("shell","input","text","STUDIOQA")
-    wait_for("STUDIOQA");adb("shell","input","keyevent","KEYCODE_BACK");tap("Add",bottom=True)
+    raw=wait_for("STUDIOQA")
+    assert any(n.get("class")=="android.widget.EditText" and n.get("text")=="STUDIOQA" for n in ET.fromstring(raw).iter("node")), "Text not entered in the native dialog"
+    snapshot("55-markup-text-dialog-filled")
+    # The hardware keyboard may already be hidden; BACK can dismiss the whole dialog.
+    # Choose the visible dialog's upper Add control, never the toolbar's Add label.
+    candidates = find(raw,"Add")
+    if not candidates:
+        adb("shell","input","keyevent","KEYCODE_BACK")
+        raw=wait_for("STUDIOQA")
+        candidates=find(raw,"Add")
+    assert candidates,"Add text dialog confirm not visible"
+    x,y=min((bounds(n) for n in candidates),key=lambda q:q[1])
+    assert y < 760,"Refusing to tap the bottom toolbar instead of the native dialog"
+    adb("shell","input","tap",str(x),str(y));time.sleep(2)
+    raw=wait_for("Layer canvas")
+    assert not find(raw,"Layer text"),"Native text dialog remained open"
     capture("55-markup-text","Layer canvas")
     single=export("single")
     assert difference(base,single)>100,"Text layer not rendered"

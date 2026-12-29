@@ -67,6 +67,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.t8rin.imagetoolbox.core.resources.Icons
@@ -115,7 +116,8 @@ fun AdaptiveBottomScaffoldLayoutScreen(
     autoClearFocus: Boolean = true,
     enableNoDataScroll: Boolean = true,
     isLoading: Boolean = false,
-    centerEmptyIntake: Boolean = false
+    centerEmptyIntake: Boolean = false,
+    sheetPeekContentHeight: Dp = 88.dp
 ) {
     val isPortrait by isPortraitOrientationAsState()
     val useFloatingButtons = shouldUseFloatingButtons()
@@ -354,7 +356,7 @@ fun AdaptiveBottomScaffoldLayoutScreen(
                 BottomSheetScaffold(
                     modifier = Modifier.fillMaxSize(),
                     scaffoldState = scaffoldState,
-                    sheetPeekHeight = 88.dp + WindowInsets.navigationBars.asPaddingValues()
+                    sheetPeekHeight = sheetPeekContentHeight + WindowInsets.navigationBars.asPaddingValues()
                         .calculateBottomPadding(),
                     sheetDragHandle = null,
                     sheetShape = RectangleShape,
