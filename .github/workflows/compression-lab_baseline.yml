@@ -62,8 +62,17 @@ jobs:
           g.seed_photos()
           g.adb("shell","pm","grant",g.PKG,"android.permission.READ_MEDIA_IMAGES")
           try:
-              g.open_picker(2)
+              g.launch_home()
+              g.tap("Tools",bottom=True)
+              g.wait_for("Find a tool")
               g.find_action("Compression Lab")
+              time.sleep(2)
+              raw=g.read_ui()
+              if g.find(raw,"Pick image to start"):
+                  g.tap("Pick image to start")
+              elif g.find(raw,"Pick Image"):
+                  g.tap("Pick Image")
+              g.shared_media_pick(2,evidence="compression-lab-picker")
               g.wait_for("Formats to compare",timeout=120)
               g.capture("compression-lab-loaded","Formats to compare")
               g.scroll_dialog_to("Search strategy")
