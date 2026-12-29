@@ -22,6 +22,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -145,22 +147,27 @@ fun BatchRenameContent(component: BatchRenameComponent) = GlassNoirTheme {
                 mutableStateOf(false)
             }
 
-            GlassPanel(Modifier.fillMaxWidth().padding(bottom = 4.dp), surface = GlassSurface.Navigation) {
+            GlassPanel(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 4.dp), surface = GlassSurface.Navigation) {
                 Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (isPortrait && component.files.isNotEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { it() }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        EnhancedButton(
-                            onClick = if (component.files.isEmpty()) filePicker::pickFile else additionalFilePicker::pickFile,
-                            enabled = !component.isLoading,
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                        ) { Text(stringResource(R.string.pick_files), fontWeight = FontWeight.SemiBold) }
-                        if (component.files.isNotEmpty()) EnhancedButton(
-                            onClick = { showConfirmDialog = true },
-                            enabled = validationError == null && !component.isLoading,
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                        ) { Text(stringResource(R.string.rename), fontWeight = FontWeight.Bold) }
+                        Box(Modifier.weight(1f)) {
+                            EnhancedButton(
+                                onClick = if (component.files.isEmpty()) filePicker::pickFile else additionalFilePicker::pickFile,
+                                enabled = !component.isLoading,
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            ) { Text(stringResource(R.string.pick_files), fontWeight = FontWeight.SemiBold) }
+                        }
+                        if (component.files.isNotEmpty()) Box(Modifier.weight(1f)) {
+                            EnhancedButton(
+                                onClick = { showConfirmDialog = true },
+                                enabled = validationError == null && !component.isLoading,
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            ) { Text(stringResource(R.string.rename), fontWeight = FontWeight.Bold) }
+                        }
                     }
                 }
             }

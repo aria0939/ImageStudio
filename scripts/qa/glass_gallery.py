@@ -738,11 +738,23 @@ def batch():
     field=fields[0];old=field.get("text","");x,y=bounds(field)
     adb("shell","input","tap",str(x),str(y));adb("shell","input","keyevent","KEYCODE_MOVE_END")
     if old:adb("shell","input","keyevent",*["KEYCODE_DEL"]*len(old))
-    adb("shell","input","text","same.png");wait_for("same.png");snapshot("56-rename-collision-input")
-    tap("Save",bottom=True)
-    wait_for("The pattern produces duplicate filenames");capture("56-rename-collision","The pattern produces duplicate filenames");disabled_rename()
+    adb("shell","input","text","same.png")
+    raw=wait_for("same.png")
+    assert any(n.get("class")=="android.widget.EditText" and n.get("text")=="same.png" for n in ET.fromstring(raw).iter("node")), "Collision pattern not entered in the actual field"
+    snapshot("56-rename-collision-input")
+    # The actual screenshot shows Save underneath the IME. First dismiss the keyboard,
+    # then confirm the pattern sheet only if it is still visible; the field updates live.
+    adb("shell","input","keyevent","KEYCODE_BACK");time.sleep(2)
+    raw=read_ui()
+    if find(raw,"Filename Format"):
+        assert any(n.get("class")=="android.widget.EditText" and n.get("text")=="same.png" for n in ET.fromstring(raw).iter("node")), "Collision pattern was lost on keyboard dismissal"
+        capture("56-rename-collision-sheet-ready","Save")
+        tap("Save",bottom=True);time.sleep(2)
+    raw=wait_for("The pattern produces duplicate filenames")
+    assert not find(raw,"Filename Format") and not any(n.get("class")=="android.widget.EditText" for n in ET.fromstring(raw).iter("node")), "Pattern sheet still covering the rename controls"
+    capture("56-rename-collision","The pattern produces duplicate filenames");disabled_rename()
     # Restore deterministic sequence using real preset. No user files are involved.
-    scroll_dialog_to("Numbered");tap("Numbered");wait_for("2 changes")
+    scroll_dialog_to("Numbered");tap("Numbered");wait_for("IMG_001.png");wait_for("2 changes")
     tap("Review");capture("56-rename-final-preview","IMG_001.png")
     tap("Rename",bottom=True);capture("56-rename-confirm","Confirm rename")
     raw=read_ui();candidates=find(raw,"Rename");assert candidates
