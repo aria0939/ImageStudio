@@ -122,7 +122,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [transparent, tools, background, theme-light, theme-dark, direct, gallery-core, gallery-editor, gallery-ai, gallery-collage, gallery-compare, gallery-watermark, gallery-stitch, gallery-stack, gallery-split, gallery-markup, gallery-rename, crop-assist]
+        lane: [transparent, tools, background, theme-light, theme-dark, direct, gallery-core, gallery-editor, gallery-ai, gallery-collage, gallery-compare, gallery-watermark, gallery-stitch, gallery-stack, gallery-split, gallery-markup, gallery-rename, gallery-exif, crop-assist]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -273,6 +273,7 @@ jobs:
           adb shell cmd locale set-app-locales ru.tech.imageresizershrinker.debug --user 0 --locales en
           adb shell wm size 393x873
           adb shell wm density 160
+          python3 -c 'import PIL' || python3 -m pip install --break-system-packages Pillow
           python3 scripts/qa/glass_light_theme.py "$RUNNER_TEMP/imagestudio-theme-qa" --mode "${{ matrix.lane }}"
       - name: Upload Persian theme evidence
         if: always() && (startsWith(matrix.lane, 'theme-'))
@@ -355,7 +356,7 @@ jobs:
           gpu=swiftshader_indirect
           # The current emulator deprecates indirect rendering. Use the supported
           # software renderer for the lanes with repeated host segmentation faults.
-          if [ "${{ matrix.lane }}" = gallery-stitch ] || [ "${{ matrix.lane }}" = gallery-stack ] || [ "${{ matrix.lane }}" = gallery-split ] || [ "${{ matrix.lane }}" = gallery-markup ] || [ "${{ matrix.lane }}" = gallery-rename ]; then gpu=software; fi
+          if [ "${{ matrix.lane }}" = gallery-stitch ] || [ "${{ matrix.lane }}" = gallery-stack ] || [ "${{ matrix.lane }}" = gallery-split ] || [ "${{ matrix.lane }}" = gallery-markup ] || [ "${{ matrix.lane }}" = gallery-rename ] || [ "${{ matrix.lane }}" = gallery-exif ]; then gpu=software; fi
           "$ANDROID_HOME/emulator/emulator" -avd imagestudio-gallery-only -no-window -no-audio -no-snapshot -gpu "$gpu" -no-boot-anim > "$RUNNER_TEMP/imagestudio-gallery-emulator.log" 2>&1 &
           emu_pid=$!
           trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
@@ -377,6 +378,7 @@ jobs:
           if [ "${{ matrix.lane }}" = crop-assist ]; then
             python3 scripts/qa/glass_crop_assist.py "$qa"
           else
+            if [ "${{ matrix.lane }}" = gallery-exif ]; then python3 -c 'import PIL' || python3 -m pip install --break-system-packages Pillow; fi
             python3 scripts/qa/glass_gallery.py "$qa" --lane "${{ matrix.lane }}"
           fi
           adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors-regression.txt"

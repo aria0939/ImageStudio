@@ -371,6 +371,24 @@ def rename_studio(mode):
     print("PASS: native Persian Rename Studio preset and review, RTL theme",mode,median,flush=True)
 
 
+def edit_exif_studio(mode):
+    from glass_gallery import seed_exif_photo,open_exif_photo
+    adb("shell","cmd","uimode","night",mode);time.sleep(2)
+    seed_exif_photo();open_exif_photo("fa")
+    label="خلاصه فراداده"
+    capture("57-fa-exif-overview-"+mode,label)
+    raw=read_ui();cx,cy=bounds(find(raw,label)[0])
+    w,h,c,rows=decode_png((OUT/("57-fa-exif-overview-"+mode+".png")).read_bytes())
+    assert cx>w/2,"Metadata heading not RTL"
+    samples=sorted(sum(rows[y][x*c:x*c+3])/3 for y in range(cy-6,cy+7,2) for x in range(int(w*.10),int(w*.22),3))
+    median=samples[len(samples)//2]
+    assert (median>190 if mode=="no" else median<105),(mode,median,"Metadata glass theme mismatch")
+    tap("برچسب‌ها");capture("57-fa-exif-library-"+mode,"کتابخانه برچسب‌ها")
+    tap("ویرایش برچسب‌ها");capture("57-fa-exif-search-"+mode,"جستجوی برچسب‌ها")
+    assert find(read_ui(),"StudioQA Artist"),"Real JPEG metadata missing from Persian sheet"
+    print("PASS: actual Persian metadata studio, search and RTL theme",mode,median,flush=True)
+
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -385,6 +403,6 @@ if __name__=="__main__":
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
     for mode in modes:
         settings_catalog(locale="fa", mode=mode)
-    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio):
+    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio):
         for mode in modes:
             check(mode)

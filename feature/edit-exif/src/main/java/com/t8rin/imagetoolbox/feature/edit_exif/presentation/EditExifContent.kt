@@ -20,6 +20,24 @@ package com.t8rin.imagetoolbox.feature.edit_exif.presentation
 import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
 
 import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.t8rin.imagetoolbox.core.domain.image.toMap
+import com.t8rin.imagetoolbox.core.domain.image.model.MetadataTag
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
+import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.localizedName
+import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedButton
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -78,7 +96,7 @@ import com.t8rin.imagetoolbox.feature.edit_exif.presentation.screenLogic.EditExi
 @Composable
 fun EditExifContent(
     component: EditExifComponent,
-) {
+) = GlassNoirTheme {
     AutoContentBasedColors(component.uri)
 
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
@@ -116,7 +134,28 @@ fun EditExifContent(
 
     var showEditExifDialog by rememberSaveable { mutableStateOf(false) }
 
-    AdaptiveLayoutScreen(
+    var section by rememberSaveable(component.uri.toString()) { mutableStateOf(0) }
+    val tags = remember(component.exif, component.metadataRevision) { component.exif?.toMap().orEmpty() }
+    val writableCount = tags.keys.count { it in MetadataTag.commonWritableEntries }
+
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.studio_exif_title),
+        jellyFocus = true,
+        controlsKey = section,
+        previewFraction = 0.26f,
+        previewMaxHeight = 250.dp,
+        underTopAppBarContent = {},
+        controlsNavigation = {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                StudioJellyGrid(
+                    labels = listOf(stringResource(R.string.studio_exif_overview), stringResource(R.string.studio_exif_tags)),
+                    selectedIndex = section,
+                    columns = 2,
+                    onSelect = { section = it },
+                    modifier = Modifier.padding(4.dp)
+                )
+            }
+        },
         isLoading = component.isImageLoading,
         shouldDisableBackHandler = !component.haveChanges,
         title = {
@@ -161,49 +200,67 @@ fun EditExifContent(
             )
         },
         imagePreview = {
-            Box(
-                contentAlignment = Alignment.Center
-            ) {
-                var aspectRatio by remember {
-                    mutableFloatStateOf(1f)
+            GlassPanel(Modifier.fillMaxSize(), radius = 18.dp) {
+                Box(Modifier.fillMaxSize().padding(10.dp), contentAlignment = Alignment.Center) {
+                    Picture(
+                        model = component.uri,
+                        modifier = Modifier.fillMaxSize(),
+                        isLoadingFromDifferentPlace = component.isImageLoading,
+                        shape = MaterialTheme.shapes.medium,
+                        contentScale = ContentScale.Fit
+                    )
+                    if (component.isImageLoading) EnhancedLoadingIndicator()
                 }
-                Picture(
-                    model = component.uri,
-                    modifier = Modifier
-                        .container(MaterialTheme.shapes.medium)
-                        .aspectRatio(aspectRatio),
-                    onSuccess = {
-                        aspectRatio = it.result.image.toBitmap().safeAspectRatio
-                    },
-                    isLoadingFromDifferentPlace = component.isImageLoading,
-                    shape = MaterialTheme.shapes.medium,
-                    contentScale = ContentScale.FillBounds
-                )
-                if (component.isImageLoading) EnhancedLoadingIndicator()
             }
         },
         controls = {
-            PreferenceItem(
-                onClick = {
-                    showEditExifDialog = true
-                },
-                modifier = Modifier.fillMaxWidth(),
-                title = stringResource(R.string.edit_exif),
-                subtitle = stringResource(R.string.edit_exif_tag),
-                shape = ShapeDefaults.extraLarge,
-                enabled = component.imageFormat.canWriteExif,
-                onDisabledClick = {
-                    AppToastHost.showToast(
-                        getString(
-                            R.string.image_exif_warning,
-                            component.imageFormat.title.localizedFormatLabel()
-                        )
+            GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(if (section == 0) R.string.studio_exif_summary else R.string.studio_exif_tag_library),
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
                     )
-                },
-                startIcon = Icons.Rounded.Exif,
-                endIcon = Icons.Rounded.MiniEdit
-            )
-            Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(tags.size.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.studio_exif_total), style = MaterialTheme.typography.labelMedium)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(writableCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            Text(stringResource(R.string.studio_exif_editable), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    Text(
+                        stringResource(if (component.haveChanges) R.string.studio_exif_pending else R.string.studio_exif_unchanged),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (section == 1) {
+                        tags.entries.take(4).forEach { (tag, value) ->
+                            Column(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                                Text(tag.localizedName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(value, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    } else {
+                        Text(
+                            stringResource(R.string.studio_exif_copy_tip),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    EnhancedButton(
+                        onClick = { showEditExifDialog = true },
+                        enabled = component.imageFormat.canWriteExif && !component.isImageLoading,
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) {
+                        Text(stringResource(R.string.studio_exif_edit_tags), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
             FormatExifWarning(component.imageFormat)
         },
         buttons = {
@@ -213,7 +270,10 @@ fun EditExifContent(
             var showOneTimeImagePickingDialog by rememberSaveable {
                 mutableStateOf(false)
             }
-            BottomButtonsBlock(
+            StudioProcessingActions(
+                primaryButtonText = stringResource(R.string.studio_exif_save_copy),
+                isPrimaryButtonEnabled = !component.isImageLoading && !component.isSaving,
+                roundedSave = true,
                 isNoData = component.uri == Uri.EMPTY,
                 onSecondaryButtonClick = pickImage,
                 onSecondaryButtonLongClick = {
@@ -225,9 +285,7 @@ fun EditExifContent(
                 onPrimaryButtonLongClick = {
                     showFolderSelectionDialog = true
                 },
-                actions = {
-                    if (isPortrait) it()
-                }
+                actions = { it() }
             )
             OneTimeSaveLocationSelectionDialog(
                 visible = showFolderSelectionDialog,
@@ -257,7 +315,8 @@ fun EditExifContent(
         exif = component.exif,
         onClearExif = component::clearExif,
         onUpdateTag = component::updateExifByTag,
-        onRemoveTag = component::removeExifTag
+        onRemoveTag = component::removeExifTag,
+        studioMode = true
     )
 
     ExitWithoutSavingDialog(

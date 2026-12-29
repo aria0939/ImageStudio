@@ -49,6 +49,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -84,8 +87,11 @@ fun EditExifSheet(
     exif: Metadata?,
     onClearExif: () -> Unit,
     onUpdateTag: (MetadataTag, String) -> Unit,
-    onRemoveTag: (MetadataTag) -> Unit
+    onRemoveTag: (MetadataTag) -> Unit,
+    studioMode: Boolean = false
 ) {
+    var search by rememberSaveable(visible) { mutableStateOf("") }
+    val context = LocalContext.current
     var showClearExifDialog by rememberSaveable { mutableStateOf(false) }
     val showAddExifDialog = rememberSaveable { mutableStateOf(false) }
 
@@ -114,7 +120,7 @@ fun EditExifSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.DeleteSweep,
-                            contentDescription = null
+                            contentDescription = if (studioMode) stringResource(R.string.clear_exif) else null
                         )
                     }
                 }
@@ -125,7 +131,7 @@ fun EditExifSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.AddCircle,
-                            contentDescription = null
+                            contentDescription = if (studioMode) stringResource(R.string.studio_exif_add_tag) else null
                         )
                     }
                 }
@@ -149,18 +155,39 @@ fun EditExifSheet(
             if (!it) onDismiss()
         }
     ) {
-        val data by remember(exifMap) {
-            derivedStateOf {
-                exifMap.orEmpty().toList()
+        val data = remember(exifMap, search, context, studioMode) {
+            exifMap.orEmpty().toList().filter { (tag, value) ->
+                !studioMode || search.isBlank() || tag.key.contains(search.trim(), ignoreCase = true) ||
+                    tag.localizedName(context).contains(search.trim(), ignoreCase = true) ||
+                    value.contains(search.trim(), ignoreCase = true)
             }
         }
-        if (data.isNotEmpty()) {
+        if (data.isNotEmpty() || (studioMode && exifMap.orEmpty().isNotEmpty())) {
             Box {
                 LazyColumn(
                     contentPadding = PaddingValues(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     flingBehavior = enhancedFlingBehavior()
                 ) {
+                    if (studioMode) {
+                        item(key = "metadata-search") {
+                            Column(Modifier.fillMaxWidth().padding(4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                OutlinedTextField(
+                                    value = search, onValueChange = { search = it },
+                                    label = { Text(stringResource(R.string.studio_exif_search)) },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Done)
+                                )
+                                Text(
+                                    stringResource(R.string.studio_exif_matches, data.size, exifMap.orEmpty().size),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                if (data.isEmpty()) Text(stringResource(R.string.studio_exif_no_matches))
+                            }
+                        }
+                    }
                     itemsIndexed(
                         items = data,
                         key = { _, t -> t.first.key }
@@ -293,6 +320,7 @@ fun EditExifSheet(
             },
             selectedTags = (exifMap?.keys?.toList() ?: emptyList()),
             onTagSelected = { tag ->
+                if (studioMode) search = ""
                 onRemoveTag(tag)
                 exifMap = exifMap?.toMutableMap()
                     ?.apply { this[tag] = "" }

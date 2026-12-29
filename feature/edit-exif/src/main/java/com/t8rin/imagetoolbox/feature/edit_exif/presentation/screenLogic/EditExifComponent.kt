@@ -21,6 +21,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.net.toUri
 import com.arkivanov.decompose.ComponentContext
@@ -71,6 +72,9 @@ class EditExifComponent @AssistedInject internal constructor(
     private val _exif: MutableState<Metadata?> = mutableStateOf(null)
     val exif by _exif
 
+    private val _metadataRevision = mutableIntStateOf(0)
+    val metadataRevision by _metadataRevision
+
     private val _imageInfo: MutableState<ImageInfo> = mutableStateOf(ImageInfo())
     val imageFormat get() = _imageInfo.value.imageFormat
 
@@ -115,6 +119,7 @@ class EditExifComponent @AssistedInject internal constructor(
     fun setUri(uri: Uri) {
         _uri.update { uri }
         _exif.update { null }
+        _metadataRevision.intValue++
         debouncedImageCalculation(delay = 0) {
             val [metadata, imageInfo] = withContext(ioDispatcher) {
                 val size = uri.imageSize()
@@ -126,6 +131,7 @@ class EditExifComponent @AssistedInject internal constructor(
                 )
             }
             _exif.update { metadata }
+            _metadataRevision.intValue++
             _imageInfo.update { imageInfo }
             registerChangesCleared()
         }
@@ -182,6 +188,7 @@ class EditExifComponent @AssistedInject internal constructor(
 
     private fun updateExif(metadata: Metadata?) {
         _exif.update { metadata }
+        _metadataRevision.intValue++
         registerChanges()
     }
 

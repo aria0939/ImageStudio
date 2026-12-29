@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="studio_exif_title">Metadata Studio</string>
+  <string name="studio_exif_overview">Overview</string>
+  <string name="studio_exif_tags">Tags</string>
+  <string name="studio_exif_summary">Metadata overview</string>
+  <string name="studio_exif_tag_library">Tag library</string>
+  <string name="studio_exif_total">Total tags</string>
+  <string name="studio_exif_editable">Editable tags</string>
+  <string name="studio_exif_pending">Unsaved metadata changes</string>
+  <string name="studio_exif_unchanged">No pending changes</string>
+  <string name="studio_exif_copy_tip">Edit metadata without re-encoding the image. Save a separate copy.</string>
+  <string name="studio_exif_edit_tags">Edit tags</string>
+  <string name="studio_exif_save_copy">Save copy</string>
+  <string name="studio_exif_search">Search tags</string>
+  <string name="studio_exif_matches">%1$d of %2$d tags</string>
+  <string name="studio_exif_no_matches">No matching tags</string>
+  <string name="studio_exif_add_tag">Add tag</string>
+</resources>

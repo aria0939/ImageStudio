@@ -2206,12 +2206,114 @@ def settings_catalog(locale="en", mode="no"):
     print("PASS: actual single-column Settings card geometry, theme, category navigation and legal notices",locale,mode,median,flush=True)
 
 
+def seed_exif_photo():
+    # Real JPEG APP1 EXIF. The fixtures are synthetic and never involve user files.
+    from PIL import Image, ImageDraw
+    fixture=OUT/"StudioExifQA.jpg"
+    im=Image.new("RGB",(768,512),"#87b6d4")
+    ImageDraw.Draw(im).rectangle((130,160,590,440),fill="#294867")
+    metadata=Image.Exif()
+    metadata[271]="StudioQA Camera";metadata[272]="StudioQA Model"
+    metadata[315]="StudioQA Artist";metadata[33432]="StudioQA Copyright"
+    im.save(fixture, quality=94, exif=metadata)
+    remote="/sdcard/Pictures/StudioQA/"+fixture.name
+    adb("shell","mkdir","-p","/sdcard/Pictures/StudioQA")
+    adb("push",str(fixture),remote)
+    adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+remote)
+    time.sleep(3)
+    return fixture,remote
+
+def open_exif_photo(locale="en"):
+    if locale=="fa":
+        from glass_b30_smoke import fa_home
+        fa_home()
+        pick,browse,album,accept,cont,order,action,query,tool=("انتخاب عکس‌ها","مرور عکس‌ها","آلبوم","انتخاب","ادامه","بازبینی ترتیب","عملیات را انتخاب کنید","جستجوی ابزار","ویرایش فرادادهٔ تصویر")
+    else:
+        launch_home()
+        pick,browse,album,accept,cont,order,action,query,tool=("Choose photos","Browse photos","Album","Pick","Continue","Review order","Choose an action","Find a tool","Edit EXIF")
+    tap(pick);tap(browse)
+    raw=read_ui()
+    if not find(raw,"StudioExifQA.jpg"):
+        if find(raw,album):tap(album)
+        tap("StudioQA")
+    wait_for("StudioExifQA.jpg");tap("StudioExifQA.jpg");tap(accept,bottom=True)
+    wait_for(cont);tap(cont,bottom=True)
+    raw=read_ui()
+    if find(raw,order) and not find(raw,action):tap(cont,bottom=True)
+    raw=wait_for(action)
+    if locale=="en":
+        find_action(tool)
+    else:
+        if not find(raw,tool):
+            if find(raw,query):
+                tap(query);adb("shell","input","text","Edit%sEXIF");adb("shell","input","keyevent","KEYCODE_BACK")
+            else:scroll_dialog_to(tool)
+        tap(tool,bottom=True)
+
+def edit_exif_studio():
+    from PIL import Image
+    fixture,source=seed_exif_photo()
+    original_sha=hashlib.sha256(fixture.read_bytes()).hexdigest()
+    assert adb("shell","sha256sum",source).decode().split()[0]==original_sha
+    open_exif_photo()
+    capture("57-exif-overview","Metadata overview")
+    wait_for("No pending changes")
+    assert find(read_ui(),"Save copy")
+    tap("Tags");capture("57-exif-library","Tag library")
+    tap("Edit tags");capture("57-exif-sheet","Search tags")
+    # Search by native localized tag name. Other metadata is not modified.
+    tap("Search tags");adb("shell","input","text","Artist")
+    raw=wait_for("1 of 4 tags")
+    assert not find(raw,"StudioQA Camera") and not find(raw,"StudioQA Copyright"),"Search did not filter the real tag list"
+    fields=[n for n in find(raw,"StudioQA Artist") if n.get("class")=="android.widget.EditText"]
+    assert len(fields)==1,"Filtered native Artist value not editable"
+    snapshot("57-exif-filtered")
+    # Tap a real visible field and append rather than depending on flaky Ctrl+A.
+    x,y=bounds(fields[0]);adb("shell","input","tap",str(x),str(y));adb("shell","input","keyevent","KEYCODE_MOVE_END")
+    adb("shell","input","text","-Edited")
+    raw=wait_for("StudioQA Artist-Edited")
+    assert any(n.get("class")=="android.widget.EditText" for n in find(raw,"StudioQA Artist-Edited"))
+    snapshot("57-exif-artist-edited")
+    adb("shell","input","keyevent","KEYCODE_BACK");time.sleep(2)
+    raw=read_ui()
+    if find(raw,"Close"):tap("Close",bottom=True)
+    wait_for("Unsaved metadata changes")
+    capture("57-exif-changes","Unsaved metadata changes")
+    def jpg_paths():
+        return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f \\( -iname '*.jpg' -o -iname '*.jpeg' \\) 2>/dev/null || true").decode().splitlines())
+    before=jpg_paths();tap("Save copy",bottom=True)
+    out=None
+    for _ in range(25):
+        for j,path in enumerate(sorted(jpg_paths()-before)):
+            dest=OUT/f"57-exif-output-{j}.jpg"
+            try:
+                adb("pull",path,str(dest))
+                with Image.open(dest) as result, Image.open(fixture) as initial:
+                    tags=result.getexif()
+                    if tags.get(315)!="StudioQA Artist-Edited":continue
+                    assert result.size==initial.size and result.convert("RGB").tobytes()==initial.convert("RGB").tobytes(),"Metadata export changed image pixels"
+                    assert tags.get(271)=="StudioQA Camera" and tags.get(272)=="StudioQA Model" and tags.get(33432)=="StudioQA Copyright","Unrelated EXIF tags changed"
+                    proof={"source_sha256":original_sha,"output_sha256":hashlib.sha256(dest.read_bytes()).hexdigest(),"rgb_sha256":hashlib.sha256(result.convert("RGB").tobytes()).hexdigest(),"artist":tags[315],"make":tags[271],"model":tags[272],"copyright":tags[33432],"size":result.size}
+                    import json
+                    (OUT/"57-exif-proof.json").write_text(json.dumps(proof,indent=2))
+                    out=dest
+                    break
+            except (OSError,subprocess.CalledProcessError):pass
+        if out:break
+        time.sleep(2)
+    assert out is not None,"No actual export JPEG with edited Artist tag"
+    assert adb("shell","sha256sum",source).decode().split()[0]==original_sha,"Original JPEG changed"
+    snapshot("57-exif-result")
+    print("PASS: native tag search/edit, exact JPEG RGB, retained unrelated EXIF tags, original file unchanged",flush=True)
+
+
 def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
+        "gallery-exif": {"edit-exif-studio"},
         "gallery-ai": {"ai-studio"},
         "gallery-collage": {"collage-studio"},
         "gallery-compare": {"compare-studio"},

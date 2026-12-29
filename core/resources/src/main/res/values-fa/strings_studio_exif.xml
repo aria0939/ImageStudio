@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="studio_exif_title">استودیوی فراداده</string>
+  <string name="studio_exif_overview">نمای کلی</string>
+  <string name="studio_exif_tags">برچسب‌ها</string>
+  <string name="studio_exif_summary">خلاصه فراداده</string>
+  <string name="studio_exif_tag_library">کتابخانه برچسب‌ها</string>
+  <string name="studio_exif_total">همهٔ برچسب‌ها</string>
+  <string name="studio_exif_editable">قابل ویرایش</string>
+  <string name="studio_exif_pending">تغییرات ذخیره نشده</string>
+  <string name="studio_exif_unchanged">بدون تغییر ذخیره‌نشده</string>
+  <string name="studio_exif_copy_tip">فراداده را بدون فشرده‌سازی مجدد تصویر ویرایش کنید و یک نسخهٔ جداگانه ذخیره کنید.</string>
+  <string name="studio_exif_edit_tags">ویرایش برچسب‌ها</string>
+  <string name="studio_exif_save_copy">ذخیره نسخه</string>
+  <string name="studio_exif_search">جستجوی برچسب‌ها</string>
+  <string name="studio_exif_matches">%1$d از %2$d برچسب</string>
+  <string name="studio_exif_no_matches">برچسب مطابق یافت نشد</string>
+  <string name="studio_exif_add_tag">افزودن برچسب</string>
+</resources>
