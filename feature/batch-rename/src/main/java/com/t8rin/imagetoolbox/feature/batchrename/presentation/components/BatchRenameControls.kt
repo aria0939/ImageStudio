@@ -22,7 +22,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
+import androidx.compose.ui.text.font.FontWeight
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -79,15 +86,60 @@ internal fun BatchRenameControls(
         )
     }
 
+    var section by rememberSaveable { mutableStateOf(0) }
+    var changedOnly by rememberSaveable { mutableStateOf(false) }
+    val changed = previews.count(RenamePreview::isChanged)
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = if (isPortrait) 20.dp else 0.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = if (isPortrait) 8.dp else 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.studio_rename_summary), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(R.string.studio_rename_files, previews.size), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.studio_rename_changes, changed), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                }
+                previews.firstOrNull()?.let { first ->
+                    Text(stringResource(R.string.studio_rename_example), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(first.originalName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(first.newName, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        validationError?.let { error ->
+            InfoContainer(
+                text = stringResource(error.messageRes()),
+                containerColor = if (error == RenameValidationError.NoChanges) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
+                contentColor = if (error == RenameValidationError.NoChanges) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
+            )
+        }
+        GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+            StudioJellyGrid(
+                labels = listOf(stringResource(R.string.studio_rename_rules), stringResource(R.string.studio_rename_review)),
+                selectedIndex = section,
+                columns = 2,
+                onSelect = { section = it },
+                modifier = Modifier.padding(4.dp)
+            )
+        }
+        if (section == 0) {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.studio_rename_presets), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    StudioJellyGrid(
+                        labels = listOf(stringResource(R.string.studio_rename_keep), stringResource(R.string.studio_rename_numbered), stringResource(R.string.studio_rename_name_counter), stringResource(R.string.studio_rename_date_counter)),
+                        selectedIndex = RenamePatterns.QuickPresets.indexOf(component.pattern),
+                        columns = 2,
+                        onSelect = { component.applyPatternPreset(RenamePatterns.QuickPresets[it]) }
+                    )
+                    Text(stringResource(R.string.studio_rename_preset_tip), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         var showEditDialog by rememberSaveable { mutableStateOf(false) }
 
+        GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp) {
         PreferenceItem(
             onClick = { showEditDialog = true },
             title = stringResource(R.string.filename_pattern),
@@ -96,6 +148,7 @@ internal fun BatchRenameControls(
             startIcon = Icons.Outlined.Description,
             modifier = Modifier.fillMaxWidth()
         )
+        }
 
         FilenamePatternEditSheet(
             visible = showEditDialog,
@@ -114,22 +167,6 @@ internal fun BatchRenameControls(
                 }
             }
         )
-
-        validationError?.let { error ->
-            InfoContainer(
-                text = stringResource(error.messageRes()),
-                containerColor = if (error == RenameValidationError.NoChanges) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.errorContainer
-                },
-                contentColor = if (error == RenameValidationError.NoChanges) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onErrorContainer
-                }
-            )
-        }
 
         AnimatedVisibility(hasDate) {
             Column(
@@ -162,19 +199,21 @@ internal fun BatchRenameControls(
             }
         }
 
-        Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            previews.forEachIndexed { index, preview ->
-                RenamePreviewItem(
-                    preview = preview,
-                    index = index,
-                    shape = ShapeDefaults.byIndex(index, previews.size),
-                    onRemove = { component.removeFile(preview.uri) },
-                    modifier = Modifier.fillMaxWidth()
-                )
+        } else {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp) {
+                Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.studio_rename_changed_only), style = MaterialTheme.typography.bodyMedium)
+                    Switch(checked = changedOnly, onCheckedChange = { changedOnly = it })
+                }
+            }
+            val filtered = previews.withIndex().filter { !changedOnly || it.value.isChanged }
+            if (filtered.isEmpty()) Text(stringResource(R.string.studio_rename_no_review), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            filtered.forEach { (index, preview) ->
+                RenamePreviewItem(preview = preview, index = index, shape = ShapeDefaults.large,
+                    onRemove = { component.removeFile(preview.uri) }, modifier = Modifier.fillMaxWidth())
             }
         }
+
     }
 }
 

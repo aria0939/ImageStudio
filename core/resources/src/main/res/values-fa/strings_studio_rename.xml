@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="studio_rename_title">استودیوی تغییر نام</string>
+  <string name="studio_rename_summary">خلاصه گروه</string>
+  <string name="studio_rename_files">%1$d فایل</string>
+  <string name="studio_rename_changes">%1$d تغییر</string>
+  <string name="studio_rename_example">نمونه زنده</string>
+  <string name="studio_rename_rules">الگوها</string>
+  <string name="studio_rename_review">بازبینی</string>
+  <string name="studio_rename_presets">الگوهای سریع نام‌گذاری</string>
+  <string name="studio_rename_keep">نام اصلی</string>
+  <string name="studio_rename_numbered">شماره‌گذاری</string>
+  <string name="studio_rename_name_counter">نام و شماره</string>
+  <string name="studio_rename_date_counter">تاریخ و شماره</string>
+  <string name="studio_rename_preset_tip">پسوند اصلی فایل حفظ می‌شود. هر پیش‌تنظیم را در الگوی نام فایل تغییر دهید.</string>
+  <string name="studio_rename_changed_only">فقط نام‌های تغییریافته</string>
+  <string name="studio_rename_no_review">فایلی برای بازبینی وجود ندارد</string>
+  <string name="studio_rename_before">نام فعلی</string>
+  <string name="studio_rename_after">نام جدید</string>
+  <string name="studio_rename_remove">حذف از فهرست</string>
+</resources>

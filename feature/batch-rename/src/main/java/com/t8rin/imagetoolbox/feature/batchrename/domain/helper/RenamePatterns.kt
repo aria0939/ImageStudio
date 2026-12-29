@@ -52,6 +52,12 @@ internal object RenamePatterns {
 
     val Default = "${OriginalName}.${Extension}"
 
+    // Real resolver patterns: keep the extension and preserve the original order.
+    val Numbered = "IMG_${Sequence}{3}.${Extension}"
+    val NameAndNumber = "${OriginalName}_${Sequence}{3}.${Extension}"
+    val DateAndNumber = "${Date}{yyyyMMdd}_${Sequence}{3}.${Extension}"
+    val QuickPresets = listOf(Default, Numbered, NameAndNumber, DateAndNumber)
+
     private val disallowedTokens = listOf(
         FilenamePattern.PresetInfo,
         FilenamePattern.ScaleMode,

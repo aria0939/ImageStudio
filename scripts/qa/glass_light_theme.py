@@ -342,6 +342,35 @@ def markup_studio(mode):
     print("PASS: native Persian Markup canvas, add menu, property tabs and theme",mode,median,flush=True)
 
 
+def rename_studio(mode):
+    from glass_b30_smoke import fa_home
+    adb("shell","cmd","uimode","night",mode)
+    time.sleep(2)
+    fa_home();tap("انتخاب عکس‌ها");tap("مرور عکس‌ها")
+    wait_for("StudioQA-1.png");tap("StudioQA-1.png");tap("StudioQA-2.png");tap("انتخاب",bottom=True)
+    wait_for("ادامه");tap("ادامه",bottom=True)
+    raw=read_ui()
+    if find(raw,"بازبینی ترتیب") and not find(raw,"عملیات را انتخاب کنید"):tap("ادامه",bottom=True)
+    raw=wait_for("عملیات را انتخاب کنید")
+    label="تغییر نام دسته ای"
+    if not find(raw,label):
+        if find(raw,"جستجوی ابزار"):
+            tap("جستجوی ابزار");adb("shell","input","text","Batch%sRename");adb("shell","input","keyevent","KEYCODE_BACK")
+        else:scroll_dialog_to(label)
+    tap(label,bottom=True)
+    heading="خلاصه گروه"
+    capture("56-fa-rename-rules-"+mode,heading)
+    raw=read_ui();cx,cy=bounds(find(raw,heading)[0]);w,h,c,rows=decode_png((OUT/("56-fa-rename-rules-"+mode+".png")).read_bytes())
+    assert cx>w/2,"Rename heading not RTL"
+    samples=sorted(sum(rows[y][x*c:x*c+3])/3 for y in range(cy-6,cy+7,2) for x in range(int(w*.10),int(w*.22),3))
+    median=samples[len(samples)//2]
+    assert (median>190 if mode=="no" else median<105),(mode,median,"Rename glass theme mismatch")
+    tap("شماره‌گذاری");capture("56-fa-rename-numbered-"+mode,"IMG_001.png")
+    tap("بازبینی");scroll_dialog_to("IMG_002.png");capture("56-fa-rename-review-"+mode,"IMG_002.png")
+    assert find(read_ui(),"تغییر نام دهید"),"Localized Rename action absent"
+    print("PASS: native Persian Rename Studio preset and review, RTL theme",mode,median,flush=True)
+
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -356,6 +385,6 @@ if __name__=="__main__":
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
     for mode in modes:
         settings_catalog(locale="fa", mode=mode)
-    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio):
+    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio):
         for mode in modes:
             check(mode)

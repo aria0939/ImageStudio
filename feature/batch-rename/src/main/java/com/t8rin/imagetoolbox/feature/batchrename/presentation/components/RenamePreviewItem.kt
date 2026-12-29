@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -67,121 +69,23 @@ internal fun RenamePreviewItem(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val contentAlpha = if (preview.isChanged) 1f else 0.55f
-    val thumbnailShape = ShapeDefaults.small
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .container(
-                shape = shape,
-                resultPadding = 12.dp
-            )
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .container(
-                        shape = thumbnailShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        resultPadding = 0.dp
-                    )
-            ) {
-                Picture(
-                    model = preview.uri,
-                    modifier = Modifier.fillMaxSize(),
-                    shape = RectangleShape,
-                    contentScale = ContentScale.Crop,
-                    error = {
-                        BoxWithConstraints(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            val width = this.maxWidth
-
-                            Icon(
-                                imageVector = Icons.Rounded.CheckBoxOutlineBlank,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(width / 1.4f)
-                                    .align(Alignment.Center),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                )
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            MaterialTheme.colorScheme.surfaceContainer.copy(0.3f)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "${index + 1}",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+    GlassPanel(modifier.fillMaxWidth(), radius = 16.dp) {
+        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(54.dp).clip(ShapeDefaults.small).background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.BottomStart) {
+                Picture(model = preview.uri, modifier = Modifier.fillMaxSize(), shape = RectangleShape, contentScale = ContentScale.Crop,
+                    error = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.CheckBoxOutlineBlank, contentDescription = null, tint = MaterialTheme.colorScheme.primary) } })
+                Text("${index + 1}", modifier = Modifier.background(MaterialTheme.colorScheme.surface).padding(horizontal = 5.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
             }
-
-            Spacer(Modifier.width(12.dp))
-
-            Text(
-                text = preview.originalName,
-                fontWeight = FontWeight.Medium,
-                lineHeight = 16.sp,
-                color = LocalContentColor.current.copy(alpha = contentAlpha),
-                textDecoration = if (preview.isChanged) {
-                    TextDecoration.LineThrough
-                } else {
-                    TextDecoration.None
-                },
-                modifier = Modifier.weight(1f)
-            )
-
-            Spacer(Modifier.width(16.dp))
-
-            Box(
-                modifier = Modifier
-                    .padding(end = 4.dp)
-                    .clip(ShapeDefaults.circle)
-                    .hapticsClickable(
-                        onClick = onRemove
-                    )
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.RemoveCircle,
-                    contentDescription = stringResource(R.string.delete)
-                )
+            Column(Modifier.weight(1f).padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.studio_rename_before), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(preview.originalName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(R.string.studio_rename_after), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (preview.isChanged) preview.newName else stringResource(R.string.rename_unchanged), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (preview.isChanged) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }
-
-        if (!preview.isChanged || preview.newName.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = if (preview.isChanged) {
-                    preview.newName
-                } else {
-                    stringResource(R.string.rename_unchanged)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Start,
-                fontWeight = FontWeight.SemiBold,
-                lineHeight = 16.sp,
-                color = if (preview.isChanged) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    LocalContentColor.current.copy(alpha = 0.5f)
-                }
-            )
+            EnhancedIconButton(onClick = onRemove) { Icon(Icons.Outlined.RemoveCircle, contentDescription = stringResource(R.string.studio_rename_remove)) }
         }
     }
+
 }
 
 @Composable

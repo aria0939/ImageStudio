@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="studio_rename_title">Rename Studio</string>
+  <string name="studio_rename_summary">Batch overview</string>
+  <string name="studio_rename_files">%1$d files</string>
+  <string name="studio_rename_changes">%1$d changes</string>
+  <string name="studio_rename_example">Live example</string>
+  <string name="studio_rename_rules">Rules</string>
+  <string name="studio_rename_review">Review</string>
+  <string name="studio_rename_presets">Quick naming presets</string>
+  <string name="studio_rename_keep">Keep original</string>
+  <string name="studio_rename_numbered">Numbered</string>
+  <string name="studio_rename_name_counter">Name + number</string>
+  <string name="studio_rename_date_counter">Date + number</string>
+  <string name="studio_rename_preset_tip">Keep the original file extension. Fine-tune any preset in Filename pattern.</string>
+  <string name="studio_rename_changed_only">Only changed names</string>
+  <string name="studio_rename_no_review">No matching files to review</string>
+  <string name="studio_rename_before">Current name</string>
+  <string name="studio_rename_after">New name</string>
+  <string name="studio_rename_remove">Remove from batch</string>
+</resources>

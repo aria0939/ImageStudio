@@ -21,6 +21,19 @@ import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -97,7 +110,7 @@ fun BatchRenameContent(component: BatchRenameComponent) = GlassNoirTheme {
         onGoBack = onBack,
         title = {
             Text(
-                text = stringResource(R.string.batch_rename),
+                text = stringResource(R.string.studio_rename_title),
                 modifier = Modifier.marquee()
             )
         },
@@ -132,24 +145,26 @@ fun BatchRenameContent(component: BatchRenameComponent) = GlassNoirTheme {
                 mutableStateOf(false)
             }
 
-            BottomButtonsBlock(
-                emptyIntakeInContent = true,
-                isNoData = component.files.isEmpty(),
-                onSecondaryButtonClick = if (component.files.isEmpty()) {
-                    filePicker::pickFile
-                } else {
-                    additionalFilePicker::pickFile
-                },
-                secondaryButtonIcon = Icons.Rounded.FileOpen,
-                secondaryButtonText = stringResource(R.string.pick_files),
-                onPrimaryButtonClick = { showConfirmDialog = true },
-                primaryButtonIcon = Icons.Outlined.FileRename,
-                primaryButtonText = stringResource(R.string.rename),
-                isPrimaryButtonEnabled = validationError == null,
-                actions = {
-                    if (isPortrait) it()
+            GlassPanel(Modifier.fillMaxWidth().padding(bottom = 4.dp), surface = GlassSurface.Navigation) {
+                Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (isPortrait && component.files.isNotEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { it() }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        EnhancedButton(
+                            onClick = if (component.files.isEmpty()) filePicker::pickFile else additionalFilePicker::pickFile,
+                            enabled = !component.isLoading,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        ) { Text(stringResource(R.string.pick_files), fontWeight = FontWeight.SemiBold) }
+                        if (component.files.isNotEmpty()) EnhancedButton(
+                            onClick = { showConfirmDialog = true },
+                            enabled = validationError == null && !component.isLoading,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        ) { Text(stringResource(R.string.rename), fontWeight = FontWeight.Bold) }
+                    }
                 }
-            )
+            }
+
 
             ResetDialog(
                 visible = showConfirmDialog,

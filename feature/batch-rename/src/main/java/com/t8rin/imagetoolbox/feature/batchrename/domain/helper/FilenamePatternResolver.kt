@@ -33,7 +33,7 @@ import kotlin.uuid.Uuid
 class FilenamePatternResolver(
     private val prefix: String,
     private val suffix: String,
-    randomSeed: Long = System.currentTimeMillis()
+    private val randomSeed: Long = System.currentTimeMillis()
 ) {
     private val random = Random(randomSeed)
 
@@ -114,7 +114,13 @@ class FilenamePatternResolver(
 
         val fileSize = humanFileSize(fileSizeRaw)
 
-        return result
+        // Preview and confirmation resolve the same stable UUID for each file.
+        val uuidRandom = Random(randomSeed xor file.uri.hashCode().toLong() xor sequence.toLong())
+        val uuid = Uuid.fromLongs(
+            (uuidRandom.nextLong() and -61441L) or 16384L,
+            (uuidRandom.nextLong() and 0x3FFFFFFFFFFFFFFFL) or Long.MIN_VALUE
+        ).toString()
+        val resolved = result
             .replace(FilenamePattern.Width, file.width?.toString().orEmpty())
             .replace(FilenamePattern.Height, file.height?.toString().orEmpty())
             .replace(FilenamePattern.Prefix, prefix)
@@ -125,7 +131,7 @@ class FilenamePatternResolver(
             .replace(FilenamePattern.Date, defaultDate)
             .replace(FilenamePattern.ParentFolder, parentFolder)
             .replace(FilenamePattern.FileSize, fileSize)
-            .replace(FilenamePattern.Uuid, Uuid.random().toString())
+            .replace(FilenamePattern.Uuid, uuid)
             .replace(FilenamePattern.PrefixUpper, prefix.uppercase())
             .replace(FilenamePattern.SuffixUpper, suffix.uppercase())
             .replace(FilenamePattern.OriginalNameUpper, originalName.uppercase())
@@ -133,7 +139,8 @@ class FilenamePatternResolver(
             .replace(FilenamePattern.DateUpper, defaultDate.uppercase())
             .replace(FilenamePattern.ParentFolderUpper, parentFolder.uppercase())
             .replace(FilenamePattern.FileSizeUpper, fileSize.uppercase())
-            .replace(FilenamePattern.UuidUpper, Uuid.random().toString().uppercase())
+            .replace(FilenamePattern.UuidUpper, uuid.uppercase())
+        return if (extension.isEmpty() && pattern.endsWith(".${FilenamePattern.Extension.value}", ignoreCase = true)) resolved.removeSuffix(".") else resolved
     }
 
     private companion object {

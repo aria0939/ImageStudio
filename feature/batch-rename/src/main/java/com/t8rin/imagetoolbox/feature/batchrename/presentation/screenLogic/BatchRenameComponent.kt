@@ -193,6 +193,14 @@ class BatchRenameComponent @AssistedInject internal constructor(
         schedulePendingHistoryCommit()
     }
 
+    fun applyPatternPreset(value: String) {
+        if (pattern == value) return
+        finalizePendingHistoryTransaction()
+        val beforeSnapshot = currentHistorySnapshot()
+        _pattern.value = value
+        commitHistoryFrom(beforeSnapshot)
+    }
+
     fun updateDateSource(value: DateSource) {
         if (dateSource == value) return
         finalizePendingHistoryTransaction()
@@ -227,11 +235,16 @@ class BatchRenameComponent @AssistedInject internal constructor(
     }
 
     fun rename() {
-        if (files.isEmpty() || validationError.value != null) return
-
+        if (files.isEmpty() || validationError.value != null || isLoading) return
+        // Validate the exact immutable set immediately before the permission/rename operation.
+        val targetUris = createTargets()
+        val current = targetUris.map { target ->
+            RenamePreview(target.file.uri.toUri(), target.file.originalName, target.newName,
+                usedFallbackDate = false, isChanged = target.file.originalName != target.newName)
+        }
+        if (RenameValidator.validate(pattern, current) != null) return
         renameJob = componentScope.launch {
             _isLoading.value = true
-            val targetUris = createTargets()
             val result = manager.rename(
                 files = targetUris,
                 writableUris = writableUris.map { it.toString() }.toSet()

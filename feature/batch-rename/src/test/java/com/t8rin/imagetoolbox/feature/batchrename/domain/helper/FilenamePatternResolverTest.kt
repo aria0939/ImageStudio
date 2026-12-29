@@ -145,6 +145,27 @@ class FilenamePatternResolverTest {
         assertEquals(preview, names())
     }
 
+    @Test
+    fun quickPresetsPreserveExtensionAndSequence() {
+        assertEquals("IMG_001.jpg", resolve(RenamePatterns.Numbered, 1))
+        assertEquals("IMG_002.jpg", resolve(RenamePatterns.Numbered, 2))
+        assertEquals("image_002.jpg", resolve(RenamePatterns.NameAndNumber, 2))
+        assertEquals("IMG_001", resolve(RenamePatterns.Numbered, 1, file.copy(originalName = "README")))
+        assertEquals("README", resolve(RenamePatterns.Default, 1, file.copy(originalName = "README")))
+    }
+
+    @Test
+    fun uuidBatchNamesAreStableAcrossPreviewAndCommit() {
+        fun names() = List(3) { index ->
+            FilenamePatternResolver(prefix = "", suffix = "", randomSeed = 42L)
+                .resolve("\\u.\\e", file, index + 1, 0L)
+        }
+        val first = names()
+        assertEquals(first, names())
+        assertEquals(3, first.distinct().size)
+        assertTrue(first.all { it.matches(Regex("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.jpg")) })
+    }
+
     private fun resolve(
         pattern: String,
         sequence: Int = 1,

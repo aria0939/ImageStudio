@@ -702,9 +702,72 @@ def watermark_studio():
 
 
 def batch():
+    # Dedicated disposable gallery-rename AVD: only synthetic files can be renamed.
     open_picker(2)
     find_action("Batch Rename")
-    capture("08-native-batch-rename","Batch Rename")
+    capture("56-rename-rules","Rename Studio")
+    wait_for("Quick naming presets")
+    folder="/sdcard/Pictures/StudioQA"
+    sources=[f"{folder}/StudioQA-{i}.png" for i in (1,2)]
+    hashes=[adb("shell","sha256sum",path).decode().split()[0] for path in sources]
+    def disabled_rename():
+        tap("Rename",bottom=True)
+        assert not find(read_ui(),"Confirm rename"),"Invalid or unchanged pattern enabled native rename"
+    wait_for("All filenames already match the pattern");disabled_rename()
+    tap("Date + number");scroll_dialog_to("Date source");capture("56-rename-date","Date source")
+    # Return to the top by selecting the rules tab if visible, otherwise scroll the actual control panel.
+    raw=read_ui()
+    if not find(raw,"Numbered"):
+        rectangles=[tuple(map(int,re.findall(r"\d+",n.get("bounds","")))) for n in ET.fromstring(raw).iter("node") if n.get("scrollable")=="true"]
+        for _ in range(5):
+            if find(read_ui(),"Numbered"):break
+            l,t,r,b=max(rectangles,key=lambda x:(x[2]-x[0])*(x[3]-x[1]));x=(l+r)//2
+            adb("shell","input","swipe",str(x),str(t+(b-t)//4),str(x),str(t+3*(b-t)//4),"400");time.sleep(1)
+    tap("Keep original");wait_for("All filenames already match the pattern")
+    tap("Numbered");wait_for("2 changes");capture("56-rename-numbered","IMG_001.png")
+    tap("Review");scroll_dialog_to("IMG_002.png");capture("56-rename-review","IMG_002.png")
+    # Full displayed pair order and exact extension are checked before any file operation.
+    raw=read_ui();assert find(raw,"IMG_002.png")
+    tap("Undo");wait_for("All filenames already match the pattern")
+    tap("Redo");wait_for("2 changes")
+    # Explicit invalid collision test using the real pattern sheet, not a mock.
+    tap("Rules");scroll_dialog_to("Filename pattern");tap("Filename pattern")
+    raw=wait_for("Filename Format")
+    fields=[n for n in ET.fromstring(raw).iter("node") if n.get("class")=="android.widget.EditText"]
+    assert len(fields)==1,"Native pattern field missing"
+    field=fields[0];old=field.get("text","");x,y=bounds(field)
+    adb("shell","input","tap",str(x),str(y));adb("shell","input","keyevent","KEYCODE_MOVE_END")
+    if old:adb("shell","input","keyevent",*["KEYCODE_DEL"]*len(old))
+    adb("shell","input","text","same.png");wait_for("same.png");snapshot("56-rename-collision-input")
+    tap("Save",bottom=True)
+    wait_for("The pattern produces duplicate filenames");capture("56-rename-collision","The pattern produces duplicate filenames");disabled_rename()
+    # Restore deterministic sequence using real preset. No user files are involved.
+    scroll_dialog_to("Numbered");tap("Numbered");wait_for("2 changes")
+    tap("Review");capture("56-rename-final-preview","IMG_001.png")
+    tap("Rename",bottom=True);capture("56-rename-confirm","Confirm rename")
+    raw=read_ui();candidates=find(raw,"Rename");assert candidates
+    x,y=min((bounds(n) for n in candidates),key=lambda q:q[1]);assert y<760,"Refusing toolbar instead of modal confirmation"
+    adb("shell","input","tap",str(x),str(y));time.sleep(2)
+    targets=[f"{folder}/IMG_00{i}.png" for i in (1,2)]
+    for _ in range(40):
+        content=adb("shell","ls",folder).decode()
+        if all(path.split("/")[-1] in content for path in targets):break
+        raw=read_ui()
+        for label in ("Allow","Allow all"):
+            if find(raw,label):
+                snapshot("56-rename-permission");tap(label,bottom=True);break
+        time.sleep(2)
+    content=adb("shell","ls",folder).decode()
+    assert all(path.split("/")[-1] in content for path in targets),content
+    assert not any(path.split("/")[-1] in content for path in sources),"Old names still present"
+    actual=[adb("shell","sha256sum",path).decode().split()[0] for path in targets]
+    assert actual==hashes,(actual,hashes,"Rename must retain original order and exact file bytes")
+    for i,path in enumerate(targets):adb("pull",path,str(OUT/f"56-rename-output-IMG_00{i+1}.png"))
+    (OUT/"56-rename-proof.txt").write_text("\n".join(f"{a} -> {b}: {sha}" for a,b,sha in zip(sources,targets,actual)))
+    snapshot("56-rename-result")
+    print("PASS: native preset preview, pattern undo/redo, collision/no-op block, confirmed actual rename and exact original hashes",flush=True)
+
+
 
 def conversion_workspace(route,tag):
     open_picker(1)
@@ -2145,8 +2208,9 @@ def main(lane=None):
         "gallery-stack": {"stack-studio"},
         "gallery-split": {"split-studio"},
         "gallery-markup": {"markup-studio"},
+        "gallery-rename": {"native-batch-rename"},
         "gallery-core": {"ready-to-upload","batch-studio","tools","native-multi-picker","legacy-tool-picker","workflow-menu-gallery","pdf-entry-audit","compress-export","editor","compare","pdf-workspace","pdf-remove-pages"},
-        "gallery-editor": {"curves-studio","resize-convert","limits","format","image-cutting","background-remover","filter-studio","draw-studio","native-batch-rename"},
+        "gallery-editor": {"curves-studio","resize-convert","limits","format","image-cutting","background-remover","filter-studio","draw-studio"},
     }
     names = [name for name,_ in routes]
     assigned = [name for selected in lanes.values() for name in selected]
