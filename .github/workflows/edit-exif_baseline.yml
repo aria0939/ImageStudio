@@ -1,0 +1,113 @@
+name: ImageStudio Edit EXIF baseline
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - redesign/glass-noir
+    paths:
+      - '.github/workflows/edit-exif_baseline.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/redesign/glass-noir'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: Prepare emulator and unchanged application
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force --name imagestudio-edit-exif --package 'system-images;android-35;google_apis;x86_64'
+          if ! command -v 7zz > /dev/null && ! command -v 7z > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y 7zip
+          fi
+          bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+      - name: Capture actual existing Edit EXIF tool
+        run: |
+          set -euo pipefail
+          qa="$RUNNER_TEMP/edit-exif-baseline"
+          mkdir -p "$qa"
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-edit-exif -no-window -no-audio -no-snapshot -gpu software -no-boot-anim > "$qa/emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          adb install -r -g "$apk"
+          adb shell cmd locale set-app-locales ru.tech.imageresizershrinker.debug --user 0 --locales en
+          adb shell wm size 393x873
+          adb shell wm density 160
+          python3 -c 'import PIL' || python3 -m pip install --break-system-packages Pillow
+          python3 - "$qa" <<'PY'
+          import sys
+          sys.path.insert(0,"scripts/qa")
+          import glass_gallery as g
+          from PIL import Image, ImageDraw
+          from pathlib import Path
+          import time
+          fixture=Path(sys.argv[1])/"StudioExifQA.jpg"
+          im=Image.new("RGB",(768,512),"#87b6d4")
+          ImageDraw.Draw(im).rectangle((130,160,590,440),fill="#294867")
+          metadata=Image.Exif()
+          metadata[271]="StudioQA Camera"
+          metadata[272]="StudioQA Model"
+          metadata[315]="StudioQA Artist"
+          metadata[33432]="StudioQA Copyright"
+          im.save(fixture, quality=94, exif=metadata)
+          g.adb("shell","mkdir","-p","/sdcard/Pictures/StudioQA")
+          remote="/sdcard/Pictures/StudioQA/"+fixture.name
+          g.adb("push",str(fixture),remote)
+          g.adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+remote)
+          time.sleep(3)
+          g.adb("shell","pm","grant",g.PKG,"android.permission.READ_MEDIA_IMAGES")
+          try:
+              g.launch_home()
+              g.tap("Choose photos")
+              g.wait_for("Select images")
+              g.tap("Browse photos")
+              g.wait_for("Choose your images")
+              g.tap("StudioExifQA.jpg")
+              g.wait_for("1 image selected")
+              g.tap("Pick", bottom=True)
+              g.wait_for("1 image selected")
+              g.tap("Continue")
+              raw=g.read_ui()
+              if g.find(raw,"Review order") and not g.find(raw,"Choose an action"):
+                  g.tap("Continue")
+              g.wait_for("Choose an action")
+              g.find_action("Edit EXIF")
+              g.capture("edit-exif-loaded","Tap to edit available tags")
+              g.tap("Tap to edit available tags")
+              g.wait_for("Close")
+              g.snapshot("edit-exif-sheet")
+              g.scroll_dialog_to("StudioQA Artist")
+              g.capture("edit-exif-artist","StudioQA Artist")
+          except Exception:
+              g.snapshot("edit-exif-failure")
+              raise
+          PY
+      - name: Upload baseline screenshots and UI evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: glass-edit-exif-baseline
+          path: ${{ runner.temp }}/edit-exif-baseline/
+          if-no-files-found: warn
+          retention-days: 7
