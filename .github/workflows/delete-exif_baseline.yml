@@ -1,0 +1,130 @@
+name: ImageStudio Delete EXIF baseline
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - redesign/glass-noir
+    paths:
+      - '.github/workflows/delete-exif_baseline.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/redesign/glass-noir'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: Prepare emulator and unchanged application
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force --name imagestudio-delete-exif --package 'system-images;android-35;google_apis;x86_64'
+          if ! command -v 7zz > /dev/null && ! command -v 7z > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y 7zip
+          fi
+          bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+      - name: Capture actual existing Delete EXIF tool
+        run: |
+          set -euo pipefail
+          qa="$RUNNER_TEMP/delete-exif-baseline"
+          mkdir -p "$qa"
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-delete-exif -no-window -no-audio -no-snapshot -gpu software -no-boot-anim > "$qa/emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          adb install -r -g "$apk"
+          adb shell cmd locale set-app-locales ru.tech.imageresizershrinker.debug --user 0 --locales en
+          adb shell wm size 393x873
+          adb shell wm density 160
+          python3 -c 'import PIL' || python3 -m pip install --break-system-packages Pillow
+          python3 - "$qa" <<'PY'
+          import sys
+          sys.path.insert(0,"scripts/qa")
+          import glass_gallery as g
+          from PIL import Image, ImageDraw, TiffImagePlugin
+          from pathlib import Path
+          import time
+          g.adb("shell","mkdir","-p","/sdcard/Pictures/StudioQA")
+          R=TiffImagePlugin.IFDRational
+          for i in (1,2):
+              fixture=Path(sys.argv[1])/f"StudioPrivacyQA-{i}.jpg"
+              im=Image.new("RGB",(768,512),"#87b6d4" if i==1 else "#d7b27a")
+              ImageDraw.Draw(im).rectangle((130,160,590,440),fill="#294867" if i==1 else "#704f34")
+              metadata=Image.Exif()
+              metadata[271]="StudioQA Camera"
+              metadata[272]=f"StudioQA Model {i}"
+              metadata[315]="StudioQA Artist"
+              metadata[33432]="StudioQA Copyright"
+              metadata[306]="2026:12:29 12:00:00"
+              metadata[34853]={1:"N",2:(R(0),R(i),R(0)),3:"E",4:(R(0),R(i),R(0))}
+              im.save(fixture, quality=94, exif=metadata)
+              assert Image.open(fixture).getexif().get_ifd(34853)[1]=="N"
+              remote="/sdcard/Pictures/StudioQA/"+fixture.name
+              g.adb("push",str(fixture),remote)
+              g.adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+remote)
+          time.sleep(3)
+          g.adb("shell","pm","grant",g.PKG,"android.permission.READ_MEDIA_IMAGES")
+          try:
+              g.launch_home()
+              g.tap("Choose photos")
+              g.wait_for("Select images")
+              g.tap("Browse photos")
+              g.wait_for("Choose your images")
+              g.tap("StudioPrivacyQA-1.jpg")
+              g.tap("StudioPrivacyQA-2.jpg")
+              g.wait_for("2 images selected")
+              g.tap("Pick", bottom=True)
+              g.wait_for("2 images selected")
+              g.tap("Continue")
+              raw=g.read_ui()
+              if g.find(raw,"Review order") and not g.find(raw,"Choose an action"):
+                  g.tap("Continue")
+              g.wait_for("Choose an action")
+              g.find_action("Delete EXIF")
+              g.capture("delete-exif-loaded","Removal preset")
+              g.scroll_dialog_to("Privacy")
+              g.tap("Privacy")
+              g.capture("delete-exif-privacy","Privacy")
+              g.scroll_dialog_to("Tags To Remove")
+              g.capture("delete-exif-tags","Tags To Remove")
+              if not g.find(g.read_ui(),"Replace EXIF"):
+                  raw=g.read_ui()
+                  import re,xml.etree.ElementTree as ET
+                  rects=[tuple(map(int,re.findall(r"\d+",n.get("bounds","")))) for n in ET.fromstring(raw).iter("node") if n.get("scrollable")=="true"]
+                  if rects:
+                      l,t,r,b=max(rects,key=lambda x:(x[2]-x[0])*(x[3]-x[1]))
+                      x=(l+r)//2
+                      g.adb("shell","input","swipe",str(x),str(t+(b-t)//4),str(x),str(t+3*(b-t)//4),"400")
+              g.tap("Replace EXIF")
+              g.scroll_dialog_to("Camera profile")
+              g.capture("delete-exif-replace","Camera profile")
+          except Exception:
+              g.snapshot("delete-exif-failure")
+              raise
+          PY
+      - name: Upload baseline screenshots and UI evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: glass-delete-exif-baseline
+          path: ${{ runner.temp }}/delete-exif-baseline/
+          if-no-files-found: warn
+          retention-days: 7
