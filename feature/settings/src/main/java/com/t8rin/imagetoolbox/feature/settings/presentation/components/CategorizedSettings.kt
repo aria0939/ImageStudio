@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -189,10 +188,12 @@ private fun StudioSettingsCategoryCard(group: SettingsGroup, onClick: () -> Unit
     }
     val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    val shape = RoundedCornerShape(15.dp)
-    val fill = if (light) Brush.verticalGradient(listOf(Color(0xCEFFFFFF), Color(0x80F5F9FF), Color(0xA8EAF3FF)))
+    val shape = RoundedCornerShape(16.dp)
+    val fill = if (light) Brush.linearGradient(
+            listOf(Color(0xFFF2F7FF), Color(0xFFE7EFFC), Color(0xFFE2EDFB))
+        )
         else GlassNoir.brush(GlassSurface.Card)
-    Box(Modifier.fillMaxWidth().shadow(2.dp, shape).clip(shape).background(fill)
+    Box(Modifier.fillMaxWidth().clip(shape).background(fill)
         .border(
             1.dp,
             Brush.verticalGradient(if (light) listOf(Color(0xFAFFFFFF), Color(0x88FFFFFF), Color(0xE2FFFFFF))
@@ -201,9 +202,9 @@ private fun StudioSettingsCategoryCard(group: SettingsGroup, onClick: () -> Unit
         )
         .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = 10.dp, vertical = 3.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 11.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             val tileShape = RoundedCornerShape(13.dp)
             val referenceTile = when (group.id) {
@@ -242,7 +243,7 @@ private fun StudioSettingsCategoryCard(group: SettingsGroup, onClick: () -> Unit
             ) {
                 Text(
                     text = stringResource(group.titleId),
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, lineHeight = 18.sp),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, lineHeight = 18.sp, background = Color.Transparent),
                     fontWeight = FontWeight.Bold,
                     color = scheme.onSurface,
                     maxLines = 2,
@@ -250,7 +251,7 @@ private fun StudioSettingsCategoryCard(group: SettingsGroup, onClick: () -> Unit
                 )
                 Text(
                     text = group.settingsList.take(2).map { stringResource(it.title) }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp, background = Color.Transparent),
                     color = scheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -266,7 +267,7 @@ private fun StudioSettingsCategoryCard(group: SettingsGroup, onClick: () -> Unit
             ) {
                 Text(
                     text = displayCount,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLarge.copy(background = Color.Transparent),
                     fontWeight = FontWeight.SemiBold,
                     color = scheme.primary
                 )
