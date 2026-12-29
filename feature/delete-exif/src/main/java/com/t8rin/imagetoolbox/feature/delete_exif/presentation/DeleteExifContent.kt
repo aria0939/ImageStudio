@@ -19,6 +19,21 @@ package com.t8rin.imagetoolbox.feature.delete_exif.presentation
 
 
 import android.net.Uri
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
+import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedButton
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -81,7 +96,7 @@ import com.t8rin.imagetoolbox.feature.delete_exif.presentation.screenLogic.Delet
 @Composable
 fun DeleteExifContent(
     component: DeleteExifComponent
-) {
+) = GlassNoirTheme {
     AutoContentBasedColors(component.bitmap)
 
     val imagePicker = rememberImagePicker { uris: List<Uri> ->
@@ -123,7 +138,37 @@ fun DeleteExifContent(
         }
     )
 
-    AdaptiveLayoutScreen(
+    var review by rememberSaveable { mutableStateOf(false) }
+    val presets = remember { ExifRemovalPreset.entries.filterNot { it == ExifRemovalPreset.Custom } }
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.studio_privacy_title),
+        jellyFocus = true,
+        controlsKey = component.replaceExif to review,
+        previewFraction = .22f,
+        previewMaxHeight = 220.dp,
+        underTopAppBarContent = {},
+        controlsNavigation = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                    StudioJellyGrid(
+                        labels = listOf(stringResource(R.string.delete_exif), stringResource(R.string.replace_exif)),
+                        selectedIndex = if (component.replaceExif) 1 else 0,
+                        columns = 2,
+                        onSelect = { component.setReplaceExif(it == 1) },
+                        modifier = Modifier.padding(4.dp)
+                    )
+                }
+                if (!component.replaceExif) GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                    StudioJellyGrid(
+                        labels = listOf(stringResource(R.string.studio_privacy_plan), stringResource(R.string.studio_privacy_review)),
+                        selectedIndex = if (review) 1 else 0,
+                        columns = 2,
+                        onSelect = { review = it == 1 },
+                        modifier = Modifier.padding(4.dp)
+                    )
+                }
+            }
+        },
         isLoading = component.isImageLoading,
         shouldDisableBackHandler = !component.haveChanges,
         title = {
@@ -177,8 +222,9 @@ fun DeleteExifContent(
             }
         },
         imagePreview = {
+            GlassPanel(Modifier.fillMaxSize(), radius = 18.dp) {
             ImageContainer(
-                modifier = Modifier
+                modifier = Modifier.fillMaxSize().padding(6.dp)
                     .detectSwipes(
                         onSwipeRight = component::selectLeftUri,
                         onSwipeLeft = component::selectRightUri
@@ -190,6 +236,7 @@ fun DeleteExifContent(
                 isLoading = component.isImageLoading,
                 shouldShowPreview = true
             )
+            }
         },
         controls = {
             ImageCounter(
@@ -198,92 +245,75 @@ fun DeleteExifContent(
                     showPickImageFromUrisSheet = true
                 }
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            EnhancedButtonGroup(
-                items = listOf(
-                    stringResource(R.string.delete_exif),
-                    stringResource(R.string.replace_exif)
-                ),
-                selectedIndex = if (component.replaceExif) 1 else 0,
-                onIndexChange = { component.setReplaceExif(it == 1) },
-                title = stringResource(R.string.mode),
-                isScrollable = false,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .container(ShapeDefaults.extraLarge)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            AnimatedContent(
-                targetState = component.replaceExif,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                modifier = Modifier.fillMaxWidth()
-            ) { replaceExif ->
-                if (replaceExif) {
-                    ExifReplacementControls(component)
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val selectedTags = component.selectedTags
-                        val removalPreset = component.removalPreset
-                        val removalPresetName = stringResource(
-                            when (removalPreset) {
-                                ExifRemovalPreset.AllMetadata -> R.string.exif_preset_all_metadata
-                                ExifRemovalPreset.Privacy -> R.string.exif_preset_privacy
-                                ExifRemovalPreset.LocationOnly -> R.string.exif_preset_location_only
-                                ExifRemovalPreset.KeepDateAndCopyright -> {
-                                    R.string.exif_preset_keep_date_copyright
+            val present = component.presentTags
+            val affected = component.affectedTags
+            val photoCount = component.uris.orEmpty().size
+            val current = component.uris.orEmpty().indexOf(component.selectedUri).coerceAtLeast(0) + 1
+            if (component.replaceExif) {
+                GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.studio_privacy_replace_heading), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.studio_privacy_photo, current, photoCount), style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.studio_privacy_replace_tip), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                ExifReplacementControls(component)
+            } else if (review) {
+                GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.studio_privacy_audit_heading), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.studio_privacy_photo, current, photoCount), style = MaterialTheme.typography.labelMedium)
+                        if (present != null && affected != null) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(affected.size.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                    Text(stringResource(R.string.studio_privacy_remove_count, affected.size), style = MaterialTheme.typography.labelMedium)
                                 }
-
-                                ExifRemovalPreset.Custom -> R.string.custom
+                                Column(Modifier.weight(1f)) {
+                                    Text((present.size - affected.size).toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.studio_privacy_keep_count, present.size - affected.size), style = MaterialTheme.typography.labelMedium)
+                                }
                             }
-                        )
-                        val subtitle = when (removalPreset) {
-                            ExifRemovalPreset.AllMetadata -> stringResource(R.string.all)
-                            ExifRemovalPreset.Custom -> selectedTags.joinToString(", ") {
-                                it.localizedName(appContext)
+                            Text(stringResource(R.string.studio_privacy_audit_tip), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (present.isEmpty()) Text(stringResource(R.string.studio_privacy_no_tags), style = MaterialTheme.typography.bodyMedium)
+                            present.sortedBy { it !in affected }.forEach { tag ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(tag.localizedName, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                    Text(stringResource(if (tag in affected) R.string.studio_privacy_will_remove else R.string.studio_privacy_will_keep),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (tag in affected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
-
-                            else -> stringResource(
-                                R.string.exif_tags_selected,
-                                removalPresetName,
-                                selectedTags.size
-                            )
+                        } else {
+                            Text(stringResource(R.string.studio_privacy_unknown), style = MaterialTheme.typography.bodyMedium)
                         }
-                        DataSelector(
-                            value = component.removalPreset,
-                            onValueChange = component::setRemovalPreset,
-                            entries = remember {
-                                ExifRemovalPreset.entries.filterNot {
-                                    it == ExifRemovalPreset.Custom
-                                }
-                            },
-                            title = stringResource(R.string.exif_removal_preset),
-                            titleIcon = Icons.Rounded.WandStars,
-                            itemContentText = {
-                                stringResource(
-                                    when (it) {
-                                        ExifRemovalPreset.AllMetadata -> R.string.exif_preset_all_metadata
-                                        ExifRemovalPreset.Privacy -> R.string.exif_preset_privacy
-                                        ExifRemovalPreset.LocationOnly -> R.string.exif_preset_location_only
-                                        ExifRemovalPreset.KeepDateAndCopyright -> R.string.exif_preset_keep_date_copyright
-                                        ExifRemovalPreset.Custom -> R.string.custom
-                                    }
-                                )
-                            },
-                            spanCount = 1,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = ShapeDefaults.extraLarge,
+                    }
+                }
+            } else {
+                GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.studio_privacy_plan_heading), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.studio_privacy_photo, current, photoCount), style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.exif_removal_preset), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        StudioJellyGrid(
+                            labels = presets.map { stringResource(it.titleRes()) },
+                            selectedIndex = presets.indexOf(component.removalPreset),
+                            columns = 2,
+                            onSelect = { component.setRemovalPreset(presets[it]) }
                         )
-                        PreferenceItem(
-                            onClick = {
-                                showExifSelection = true
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            title = stringResource(R.string.tags_to_remove),
-                            subtitle = subtitle,
-                            shape = ShapeDefaults.extraLarge,
-                            startIcon = Icons.Rounded.Exif,
-                            endIcon = Icons.Rounded.MiniEdit
+                        Text(
+                            if (component.removalPreset == ExifRemovalPreset.Custom && component.selectedTags.isEmpty())
+                                stringResource(R.string.studio_privacy_empty_selection)
+                            else if (affected != null) stringResource(R.string.studio_privacy_remove_count, affected.size)
+                            else stringResource(R.string.studio_privacy_unknown),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary
                         )
+                        EnhancedButton(
+                            onClick = { showExifSelection = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        ) { Text(stringResource(R.string.tags_to_remove)) }
                     }
                 }
             }
@@ -295,10 +325,11 @@ fun DeleteExifContent(
             var showOneTimeImagePickingDialog by rememberSaveable {
                 mutableStateOf(false)
             }
-            BottomButtonsBlock(
-                emptyIntakeInContent = true,
+            StudioProcessingActions(
+                primaryButtonText = stringResource(R.string.studio_privacy_save_copies),
+                roundedSave = true,
                 isNoData = component.uris.isNullOrEmpty(),
-                isPrimaryButtonEnabled = component.canSave,
+                isPrimaryButtonEnabled = component.canSave && !component.isSaving && !component.isImageLoading,
                 onSecondaryButtonClick = pickImage,
                 onPrimaryButtonClick = {
                     saveBitmaps(null)
@@ -306,9 +337,7 @@ fun DeleteExifContent(
                 onPrimaryButtonLongClick = {
                     showFolderSelectionDialog = true
                 },
-                actions = {
-                    if (isPortrait) actions()
-                },
+                actions = { actions() },
                 onSecondaryButtonLongClick = {
                     showOneTimeImagePickingDialog = true
                 }
@@ -325,7 +354,6 @@ fun DeleteExifContent(
                 visible = showOneTimeImagePickingDialog
             )
         },
-        centerEmptyIntake = true,
         noDataControls = {
             ImageNotPickedWidget(workspaceEntry = true, onPickImage = pickImage)
         },
@@ -366,4 +394,12 @@ fun DeleteExifContent(
         onDismiss = { showExitDialog = false },
         visible = showExitDialog
     )
+}
+
+private fun ExifRemovalPreset.titleRes(): Int = when (this) {
+    ExifRemovalPreset.AllMetadata -> R.string.exif_preset_all_metadata
+    ExifRemovalPreset.Privacy -> R.string.exif_preset_privacy
+    ExifRemovalPreset.LocationOnly -> R.string.exif_preset_location_only
+    ExifRemovalPreset.KeepDateAndCopyright -> R.string.exif_preset_keep_date_copyright
+    ExifRemovalPreset.Custom -> R.string.custom
 }

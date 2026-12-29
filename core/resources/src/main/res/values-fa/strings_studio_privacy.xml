@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="studio_privacy_title">استودیوی حریم خصوصی</string>
+  <string name="studio_privacy_plan">طرح حذف</string>
+  <string name="studio_privacy_review">بازبینی</string>
+  <string name="studio_privacy_plan_heading">طرح حذف فراداده</string>
+  <string name="studio_privacy_audit_heading">بازبینی برچسب‌های متاثر</string>
+  <string name="studio_privacy_photo">عکس %1$d از %2$d</string>
+  <string name="studio_privacy_remove_count">%1$d برچسب برای حذف</string>
+  <string name="studio_privacy_keep_count">%1$d برچسب برای نگه‌داری</string>
+  <string name="studio_privacy_audit_tip">طرح این عکس بر اساس برچسب‌های خواندنی است. ممکن است فرادادهٔ دیگری وجود داشته باشد.</string>
+  <string name="studio_privacy_no_tags">برچسب خواندنی یافت نشد</string>
+  <string name="studio_privacy_unknown">فرادادهٔ خواندنی در دسترس نیست</string>
+  <string name="studio_privacy_will_remove">حذف</string>
+  <string name="studio_privacy_will_keep">نگه‌داری</string>
+  <string name="studio_privacy_empty_selection">برچسبی انتخاب نشده است. برچسب یا همهٔ فراداده را انتخاب کنید.</string>
+  <string name="studio_privacy_replace_heading">طرح جایگزینی</string>
+  <string name="studio_privacy_replace_tip">الگو یا پروفایل دوربین انتخاب‌شده را روی نسخه‌های این گروه اعمال کنید.</string>
+  <string name="studio_privacy_save_copies">ذخیره نسخه‌ها</string>
+</resources>

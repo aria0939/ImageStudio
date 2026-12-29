@@ -50,4 +50,18 @@ class ExifRemovalPresetTest {
         assertFalse(MetadataTag.Copyright in tags)
         assertTrue(MetadataTag.GpsLatitude in tags)
     }
+    @Test
+    fun onlyAllMetadataMayExpandEmptySelection() {
+        assertTrue(ExifRemovalPreset.AllMetadata.effectiveTags(emptyList()).size == MetadataTag.entries.size)
+        assertTrue(ExifRemovalPreset.Custom.effectiveTags(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun affectedTagsAreIntersectionOfActualAndSelectedTags() {
+        val present = setOf(MetadataTag.GpsLatitude, MetadataTag.Artist, MetadataTag.Copyright)
+        val affected = ExifRemovalPreset.LocationOnly.affectedTags(present, ExifRemovalPreset.LocationOnly.tags)
+        assertTrue(affected == setOf(MetadataTag.GpsLatitude))
+        assertTrue(ExifRemovalPreset.Custom.affectedTags(present, emptyList()).isEmpty())
+        assertTrue(ExifRemovalPreset.AllMetadata.affectedTags(present, emptyList()) == present)
+    }
 }

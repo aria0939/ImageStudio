@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="studio_privacy_title">Privacy Studio</string>
+  <string name="studio_privacy_plan">Plan</string>
+  <string name="studio_privacy_review">Review</string>
+  <string name="studio_privacy_plan_heading">Removal plan</string>
+  <string name="studio_privacy_audit_heading">Review affected tags</string>
+  <string name="studio_privacy_photo">Photo %1$d of %2$d</string>
+  <string name="studio_privacy_remove_count">%1$d tags to remove</string>
+  <string name="studio_privacy_keep_count">%1$d tags to keep</string>
+  <string name="studio_privacy_audit_tip">Plan for this photo, based on readable EXIF tags. Other metadata may exist.</string>
+  <string name="studio_privacy_no_tags">No readable EXIF tags</string>
+  <string name="studio_privacy_unknown">Readable metadata not available yet</string>
+  <string name="studio_privacy_will_remove">Remove</string>
+  <string name="studio_privacy_will_keep">Keep</string>
+  <string name="studio_privacy_empty_selection">No tags selected. Choose tags or All metadata.</string>
+  <string name="studio_privacy_replace_heading">Replacement plan</string>
+  <string name="studio_privacy_replace_tip">Apply the selected template or camera profile to copies of this batch.</string>
+  <string name="studio_privacy_save_copies">Save copies</string>
+</resources>

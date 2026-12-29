@@ -30,6 +30,7 @@ import com.t8rin.imagetoolbox.core.domain.image.ImageGetter
 import com.t8rin.imagetoolbox.core.domain.image.ImageScaler
 import com.t8rin.imagetoolbox.core.domain.image.Metadata
 import com.t8rin.imagetoolbox.core.domain.image.ShareProvider
+import com.t8rin.imagetoolbox.core.domain.image.toMap
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageFormat
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageInfo
 import com.t8rin.imagetoolbox.core.domain.image.model.MetadataTag
@@ -105,6 +106,13 @@ class DeleteExifComponent @AssistedInject internal constructor(
     private val _selectedTags: MutableState<List<MetadataTag>> = mutableStateOf(emptyList())
     val selectedTags by _selectedTags
 
+    private val _presentTags = mutableStateOf<Set<MetadataTag>?>(null)
+    val presentTags by _presentTags
+
+    val affectedTags: Set<MetadataTag>?
+        get() = presentTags?.let { removalPreset.affectedTags(it, selectedTags) }
+
+
     private val _removalPreset = mutableStateOf(ExifRemovalPreset.AllMetadata)
     val removalPreset by _removalPreset
 
@@ -129,7 +137,7 @@ class DeleteExifComponent @AssistedInject internal constructor(
     internal val customTemplate get() = customTags.mapKeys { [tag, _] -> tag.key }
     internal val canSave
         get() = when {
-            !replaceExif -> true
+            !replaceExif -> removalPreset.effectiveTags(selectedTags).isNotEmpty()
             replacementPreset == ExifReplacementPreset.Custom -> customTags.isNotEmpty()
             replacementSettings.location == ExifLocation.Manual -> replacementSettings.coordinates != null
             else -> true
@@ -206,6 +214,7 @@ class DeleteExifComponent @AssistedInject internal constructor(
         uris: List<Uri>?
     ) {
         _uris.value = null
+        _presentTags.value = null
         _uris.value = uris
         uris?.firstOrNull()?.let(::updateSelectedUri)
     }
@@ -247,7 +256,7 @@ class DeleteExifComponent @AssistedInject internal constructor(
         if (uris.isEmpty() || !canSave) return
 
         val replacement = replacementMetadata()
-        val tagsToRemove = selectedTags.ifEmpty { MetadataTag.entries }
+        val tagsToRemove = removalPreset.effectiveTags(selectedTags)
         savingJob = trackProgress {
             _isSaving.value = true
             _done.value = 0
@@ -325,15 +334,22 @@ class DeleteExifComponent @AssistedInject internal constructor(
     ) = componentScope.launch {
         _isImageLoading.value = true
         _selectedUri.value = uri
+        _presentTags.value = null
         imageGetter.getImageAsync(
             uri = uri.toString(),
             originalSize = false,
             onGetImage = {
-                updateBitmap(it.image)
+                if (_selectedUri.value == uri) {
+                    _presentTags.value = it.metadata?.toMap()?.keys?.toSet()
+                    updateBitmap(it.image)
+                }
             },
             onFailure = {
-                _isImageLoading.value = false
-                AppToastHost.showFailureToast(it)
+                if (_selectedUri.value == uri) {
+                    _presentTags.value = null
+                    _isImageLoading.value = false
+                    AppToastHost.showFailureToast(it)
+                }
             }
         )
     }
@@ -386,7 +402,7 @@ class DeleteExifComponent @AssistedInject internal constructor(
         if (images.isEmpty() || !canSave) return
 
         val replacement = replacementMetadata()
-        val tagsToRemove = selectedTags.ifEmpty { MetadataTag.entries }
+        val tagsToRemove = removalPreset.effectiveTags(selectedTags)
         val sourceUris = this.uris.orEmpty()
         savingJob = trackProgress {
             _isSaving.value = true

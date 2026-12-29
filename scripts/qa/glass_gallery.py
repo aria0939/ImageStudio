@@ -2315,12 +2315,119 @@ def edit_exif_studio():
     print("PASS: native tag search/edit, exact JPEG RGB, retained unrelated EXIF tags, original file unchanged",flush=True)
 
 
+def seed_privacy_photos():
+    from PIL import Image, ImageDraw,TiffImagePlugin
+    R=TiffImagePlugin.IFDRational
+    fixtures=[]
+    adb("shell","mkdir","-p","/sdcard/Pictures/StudioQA")
+    for i in (1,2):
+        fixture=OUT/f"StudioPrivacyQA-{i}.jpg"
+        im=Image.new("RGB",(768,512),"#87b6d4" if i==1 else "#d7b27a")
+        ImageDraw.Draw(im).rectangle((130,160,590,440),fill="#294867" if i==1 else "#704f34")
+        meta=Image.Exif();meta[271]="StudioQA Camera";meta[272]=f"StudioQA Model {i}"
+        meta[315]="StudioQA Artist";meta[33432]="StudioQA Copyright";meta[306]="2026:12:29 12:00:00"
+        meta[34853]={1:"N",2:(R(0),R(i),R(0)),3:"E",4:(R(0),R(i),R(0))}
+        im.save(fixture,quality=94,exif=meta)
+        assert Image.open(fixture).getexif().get_ifd(34853)[1]=="N"
+        remote="/sdcard/Pictures/StudioQA/"+fixture.name
+        adb("push",str(fixture),remote)
+        adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+remote)
+        fixtures.append((fixture,remote))
+    time.sleep(3)
+    return fixtures
+
+def open_privacy_photos(locale="en"):
+    if locale=="fa":
+        from glass_b30_smoke import fa_home
+        fa_home()
+        pick,browse,album,accept,cont,order,action,query,tool=("انتخاب عکس‌ها","مرور عکس‌ها","آلبوم","انتخاب","ادامه","بازبینی ترتیب","عملیات را انتخاب کنید","جستجوی ابزار","برداشتن فرادادهٔ تصویر")
+    else:
+        launch_home()
+        pick,browse,album,accept,cont,order,action,query,tool=("Choose photos","Browse photos","Album","Pick","Continue","Review order","Choose an action","Find a tool","Delete EXIF")
+    tap(pick);tap(browse)
+    raw=read_ui()
+    rows=[n for i in (1,2) for n in find(raw,f"StudioPrivacyQA-{i}.jpg")]
+    if len(rows)<2 or any(bounds(n)[1]>640 for n in rows):
+        if find(raw,album):tap(album)
+        tap("StudioQA")
+    for i in (1,2):tap(f"StudioPrivacyQA-{i}.jpg")
+    tap(accept,bottom=True)
+    wait_for(cont);tap(cont,bottom=True)
+    raw=read_ui()
+    if find(raw,order) and not find(raw,action):tap(cont,bottom=True)
+    raw=wait_for(action)
+    if locale=="en":find_action(tool)
+    else:
+        if not find(raw,tool):
+            if find(raw,query):
+                tap(query);adb("shell","input","text","Delete%sEXIF");adb("shell","input","keyevent","KEYCODE_BACK")
+            else:scroll_dialog_to(tool)
+        tap(tool,bottom=True)
+
+def privacy_studio():
+    from PIL import Image
+    import json
+    fixtures=seed_privacy_photos()
+    hashes=[hashlib.sha256(f.read_bytes()).hexdigest() for f,_ in fixtures]
+    assert [adb("shell","sha256sum",remote).decode().split()[0] for _,remote in fixtures]==hashes
+    open_privacy_photos()
+    capture("58-privacy-plan","Removal plan")
+    wait_for("Photo 1 of 2")
+    scroll_dialog_to("Privacy");tap("Privacy")
+    tap("Review");capture("58-privacy-review","Review affected tags")
+    # Real tag audit must describe the current image rather than number of tags in the preset.
+    raw=read_ui()
+    counts=[int(m.group(1)) for n in ET.fromstring(raw).iter("node") if (m:=re.fullmatch(r"(\d+) tags to remove",n.get("text","")))]
+    assert counts and 0<counts[0]<59,("Expected actual source tag count, not preset size",counts)
+    tap("Plan");scroll_dialog_to("Location only");tap("Location only")
+    tap("Review");capture("58-privacy-location","Review affected tags")
+    raw=read_ui()
+    counts=[int(m.group(1)) for n in ET.fromstring(raw).iter("node") if (m:=re.fullmatch(r"(\d+) tags to remove",n.get("text","")))]
+    assert counts and counts[0]>=4,("Real GPS tags must be counted",counts)
+    scroll_dialog_to("GPS Latitude");capture("58-privacy-gps","GPS Latitude")
+    # Review is a plan for the selected source. Native batch preview still navigates across sources.
+    adb("shell","input","swipe","310","215","65","215","400")
+    wait_for("Photo 2 of 2")
+    capture("58-privacy-second","Photo 2 of 2")
+    # Check replacing still exposes real native template/profile controls; return to existing removal plan.
+    tap("Replace EXIF");scroll_dialog_to("Camera profile");capture("58-privacy-replace","Camera profile")
+    tap("Delete EXIF");tap("Review");capture("58-privacy-final","Review affected tags")
+    def jpg_paths():
+        return set(adb("shell",r"find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null || true").decode().splitlines())
+    before=jpg_paths();tap("Save copies",bottom=True)
+    results={}
+    for _ in range(35):
+        for j,path in enumerate(sorted(jpg_paths()-before)):
+            dest=OUT/f"58-privacy-output-{j}.jpg"
+            try:
+                adb("pull",path,str(dest))
+                with Image.open(dest) as result:
+                    tags=result.getexif()
+                    which=next((i for i in (1,2) if tags.get(272)==f"StudioQA Model {i}"),None)
+                    if which is None:continue
+                    with Image.open(fixtures[which-1][0]) as initial:
+                        rgb=result.convert("RGB").tobytes()
+                        assert result.size==initial.size and rgb==initial.convert("RGB").tobytes(),"Metadata removal changed pixels"
+                        assert not tags.get_ifd(34853),"GPS metadata remains"
+                        assert all(tags.get(k)==initial.getexif().get(k) for k in (271,272,315,33432,306)),"Non-GPS metadata changed"
+                        results[which]={"source_sha256":hashes[which-1],"output_sha256":hashlib.sha256(dest.read_bytes()).hexdigest(),"rgb_sha256":hashlib.sha256(rgb).hexdigest(),"size":result.size,"gps":dict(tags.get_ifd(34853)),"output":dest.name,"model":tags[272]}
+            except (OSError,subprocess.CalledProcessError):pass
+        if len(results)==2:break
+        time.sleep(2)
+    assert len(results)==2,"Missing one or more genuine batch JPEG outputs"
+    assert [adb("shell","sha256sum",remote).decode().split()[0] for _,remote in fixtures]==hashes,"Original JPEGs modified"
+    (OUT/"58-privacy-proof.json").write_text(json.dumps(results,indent=2))
+    snapshot("58-privacy-result")
+    print("PASS: actual tag audit, native replacement controls, batch GPS removal from two JPEG copies, exact pixels and original hashes",flush=True)
+
+
 def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
+        "gallery-privacy": {"privacy-studio"},
         "gallery-exif": {"edit-exif-studio"},
         "gallery-ai": {"ai-studio"},
         "gallery-collage": {"collage-studio"},

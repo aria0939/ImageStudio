@@ -38,6 +38,14 @@ enum class ExifRemovalPreset {
             Custom -> emptyList()
         }
 
+    /** Only the explicit All Metadata preset may resolve to every tag.
+     * An empty custom selection is not permission to erase everything. */
+    fun effectiveTags(selected: List<MetadataTag>): List<MetadataTag> =
+        if (this == AllMetadata) MetadataTag.entries else selected
+
+    fun affectedTags(present: Set<MetadataTag>, selected: List<MetadataTag>): Set<MetadataTag> =
+        present.intersect(effectiveTags(selected).toSet())
+
     companion object {
         private val locationTags by lazy {
             MetadataTag.entries.filter { it.key.startsWith("GPS") }
