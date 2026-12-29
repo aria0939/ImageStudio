@@ -408,6 +408,24 @@ def privacy_studio(mode):
     print("PASS: Persian batch privacy plan, audit and native replacement in",mode,"theme",median,flush=True)
 
 
+
+def compression_lab_studio(mode):
+    from glass_gallery import open_compression_lab
+    adb("shell","cmd","uimode","night",mode);time.sleep(2)
+    open_compression_lab("fa")
+    label="نتایج اندازه‌گیری"
+    capture("59-fa-lab-results-"+mode,label)
+    raw=read_ui();cx,cy=bounds(find(raw,label)[0])
+    w,h,c,rows=decode_png((OUT/("59-fa-lab-results-"+mode+".png")).read_bytes())
+    assert cx>w/2,"Compression Studio heading not RTL"
+    samples=sorted(sum(rows[y][x*c:x*c+3])/3 for y in range(cy-6,cy+7,2) for x in range(int(w*.10),int(w*.22),3))
+    median=samples[len(samples)//2]
+    assert (median>190 if mode=="no" else median<105),(mode,median,"Compression Studio glass theme mismatch")
+    scroll_dialog_to("کمترین حجم");capture("59-fa-lab-ranking-"+mode,"کمترین حجم")
+    tap("آماده‌سازی");capture("59-fa-lab-setup-"+mode,"تنظیم مقایسه")
+    print("PASS: Persian compression result and setup in",mode,"theme",median,flush=True)
+
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -422,6 +440,6 @@ if __name__=="__main__":
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
     for mode in modes:
         settings_catalog(locale="fa", mode=mode)
-    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio):
+    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio, compression_lab_studio):
         for mode in modes:
             check(mode)

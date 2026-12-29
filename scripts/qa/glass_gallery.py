@@ -2421,12 +2421,125 @@ def privacy_studio():
     print("PASS: actual tag audit, native replacement controls, batch GPS removal from two JPEG copies, exact pixels and original hashes",flush=True)
 
 
+
+def open_compression_lab(locale="en"):
+    if locale=="en":
+        launch_home();tap("Tools",bottom=True);wait_for("Find a tool");find_action("Compression Lab")
+        time.sleep(2)
+        raw=read_ui()
+        if find(raw,"Pick image to start"):tap("Pick image to start")
+        elif find(raw,"Pick Image"):tap("Pick Image")
+        shared_media_pick(2,evidence="59-lab-picker")
+        wait_for("Measured results",timeout=120)
+    else:
+        from glass_b30_smoke import fa_open
+        fa_open("Compression Lab","آزمایشگاه فشرده سازی")
+        raw=read_ui()
+        if not find(raw,"StudioQA-1.png") and find(raw,"انتخاب عکس‌ها"):
+            tap("انتخاب عکس‌ها",bottom=True)
+        raw=wait_for("StudioQA-1.png")
+        picks=[n for i in (1,2) for n in find(raw,f"StudioQA-{i}.png")]
+        if len(picks)<2 or any(bounds(n)[1]>640 for n in picks):
+            if find(raw,"آلبوم"):tap("آلبوم")
+            if find(read_ui(),"StudioQA"):tap("StudioQA")
+        tap("StudioQA-1.png");tap("StudioQA-2.png");tap("انتخاب",bottom=True)
+        wait_for("نتایج اندازه‌گیری",timeout=120)
+    time.sleep(7)
+
+def compression_lab_studio():
+    from PIL import Image,ImageChops,ImageStat
+    import json
+    sources=[OUT/f"StudioQA-{i}.png" for i in (1,2)]
+    remote=[f"/sdcard/Pictures/StudioQA/{f.name}" for f in sources]
+    hashes=[hashlib.sha256(f.read_bytes()).hexdigest() for f in sources]
+    assert [adb("shell","sha256sum",r).decode().split()[0] for r in remote]==hashes
+    open_compression_lab()
+    capture("59-lab-results","Measured results")
+    # Read actual native candidate cards, not test-created benchmark values.
+    scroll_dialog_to("All measured candidates")
+    candidates={}
+    for _ in range(6):
+        raw=read_ui()
+        tree=ET.fromstring(raw)
+        parents={child:parent for parent in tree.iter() for child in parent}
+        for node in tree.iter("node"):
+            title=node.get("text","")
+            if not re.match(r"^(JPG|WEBP Lossy|JXL Lossy) · ",title):continue
+            parent=parents.get(node)
+            while parent is not None:
+                matches=[int(m.group(1)) for n in parent.iter("node") if (m:=re.search(r"Measured bytes: (\d+)",n.get("text",""))) and "SSIM:" in n.get("text","")]
+                if len(matches)==1:
+                    candidates[title.split(" · ")[0]]=matches[0]
+                    break
+                if len(matches)>1:break
+                parent=parents.get(parent)
+        snapshot("59-lab-cards-"+str(_))
+        if {"JPG","WEBP Lossy","JXL Lossy"}.issubset(candidates):break
+        rects=[tuple(map(int,re.findall(r"\d+",n.get("bounds","")))) for n in ET.fromstring(raw).iter("node") if n.get("scrollable")=="true"]
+        rects=[r for r in rects if len(r)==4 and r[3]-r[1]>80]
+        if rects:
+            l,t,r,b=max(rects,key=lambda x:(x[2]-x[0])*(x[3]-x[1]));x=(l+r)//2
+            adb("shell","input","swipe",str(x),str(t+3*(b-t)//4),str(x),str(t+(b-t)//4),"400")
+        time.sleep(1)
+    assert {"JPG","WEBP Lossy","JXL Lossy"}.issubset(candidates),("Native candidate measurements missing",candidates)
+    tap("Setup");capture("59-lab-setup","Comparison setup")
+    tap("Results");scroll_dialog_to("Smallest file")
+    capture("59-lab-quick","Smallest file");tap("Smallest file")
+    tap("Setup");tap("Results")
+    capture("59-lab-smallest","Measured results")
+    raw=read_ui()
+    selected=[n.get("text","").split(": ",1)[1] for n in ET.fromstring(raw).iter("node") if n.get("text","").startswith("Selected profile: ")]
+    size=[int(m.group(1)) for n in ET.fromstring(raw).iter("node") if (m:=re.fullmatch(r"Measured bytes: (\d+)",n.get("text","")))]
+    assert len(selected)==1 and size and selected[0] in candidates and size[0]==min(candidates.values()),(selected,size,candidates)
+    assert selected[0] in ("JPG","WEBP Lossy"),"Fixture should select a standard decodable format"
+    chosen=selected[0];encoded=size[0]
+    def outputs():
+        return set(adb("shell",r"find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) 2>/dev/null || true").decode().splitlines())
+    before=outputs();tap("Save copies",bottom=True)
+    actual=[]
+    for _ in range(40):
+        paths=sorted(outputs()-before)
+        if len(paths)>=2:
+            try:
+                actual=[]
+                for i,path in enumerate(paths):
+                    dest=OUT/f"59-lab-output-{i}{Path(path).suffix}"
+                    pull_verified_zip(path,dest)
+                    result=Image.open(dest);result.load()
+                    assert result.size==(768,512)
+                    assert result.format==("JPEG" if chosen=="JPG" else "WEBP")
+                    diffs=[sum(ImageStat.Stat(ImageChops.difference(Image.open(src).convert("RGB"),result.convert("RGB"))).mean)/3 for src in sources]
+                    best=min(range(2),key=lambda j:diffs[j])
+                    assert diffs[best]<5,(dest,diffs)
+                    actual.append({"file":dest.name,"source_index":best,"bytes":dest.stat().st_size,"sha256":hashlib.sha256(dest.read_bytes()).hexdigest(),"format":result.format,"size":result.size,"mean_error":diffs[best]})
+                if len(actual)==2:break
+            except (OSError,subprocess.CalledProcessError):pass
+        time.sleep(2)
+    assert len(actual)==2 and {a["source_index"] for a in actual}=={0,1},actual
+    assert any(a["bytes"]==encoded for a in actual),("Actual reference output bytes must match measured candidate",actual,encoded)
+    assert [adb("shell","sha256sum",r).decode().split()[0] for r in remote]==hashes
+    (OUT/"59-lab-proof.json").write_text(json.dumps({"measured":candidates,"selected":chosen,"reference_bytes":encoded,"outputs":actual,"sources":hashes},indent=2))
+    snapshot("59-lab-saved")
+    time.sleep(7);tap("Setup")
+    scroll_dialog_to("Best under size");tap("Best under size")
+    scroll_dialog_to("Target file size");capture("59-lab-target","Target file size")
+    scroll_dialog_to("Run comparison");tap("Run comparison",bottom=True)
+    for _ in range(60):
+        raw=read_ui()
+        if b"Selected profile:" in raw and find(raw,"Save copies"):break
+        time.sleep(2)
+    else:raise AssertionError("Target-size comparison did not produce a real selected candidate")
+    time.sleep(7);capture("59-lab-target-results","Measured results")
+    print("PASS: real encoder measurements, smallest native result and two decoded batch outputs with unchanged originals, target-size strategy",flush=True)
+
+
 def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("compression-lab-studio",compression_lab_studio),("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
+        "gallery-compression-lab": {"compression-lab-studio"},
         "gallery-privacy": {"privacy-studio"},
         "gallery-exif": {"edit-exif-studio"},
         "gallery-ai": {"ai-studio"},

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_lab_title">Compression Studio</string>
+    <string name="studio_lab_setup">Setup</string>
+    <string name="studio_lab_results">Results</string>
+    <string name="studio_lab_setup_heading">Comparison setup</string>
+    <string name="studio_lab_reference">Reference %1$d of %2$d</string>
+    <string name="studio_lab_formats_selected">%1$d formats selected</string>
+    <string name="studio_lab_measurements">Measured results</string>
+    <string name="studio_lab_selected">Selected profile: %1$s</string>
+    <string name="studio_lab_original">Original file</string>
+    <string name="studio_lab_encoded">Encoded file</string>
+    <string name="studio_lab_bytes">Measured bytes: %1$d</string>
+    <string name="studio_lab_metric">SSIM %1$s · %2$d ms</string>
+    <string name="studio_lab_smaller">%1$s%% smaller than reference</string>
+    <string name="studio_lab_larger">%1$s%% larger than reference</string>
+    <string name="studio_lab_run_first">Run comparison to measure candidates.</string>
+    <string name="studio_lab_scope">Measured on this reference only. Other photos may differ when saved with this profile.</string>
+    <string name="studio_lab_pick_heading">Choose by measurement</string>
+    <string name="studio_lab_smallest">Smallest file</string>
+    <string name="studio_lab_closest">Closest similarity</string>
+    <string name="studio_lab_fastest">Fastest encode</string>
+    <string name="studio_lab_no_target">No candidate meets the target. Review the results manually.</string>
+    <string name="studio_lab_all_candidates">All measured candidates</string>
+    <string name="studio_lab_save">Save copies</string>
+</resources>

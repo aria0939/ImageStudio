@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_lab_title">استودیوی فشرده‌سازی</string>
+    <string name="studio_lab_setup">آماده‌سازی</string>
+    <string name="studio_lab_results">نتایج</string>
+    <string name="studio_lab_setup_heading">تنظیم مقایسه</string>
+    <string name="studio_lab_reference">تصویر مرجع %1$d از %2$d</string>
+    <string name="studio_lab_formats_selected">%1$d قالب انتخاب شده</string>
+    <string name="studio_lab_measurements">نتایج اندازه‌گیری</string>
+    <string name="studio_lab_selected">نمایهٔ انتخابی: %1$s</string>
+    <string name="studio_lab_original">فایل اصلی</string>
+    <string name="studio_lab_encoded">فایل فشرده</string>
+    <string name="studio_lab_bytes">بایت اندازه‌گیری‌شده: %1$d</string>
+    <string name="studio_lab_metric">شباهت ساختاری %1$s · %2$d میلی‌ثانیه</string>
+    <string name="studio_lab_smaller">%1$s٪ کوچک‌تر از مرجع</string>
+    <string name="studio_lab_larger">%1$s٪ بزرگ‌تر از مرجع</string>
+    <string name="studio_lab_run_first">برای اندازه‌گیری گزینه‌ها، مقایسه را اجرا کنید.</string>
+    <string name="studio_lab_scope">اندازه‌گیری فقط برای این مرجع است. نتیجهٔ سایر عکس‌ها با این نمایه ممکن است متفاوت باشد.</string>
+    <string name="studio_lab_pick_heading">انتخاب بر اساس اندازه‌گیری</string>
+    <string name="studio_lab_smallest">کمترین حجم</string>
+    <string name="studio_lab_closest">بیشترین شباهت</string>
+    <string name="studio_lab_fastest">سریع‌ترین فشرده‌سازی</string>
+    <string name="studio_lab_no_target">هیچ گزینه‌ای به هدف نرسیده است. نتایج را دستی بررسی کنید.</string>
+    <string name="studio_lab_all_candidates">همهٔ گزینه‌های اندازه‌گیری‌شده</string>
+    <string name="studio_lab_save">ذخیره نسخه‌ها</string>
+</resources>

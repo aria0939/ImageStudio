@@ -19,6 +19,18 @@ package com.t8rin.imagetoolbox.feature.compression_lab.presentation
 
 import android.net.Uri
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.dp
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
+import com.t8rin.imagetoolbox.feature.compression_lab.presentation.components.CompressionLabResults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,17 +42,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
-import com.t8rin.imagetoolbox.core.resources.icons.Labs
-import com.t8rin.imagetoolbox.core.resources.icons.Save
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.rememberFileSize
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.safeAspectRatio
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
-import com.t8rin.imagetoolbox.core.ui.widget.buttons.BottomButtonsBlock
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.CompareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ZoomButton
@@ -53,7 +60,6 @@ import com.t8rin.imagetoolbox.core.ui.widget.image.AutoFilePicker
 import com.t8rin.imagetoolbox.core.ui.widget.image.ImageCounter
 import com.t8rin.imagetoolbox.core.ui.widget.image.ImageNotPickedWidget
 import com.t8rin.imagetoolbox.core.ui.widget.image.Picture
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.container
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.detectSwipes
 import com.t8rin.imagetoolbox.core.ui.widget.other.TopAppBarEmoji
 import com.t8rin.imagetoolbox.core.ui.widget.sheets.PickImageFromUrisSheet
@@ -68,7 +74,7 @@ import com.t8rin.imagetoolbox.feature.compression_lab.presentation.screenLogic.C
 @Composable
 fun CompressionLabContent(
     component: CompressionLabComponent
-) {
+) = GlassNoirTheme {
     AutoContentBasedColors(component.sourceBitmap)
 
     val imagePicker = rememberImagePicker(
@@ -111,7 +117,29 @@ fun CompressionLabContent(
 
     val isPortrait by isPortraitOrientationAsState()
 
-    AdaptiveLayoutScreen(
+    var showResults by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(component.isImageLoading, component.results.isNotEmpty()) {
+        if (!component.isImageLoading && component.results.isNotEmpty()) showResults = true
+    }
+    val originalSize = rememberFileSize(component.benchmarkUri)
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.studio_lab_title),
+        jellyFocus = true,
+        controlsKey = showResults,
+        previewFraction = .23f,
+        previewMaxHeight = 220.dp,
+        underTopAppBarContent = {},
+        controlsNavigation = {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                StudioJellyGrid(
+                    labels = listOf(stringResource(R.string.studio_lab_setup), stringResource(R.string.studio_lab_results)),
+                    selectedIndex = if (showResults) 1 else 0,
+                    columns = 2,
+                    onSelect = { showResults = it == 1 },
+                    modifier = Modifier.padding(4.dp)
+                )
+            }
+        },
         isLoading = component.isImageLoading,
         shouldDisableBackHandler = !component.haveChanges,
         title = {
@@ -144,32 +172,29 @@ fun CompressionLabContent(
             )
         },
         imagePreview = {
-            var aspectRatio by remember(component.selectedUri) {
-                mutableFloatStateOf(1f)
+            GlassPanel(Modifier.fillMaxSize(), radius = 18.dp) {
+                Picture(
+                    model = component.selectedUri,
+                    modifier = Modifier.fillMaxSize().padding(6.dp)
+                        .detectSwipes(
+                            onSwipeRight = component::selectPreviousBenchmark,
+                            onSwipeLeft = component::selectNextBenchmark
+                        ),
+                    shape = MaterialTheme.shapes.medium,
+                    contentScale = ContentScale.Fit,
+                    isLoadingFromDifferentPlace = component.isImageLoading
+                )
             }
-            Picture(
-                model = component.selectedUri,
-                modifier = Modifier
-                    .detectSwipes(
-                        onSwipeRight = component::selectPreviousBenchmark,
-                        onSwipeLeft = component::selectNextBenchmark
-                    )
-                    .container(MaterialTheme.shapes.medium)
-                    .aspectRatio(aspectRatio),
-                shape = MaterialTheme.shapes.medium,
-                contentScale = ContentScale.FillBounds,
-                isLoadingFromDifferentPlace = component.isImageLoading,
-                onSuccess = {
-                    aspectRatio = it.result.image.safeAspectRatio
-                }
-            )
         },
         controls = {
-            ImageCounter(
-                imageCount = component.uris.size.takeIf { it > 1 },
-                onRepick = { showReferenceImageSheet = true }
-            )
-            CompressionLabControls(component = component)
+            if (showResults) CompressionLabResults(component = component, originalSize = originalSize)
+            else {
+                ImageCounter(
+                    imageCount = component.uris.size.takeIf { it > 1 },
+                    onRepick = { showReferenceImageSheet = true }
+                )
+                CompressionLabControls(component = component)
+            }
         },
         buttons = { actions ->
             var showFolderSelectionDialog by rememberSaveable { mutableStateOf(false) }
@@ -177,23 +202,18 @@ fun CompressionLabContent(
             var editSheetData by remember { mutableStateOf(emptyList<Uri>()) }
             val hasResult = component.selectedResult != null
 
-            BottomButtonsBlock(
+            StudioProcessingActions(
+                primaryButtonText = stringResource(if (hasResult) R.string.studio_lab_save else R.string.compression_lab_run),
+                roundedSave = true,
                 isNoData = component.uris.isEmpty(),
                 onSecondaryButtonClick = pickImages,
                 onSecondaryButtonLongClick = { showOneTimeImagePickingDialog = true },
                 onPrimaryButtonClick = {
                     if (hasResult) component.saveResults(null)
-                    else component.runLab()
+                    else { showResults = true; component.runLab() }
                 },
-                onPrimaryButtonLongClick = if (hasResult) {
-                    { showFolderSelectionDialog = true }
-                } else null,
-                primaryButtonIcon = if (hasResult) {
-                    Icons.Rounded.Save
-                } else {
-                    Icons.Rounded.Labs
-                },
-                isPrimaryButtonVisible = true,
+                onPrimaryButtonLongClick = { if (hasResult) showFolderSelectionDialog = true },
+                allowPrimaryOptions = hasResult,
                 isPrimaryButtonEnabled = component.sourceBitmap != null &&
                         !component.isImageLoading && !component.isSaving,
                 actions = {
@@ -205,7 +225,7 @@ fun CompressionLabContent(
                             component.cacheResults { editSheetData = it }
                         }
                     )
-                    if (isPortrait) actions()
+                    actions()
                 }
             )
 
@@ -232,7 +252,7 @@ fun CompressionLabContent(
         canShowScreenData = component.sourceBitmap != null,
         noDataControls = {
             if (!component.isImageLoading) {
-                ImageNotPickedWidget(onPickImage = pickImages)
+                ImageNotPickedWidget(workspaceEntry = true, onPickImage = pickImages)
             }
         }
     )

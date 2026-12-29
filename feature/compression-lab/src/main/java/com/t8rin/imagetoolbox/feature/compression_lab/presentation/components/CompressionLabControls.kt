@@ -22,9 +22,15 @@ import com.t8rin.imagetoolbox.core.domain.utils.localizedFormatLabel
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.text.font.FontWeight
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.feature.compression_lab.domain.BenchmarkScore
+import com.t8rin.imagetoolbox.feature.compression_lab.domain.BenchmarkPreference
+import com.t8rin.imagetoolbox.feature.compression_lab.domain.preferredBenchmarkIndex
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -45,10 +51,8 @@ import com.t8rin.imagetoolbox.core.resources.icons.Png
 import com.t8rin.imagetoolbox.core.resources.icons.RadioButtonChecked
 import com.t8rin.imagetoolbox.core.resources.icons.RadioButtonUnchecked
 import com.t8rin.imagetoolbox.core.ui.widget.controls.selection.DataSelector
-import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedButtonGroup
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedSliderItem
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.container
 import com.t8rin.imagetoolbox.core.ui.widget.preferences.DownloadablePreferenceRowSwitch
 import com.t8rin.imagetoolbox.core.ui.widget.preferences.PreferenceItem
 import com.t8rin.imagetoolbox.feature.compression_lab.presentation.screenLogic.CompressionLabComponent
@@ -63,6 +67,13 @@ internal fun CompressionLabControls(
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.studio_lab_setup_heading), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.studio_lab_reference, component.uris.indexOf(component.benchmarkUri).coerceAtLeast(0)+1, component.uris.size), style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.studio_lab_formats_selected, component.selectedFormats.size), style = MaterialTheme.typography.bodySmall)
+            }
+        }
         val formatOptions = CompressionLabComponent.AvailableFormats.map { format ->
             FormatOption(
                 format = format,
@@ -81,14 +92,17 @@ internal fun CompressionLabControls(
             modifier = Modifier.fillMaxWidth()
         )
 
-        EnhancedButtonGroup(
-            modifier = Modifier.container(ShapeDefaults.large),
-            entries = CompressionSearchMode.entries,
-            value = component.searchMode,
-            itemContent = { Text(it.title()) },
-            title = stringResource(R.string.compression_lab_search_mode),
-            onValueChange = component::setSearchMode
-        )
+        GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+            Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.compression_lab_search_mode), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 4.dp))
+                StudioJellyGrid(
+                    labels = CompressionSearchMode.entries.map { it.title() },
+                    selectedIndex = component.searchMode.ordinal,
+                    columns = 1,
+                    onSelect = { component.setSearchMode(CompressionSearchMode.entries[it]) }
+                )
+            }
+        }
 
         AnimatedContent(
             targetState = component.searchMode
@@ -151,28 +165,75 @@ internal fun CompressionLabControls(
             )
         }
 
-        if (component.results.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                component.results.forEachIndexed { index, result ->
-                    ResultCard(
-                        result = result,
-                        selected = index == component.selectedResultIndex,
-                        index = index,
-                        count = component.results.size,
-                        onClick = { component.selectResult(index) }
-                    )
-                }
+    }
+}
+
+@Composable
+internal fun CompressionLabResults(component: CompressionLabComponent, originalSize: Long) {
+    val result = component.selectedResult
+    val candidates = component.results.map {
+        BenchmarkScore(it.sizeBytes, it.ssim, it.encodingTimeMillis, it.targetSatisfied)
+    }
+    val locale = LocalLocale.current.platformLocale
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.studio_lab_measurements), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.studio_lab_reference, component.uris.indexOf(component.benchmarkUri).coerceAtLeast(0)+1, component.uris.size), style = MaterialTheme.typography.labelMedium)
+                if (result != null) {
+                    Text(stringResource(R.string.studio_lab_selected, result.format.title.localizedFormatLabel()), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.studio_lab_original), style = MaterialTheme.typography.labelMedium)
+                            Text(if (originalSize > 0) humanFileSize(originalSize) else "—", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.studio_lab_encoded), style = MaterialTheme.typography.labelMedium)
+                            Text(humanFileSize(result.sizeBytes), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Text(stringResource(R.string.studio_lab_bytes, result.sizeBytes), style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.studio_lab_metric, String.format(locale, "%.4f", result.ssim), result.encodingTimeMillis), style = MaterialTheme.typography.bodySmall)
+                    if (originalSize > 0) {
+                        val change = (result.sizeBytes.toDouble() / originalSize - 1.0) * 100
+                        val direction = if (change <= 0) R.string.studio_lab_smaller else R.string.studio_lab_larger
+                        Text(stringResource(direction, String.format(locale, "%.1f", kotlin.math.abs(change))), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (!result.targetSatisfied) Text(stringResource(R.string.compression_lab_target_not_reached), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                } else Text(stringResource(R.string.studio_lab_run_first), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.studio_lab_scope), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-
+        if (candidates.isNotEmpty()) {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 16.dp) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.studio_lab_pick_heading), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    val preferences = listOf(BenchmarkPreference.Smallest to R.string.studio_lab_smallest, BenchmarkPreference.Closest to R.string.studio_lab_closest, BenchmarkPreference.Fastest to R.string.studio_lab_fastest)
+                    preferences.forEach { (preference, label) ->
+                        val index = preferredBenchmarkIndex(candidates, preference)
+                        OutlinedButton(
+                            onClick = { index?.let(component::selectResult) },
+                            enabled = index != null && !component.isImageLoading && !component.isSaving,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(label), modifier = Modifier.weight(1f))
+                            if (index != null) Text(component.results[index].format.title.localizedFormatLabel(), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    if (candidates.none { it.targetSatisfied }) Text(stringResource(R.string.studio_lab_no_target), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Text(stringResource(R.string.studio_lab_all_candidates), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 8.dp))
+            component.results.forEachIndexed { index, candidate ->
+                ResultCard(result = candidate, selected = index == component.selectedResultIndex, index = index,
+                    count = component.results.size, onClick = { if (!component.isSaving && !component.isImageLoading) component.selectResult(index) })
+            }
+        }
         if (component.failedFormats.isNotEmpty()) {
             Text(
                 text = stringResource(
                     R.string.compression_lab_failed_formats,
-                    component.failedFormats.joinToString()
+                    component.failedFormats.joinToString { it.localizedFormatLabel() }
                 ),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
@@ -210,6 +271,7 @@ private fun ResultCard(
         title = "${result.format.title.localizedFormatLabel()} · ${humanFileSize(result.sizeBytes)}",
         subtitle = listOfNotNull(
             details,
+            stringResource(R.string.studio_lab_bytes, result.sizeBytes),
             result.lpips?.let { "LPIPS ${String.format(locale, "%.4f", it)}" },
             targetWarning
         ).joinToString("\n"),
