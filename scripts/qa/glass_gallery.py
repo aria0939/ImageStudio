@@ -2264,7 +2264,14 @@ def edit_exif_studio():
     # Search by native localized tag name. Other metadata is not modified.
     tap("Search tags");adb("shell","input","text","Artist")
     raw=wait_for("1 of 4 tags")
-    assert not find(raw,"StudioQA Camera") and not find(raw,"StudioQA Copyright"),"Search did not filter the real tag list"
+    # The modal UI tree contains background tag-library labels as well. Check
+    # actual editable fields, not background text. Dismiss IME before tapping.
+    snapshot("57-exif-search-typing")
+    adb("shell","input","keyevent","KEYCODE_BACK");time.sleep(2)
+    raw=wait_for("1 of 4 tags")
+    assert find(raw,"Close"),"Tag editor dismissed instead of keyboard"
+    editable=[n.get("text","") for n in ET.fromstring(raw).iter("node") if n.get("class")=="android.widget.EditText"]
+    assert "StudioQA Camera" not in editable and "StudioQA Copyright" not in editable and "StudioQA Model" not in editable,(editable,"Search did not filter native editable fields")
     fields=[n for n in find(raw,"StudioQA Artist") if n.get("class")=="android.widget.EditText"]
     assert len(fields)==1,"Filtered native Artist value not editable"
     snapshot("57-exif-filtered")
@@ -2277,7 +2284,8 @@ def edit_exif_studio():
     adb("shell","input","keyevent","KEYCODE_BACK");time.sleep(2)
     raw=read_ui()
     if find(raw,"Close"):tap("Close",bottom=True)
-    wait_for("Unsaved metadata changes")
+    raw=wait_for("Unsaved metadata changes")
+    assert not find(raw,"Search tags") and not any(n.get("class")=="android.widget.EditText" for n in ET.fromstring(raw).iter("node")),"Metadata modal did not close"
     capture("57-exif-changes","Unsaved metadata changes")
     def jpg_paths():
         return set(adb("shell","find /sdcard/Pictures /sdcard/DCIM /sdcard/Download /sdcard/Documents -type f \\( -iname '*.jpg' -o -iname '*.jpeg' \\) 2>/dev/null || true").decode().splitlines())

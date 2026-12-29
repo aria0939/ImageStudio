@@ -384,8 +384,9 @@ def edit_exif_studio(mode):
     median=samples[len(samples)//2]
     assert (median>190 if mode=="no" else median<105),(mode,median,"Metadata glass theme mismatch")
     tap("برچسب‌ها");capture("57-fa-exif-library-"+mode,"کتابخانه برچسب‌ها")
-    tap("ویرایش برچسب‌ها");capture("57-fa-exif-search-"+mode,"جستجوی برچسب‌ها")
-    assert find(read_ui(),"StudioQA Artist"),"Real JPEG metadata missing from Persian sheet"
+    scroll_dialog_to("ویرایش برچسب‌ها");tap("ویرایش برچسب‌ها");capture("57-fa-exif-search-"+mode,"جستجوی برچسب‌ها")
+    scroll_dialog_to("StudioQA Artist")
+    assert any(n.get("class")=="android.widget.EditText" for n in find(read_ui(),"StudioQA Artist")),"Real editable JPEG metadata missing from Persian sheet"
     print("PASS: actual Persian metadata studio, search and RTL theme",mode,median,flush=True)
 
 

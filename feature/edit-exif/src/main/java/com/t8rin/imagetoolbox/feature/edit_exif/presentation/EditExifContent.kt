@@ -236,6 +236,15 @@ fun EditExifContent(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
+                    EnhancedButton(
+                        onClick = { showEditExifDialog = true },
+                        enabled = component.imageFormat.canWriteExif && !component.isImageLoading,
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) {
+                        Text(stringResource(R.string.studio_exif_edit_tags), fontWeight = FontWeight.Bold)
+                    }
                     if (section == 1) {
                         tags.entries.take(4).forEach { (tag, value) ->
                             Column(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
@@ -250,15 +259,7 @@ fun EditExifContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    EnhancedButton(
-                        onClick = { showEditExifDialog = true },
-                        enabled = component.imageFormat.canWriteExif && !component.isImageLoading,
-                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ) {
-                        Text(stringResource(R.string.studio_exif_edit_tags), fontWeight = FontWeight.Bold)
-                    }
+
                 }
             }
             FormatExifWarning(component.imageFormat)

@@ -163,8 +163,11 @@ fun EditExifSheet(
             }
         }
         if (data.isNotEmpty() || (studioMode && exifMap.orEmpty().isNotEmpty())) {
-            Box {
+            // Filtering must not shrink the sheet under the keyboard. Keep the
+            // editor viewport stable while the result count changes.
+            Box(modifier = if (studioMode) Modifier.fillMaxHeight(0.82f) else Modifier) {
                 LazyColumn(
+                    modifier = if (studioMode) Modifier.fillMaxSize() else Modifier,
                     contentPadding = PaddingValues(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     flingBehavior = enhancedFlingBehavior()

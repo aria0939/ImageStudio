@@ -356,7 +356,7 @@ jobs:
           gpu=swiftshader_indirect
           # The current emulator deprecates indirect rendering. Use the supported
           # software renderer for the lanes with repeated host segmentation faults.
-          if [ "${{ matrix.lane }}" = gallery-stitch ] || [ "${{ matrix.lane }}" = gallery-stack ] || [ "${{ matrix.lane }}" = gallery-split ] || [ "${{ matrix.lane }}" = gallery-markup ] || [ "${{ matrix.lane }}" = gallery-rename ] || [ "${{ matrix.lane }}" = gallery-exif ]; then gpu=software; fi
+          if [ "${{ matrix.lane }}" = gallery-stitch ] || [ "${{ matrix.lane }}" = gallery-stack ] || [ "${{ matrix.lane }}" = gallery-split ] || [ "${{ matrix.lane }}" = gallery-markup ] || [ "${{ matrix.lane }}" = gallery-rename ] || [ "${{ matrix.lane }}" = gallery-exif ] || [ "${{ matrix.lane }}" = gallery-collage ]; then gpu=software; fi
           "$ANDROID_HOME/emulator/emulator" -avd imagestudio-gallery-only -no-window -no-audio -no-snapshot -gpu "$gpu" -no-boot-anim > "$RUNNER_TEMP/imagestudio-gallery-emulator.log" 2>&1 &
           emu_pid=$!
           trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
