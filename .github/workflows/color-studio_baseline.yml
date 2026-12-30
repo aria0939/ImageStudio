@@ -1,0 +1,135 @@
+name: ImageStudio Color Picker baseline
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - redesign/glass-noir
+    paths:
+      - '.github/workflows/color-studio_baseline.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/redesign/glass-noir'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: Prepare emulator and unchanged application
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force --name imagestudio-color-studio --package 'system-images;android-35;google_apis;x86_64'
+          if ! command -v 7zz > /dev/null && ! command -v 7z > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y 7zip
+          fi
+          bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+      - name: Capture actual existing Color Picker
+        run: |
+          set -euo pipefail
+          qa="$RUNNER_TEMP/color-studio-baseline"
+          mkdir -p "$qa"
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-color-studio -no-window -no-audio -no-snapshot -gpu software -no-boot-anim > "$qa/emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          adb install -r -g "$apk"
+          adb shell cmd locale set-app-locales ru.tech.imageresizershrinker.debug --user 0 --locales en
+          adb shell wm size 393x873
+          adb shell wm density 160
+          python3 -c 'import PIL' || python3 -m pip install --break-system-packages Pillow
+          python3 - "$qa" <<'PY'
+          import sys,time,re,xml.etree.ElementTree as ET,hashlib,io
+          from pathlib import Path
+          from PIL import Image,ImageDraw
+          sys.path.insert(0,"scripts/qa")
+          import glass_gallery as g
+          qa=Path(sys.argv[1])
+          fixture=qa/"StudioColorQA.png"
+          img=Image.new("RGB",(900,600))
+          draw=ImageDraw.Draw(img)
+          colors=[(220,48,76),(42,180,112),(40,110,220)]
+          for i,rgb in enumerate(colors):
+              draw.rectangle((i*300,0,(i+1)*300-1,599),fill=rgb)
+          img.save(fixture)
+          remote="/sdcard/Pictures/StudioQA/"+fixture.name
+          g.adb("shell","mkdir","-p","/sdcard/Pictures/StudioQA")
+          g.adb("push",str(fixture),remote)
+          g.adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+remote)
+          time.sleep(3)
+          g.adb("shell","pm","grant",g.PKG,"android.permission.READ_MEDIA_IMAGES")
+          try:
+              g.launch_home()
+              g.tap("Tools",bottom=True)
+              g.wait_for("Find a tool")
+              if not g.find(g.read_ui(),"Color Picker"):
+                  g.tap("Find a tool")
+                  g.adb("shell","input","text","Color%sPicker")
+                  g.adb("shell","input","keyevent","KEYCODE_BACK")
+              g.tap("Color Picker",bottom=True)
+              time.sleep(3)
+              raw=g.read_ui()
+              if not g.find(raw,fixture.name):
+                  g.snapshot("color-intake")
+                  for entry in ("Pick Image","Pick image to start","Pick images","Choose photos"):
+                      if g.find(raw,entry):
+                          g.tap(entry,bottom=True);break
+              g.wait_for(fixture.name)
+              g.tap(fixture.name)
+              g.tap("Pick",bottom=True)
+              g.wait_for("Copy",timeout=120)
+              g.snapshot("color-loaded")
+              evidence=[]
+              for i,rgb in enumerate(colors[:2]):
+                  screen=Image.open(io.BytesIO(g.adb("exec-out","screencap","-p"))).convert("RGB")
+                  # Locate the actual solid patch in the displayed image, not its header swatch.
+                  pts=[(x,y) for y in range(screen.height//4,screen.height*4//5,3) for x in range(10,screen.width-10,3) if screen.getpixel((x,y))==rgb]
+                  assert len(pts)>200,("No actual displayed color patch",rgb,len(pts))
+                  xs=sorted(x for x,y in pts);ys=sorted(y for x,y in pts)
+                  x=xs[len(xs)//2];y=ys[len(ys)//2]
+                  assert screen.getpixel((x,y))==rgb
+                  g.adb("shell","input","swipe",str(x),str(y),str(x+5),str(y+5),"250")
+                  expected="%02X%02X%02X"%rgb
+                  for _ in range(20):
+                      raw=g.read_ui()
+                      values=[n.get("text","") for n in ET.fromstring(raw).iter("node")]
+                      if any(expected in v.upper() for v in values):break
+                      time.sleep(1)
+                  else:raise AssertionError(("Native sampled color differs",expected,values))
+                  g.snapshot("color-sample-"+str(i+1))
+                  evidence.append(expected+" native sampled at "+str((x,y)))
+              g.tap("Copy",bottom=True)
+              time.sleep(1)
+              g.snapshot("color-copy")
+              digest=hashlib.sha256(fixture.read_bytes()).hexdigest()
+              assert g.adb("shell","sha256sum",remote).decode().split()[0]==digest
+              (qa/"color-evidence.txt").write_text("\n".join(evidence)+"\nFixture SHA-256: "+digest+"\n")
+          except Exception:
+              g.snapshot("color-failure")
+              raise
+          PY
+      - name: Upload baseline screenshots and UI evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: glass-color-studio-baseline
+          path: ${{ runner.temp }}/color-studio-baseline/
+          if-no-files-found: warn
+          retention-days: 7
