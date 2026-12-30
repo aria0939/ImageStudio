@@ -74,6 +74,7 @@ import com.t8rin.imagetoolbox.feature.pdf_tools.domain.PdfManager
 import com.t8rin.imagetoolbox.feature.pdf_tools.domain.model.SearchablePdfPage
 import com.t8rin.imagetoolbox.feature.recognize.text.domain.DownloadData
 import com.t8rin.imagetoolbox.feature.recognize.text.domain.ImageTextReader
+import com.t8rin.imagetoolbox.feature.recognize.text.domain.OcrTextSpacing
 import com.t8rin.imagetoolbox.feature.recognize.text.domain.OCRLanguage
 import com.t8rin.imagetoolbox.feature.recognize.text.domain.OcrEngineMode
 import com.t8rin.imagetoolbox.feature.recognize.text.domain.PaddleOCRModel
@@ -189,6 +190,27 @@ class RecognizeTextComponent @AssistedInject internal constructor(
 
     private val _editedText = mutableStateOf(text)
     val editedText by _editedText
+    private var spacingEdit by mutableStateOf<OcrTextSpacing.Edit?>(null)
+    val canCleanEditedSpacing: Boolean
+        get() = !isTextLoading && recognitionEngine != RecognitionEngine.LaTeX &&
+            editedText?.let { OcrTextSpacing.clean(it) != it } == true
+    val canUndoSpacingCleanup: Boolean
+        get() = !isTextLoading && spacingEdit?.restoreIfUnchanged(editedText) != null
+
+    fun cleanEditedSpacing() {
+        if (!canCleanEditedSpacing) return
+        val current = editedText ?: return
+        val edit = OcrTextSpacing.Edit(current, OcrTextSpacing.clean(current))
+        spacingEdit = edit
+        _editedText.value = edit.after
+    }
+
+    fun undoSpacingCleanup() {
+        if (!canUndoSpacingCleanup) return
+        val before = spacingEdit?.restoreIfUnchanged(editedText) ?: return
+        spacingEdit = null
+        _editedText.value = before
+    }
 
     private val _textLoadingProgress: MutableState<Int> = mutableIntStateOf(-1)
     val textLoadingProgress by _textLoadingProgress
@@ -395,6 +417,7 @@ class RecognizeTextComponent @AssistedInject internal constructor(
     }
 
     private fun clearRecognition() {
+        spacingEdit = null
         recognitionJob = null
         _imageTextPreview.update { null }
         _recognitionData.update { null }
@@ -591,6 +614,7 @@ class RecognizeTextComponent @AssistedInject internal constructor(
 
     fun startRecognition() {
         val type = type as? Screen.RecognizeText.Type.Extraction ?: return
+        spacingEdit = null
         _imageTextPreview.update { null }
         recognitionJob = componentScope.launch {
             delay(400L)
@@ -891,6 +915,7 @@ class RecognizeTextComponent @AssistedInject internal constructor(
     }
 
     fun updateEditedText(text: String) {
+        if (text != editedText) spacingEdit = null
         _editedText.update { text }
     }
 
@@ -1108,7 +1133,7 @@ class RecognizeTextComponent @AssistedInject internal constructor(
     }
 
     fun saveContentToTxt(uri: Uri) {
-        recognitionData?.text?.takeIf { it.isNotEmpty() }?.let { data ->
+        editedText?.takeIf { it.isNotEmpty() }?.let { data ->
             componentScope.launch {
                 fileController.writeBytes(
                     uri = uri.toString(),

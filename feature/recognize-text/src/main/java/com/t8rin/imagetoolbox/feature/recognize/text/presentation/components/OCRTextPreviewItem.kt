@@ -122,7 +122,8 @@ internal fun OCRTextPreviewItem(
                     ) {
                         Text(
                             text = if (isLatex) stringResource(R.string.latex)
-                            else stringResource(R.string.accuracy, accuracy ?: 0),
+                            else accuracy?.let { stringResource(R.string.accuracy, it) }
+                                ?: stringResource(R.string.studio_ocr_confidence_unknown),
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Start,
                             color = MaterialTheme.colorScheme.outline,
@@ -161,6 +162,7 @@ internal fun OCRTextPreviewItem(
                         SelectionContainer {
                             if (showFull) {
                                 BasicTextField(
+                                    modifier = Modifier.fillMaxWidth(),
                                     state = rememberTextFieldState(
                                         value = text ?: stringResource(R.string.picture_has_no_text),
                                         onValueChange = onTextEdit

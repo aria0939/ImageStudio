@@ -21,6 +21,10 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
@@ -48,7 +52,11 @@ import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.safeAspectRatio
 import com.t8rin.imagetoolbox.core.ui.utils.helper.isPortraitOrientationAsState
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
-import com.t8rin.imagetoolbox.core.ui.widget.AdaptiveLayoutScreen
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingWorkspace
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ShareButton
 import com.t8rin.imagetoolbox.core.ui.widget.buttons.ZoomButton
 import com.t8rin.imagetoolbox.core.ui.widget.dialogs.LoadingDialog
@@ -75,7 +83,7 @@ import com.t8rin.imagetoolbox.feature.single_edit.presentation.components.CropEd
 @Composable
 fun RecognizeTextContent(
     component: RecognizeTextComponent
-) {
+) = GlassNoirTheme {
     val type = component.type
     val isExtraction = type is Screen.RecognizeText.Type.Extraction
 
@@ -169,7 +177,30 @@ fun RecognizeTextContent(
     val originalImage = component.originalImage
     var showCropper by rememberSaveable(originalImage?.uri) { mutableStateOf(false) }
 
-    AdaptiveLayoutScreen(
+    val sections = if (isExtraction) listOf(
+        R.string.studio_ocr_image, R.string.studio_ocr_engine, R.string.studio_ocr_text
+    ) else listOf(R.string.studio_ocr_image, R.string.studio_ocr_engine)
+    var selectedSection by rememberSaveable(isExtraction) { mutableStateOf(if (isExtraction) 2 else 1) }
+
+    StudioProcessingWorkspace(
+        workspaceTitle = stringResource(R.string.studio_ocr_title),
+        jellyFocus = true,
+        controlsKey = selectedSection,
+        previewFraction = .22f,
+        previewMaxHeight = 210.dp,
+        isLoading = component.isImageLoading,
+        underTopAppBarContent = {},
+        controlsNavigation = {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 14.dp, surface = GlassSurface.Navigation) {
+                StudioJellyGrid(
+                    labels = sections.map { stringResource(it) },
+                    selectedIndex = selectedSection.coerceIn(sections.indices),
+                    columns = sections.size,
+                    onSelect = { selectedSection = it },
+                    modifier = Modifier.padding(4.dp)
+                )
+            }
+        },
         shouldDisableBackHandler = true,
         title = {
             AnimatedContent(
@@ -230,32 +261,22 @@ fun RecognizeTextContent(
                     onClick = {
                         saveLauncher.make(component.generateTextFilename())
                     },
-                    enabled = !component.text.isNullOrEmpty()
+                    enabled = isHaveText && !component.isTextLoading
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Save,
-                        contentDescription = null
+                        contentDescription = stringResource(R.string.studio_ocr_save_txt)
                     )
                 }
             }
         },
         imagePreview = {
             if (isExtraction) {
-                Box(
-                    modifier = Modifier
-                        .container()
-                        .padding(4.dp)
-                        .animateContentSizeNoClip(
-                            alignment = Alignment.Center
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
+                GlassPanel(Modifier.fillMaxSize(), radius = 18.dp) {
                     Picture(
                         model = component.previewBitmap,
-                        contentScale = ContentScale.FillBounds,
-                        modifier = Modifier.aspectRatio(
-                            component.previewBitmap?.safeAspectRatio ?: 1f
-                        ),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize().padding(6.dp),
                         transformations = component.getTransformations(),
                         shape = MaterialTheme.shapes.medium,
                         isLoadingFromDifferentPlace = component.isImageLoading
@@ -271,10 +292,10 @@ fun RecognizeTextContent(
                 )
             }
         },
-        showImagePreviewAsStickyHeader = isExtraction,
         controls = {
             RecognizeTextControls(
                 component = component,
+                section = selectedSection,
                 onShowCropper = { showCropper = true },
                 onShowImageText = if (imageTextPreview != null) {
                     { showImageText = true }
@@ -289,13 +310,10 @@ fun RecognizeTextContent(
             )
         },
         noDataControls = {
-            RecognizeTextNoDataControls(component)
+            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+                RecognizeTextNoDataControls(component)
+            }
         },
-        insetsForNoData = WindowInsets(0),
-        contentPadding = animateDpAsState(
-            if (component.type == null) 12.dp
-            else 20.dp
-        ).value,
         canShowScreenData = type != null
     )
 

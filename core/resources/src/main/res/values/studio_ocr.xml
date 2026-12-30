@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_ocr_title">OCR Studio</string>
+    <string name="studio_ocr_image">Image</string>
+    <string name="studio_ocr_engine">Engine</string>
+    <string name="studio_ocr_text">Text</string>
+    <string name="studio_ocr_prepare">Image preparation</string>
+    <string name="studio_ocr_model_setup">Recognition setup</string>
+    <string name="studio_ocr_result_title">Recognized text</string>
+    <string name="studio_ocr_stats">%1$d words · %2$d characters · %3$d lines</string>
+    <string name="studio_ocr_edit_help">Edit the text directly. Accuracy describes the original recognition, not your edits.</string>
+    <string name="studio_ocr_spacing_help">Remove extra horizontal spaces while keeping paragraph breaks.</string>
+    <string name="studio_ocr_clean">Clean spacing</string>
+    <string name="studio_ocr_undo">Undo cleanup</string>
+    <string name="studio_ocr_copy">Copy text</string>
+    <string name="studio_ocr_save_txt">Save edited text as TXT</string>
+    <string name="studio_ocr_confidence_unknown">Recognition accuracy unavailable</string>
+</resources>

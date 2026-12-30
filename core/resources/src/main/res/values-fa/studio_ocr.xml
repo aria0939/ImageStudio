@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_ocr_title">استودیوی تشخیص متن</string>
+    <string name="studio_ocr_image">تصویر</string>
+    <string name="studio_ocr_engine">موتور</string>
+    <string name="studio_ocr_text">متن</string>
+    <string name="studio_ocr_prepare">آماده‌سازی تصویر</string>
+    <string name="studio_ocr_model_setup">تنظیم تشخیص متن</string>
+    <string name="studio_ocr_result_title">متن شناسایی‌شده</string>
+    <string name="studio_ocr_stats">%1$d کلمه · %2$d نویسه · %3$d خط</string>
+    <string name="studio_ocr_edit_help">متن را مستقیم ویرایش کنید. دقت مربوط به تشخیص اولیه است، نه ویرایش شما.</string>
+    <string name="studio_ocr_spacing_help">فاصله‌های افقی اضافی حذف می‌شوند و شکست پاراگراف‌ها حفظ می‌شود.</string>
+    <string name="studio_ocr_clean">پاک‌سازی فاصله‌ها</string>
+    <string name="studio_ocr_undo">واگرد پاک‌سازی</string>
+    <string name="studio_ocr_copy">کپی متن</string>
+    <string name="studio_ocr_save_txt">ذخیره متن ویرایش‌شده در فایل متنی</string>
+    <string name="studio_ocr_confidence_unknown">دقت تشخیص در دسترس نیست</string>
+</resources>

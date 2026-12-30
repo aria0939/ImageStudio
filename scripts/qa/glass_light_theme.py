@@ -445,6 +445,25 @@ def duplicate_studio(mode):
     capture("60-fa-duplicate-group-"+mode,"StudioDuplicateQA-1.png")
     print("PASS: Persian duplicate scan and review in",mode,"theme",median,flush=True)
 
+def ocr_studio(mode):
+    from glass_gallery import seed_ocr_fixture, open_ocr_studio, wait_ocr_text
+    adb("shell","cmd","uimode","night",mode);time.sleep(2)
+    seed_ocr_fixture()
+    open_ocr_studio("fa")
+    assert wait_ocr_text()=="IMAGE STUDIO 2026\n\nOCR TEST 12345"
+    label="متن شناسایی‌شده"
+    capture("61-fa-ocr-text-"+mode,label)
+    raw=read_ui();cx,cy=bounds(find(raw,label)[0])
+    w,h,c,rows=decode_png((OUT/("61-fa-ocr-text-"+mode+".png")).read_bytes())
+    assert cx>w/2,"OCR result heading not RTL"
+    samples=sorted(sum(rows[y][x*c:x*c+3])/3 for y in range(cy-6,cy+7,2) for x in range(int(w*.10),int(w*.22),3))
+    median=samples[len(samples)//2]
+    assert (median>190 if mode=="no" else median<105),(mode,median,"OCR Studio glass theme mismatch")
+    tap("تصویر");capture("61-fa-ocr-image-"+mode,"آماده‌سازی تصویر")
+    tap("موتور");capture("61-fa-ocr-engine-"+mode,"تنظیم تشخیص متن")
+    tap("متن");capture("61-fa-ocr-return-"+mode,label)
+    print("PASS: Persian RTL studio tabs and actual English OCR fixture in",mode,"theme",median,flush=True)
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -459,6 +478,6 @@ if __name__=="__main__":
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
     for mode in modes:
         settings_catalog(locale="fa", mode=mode)
-    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio, compression_lab_studio, duplicate_studio):
+    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio, compression_lab_studio, duplicate_studio, ocr_studio):
         for mode in modes:
             check(mode)

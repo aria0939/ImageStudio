@@ -71,6 +71,7 @@ jobs:
           bash ./gradlew :feature:delete-exif:testFossDebugUnitTest --tests "*ExifRemovalPresetTest" --no-daemon --build-cache --max-workers=3
           bash ./gradlew :feature:compression-lab:testFossDebugUnitTest --tests "*BenchmarkRankingTest" --no-daemon --build-cache --max-workers=3
           bash ./gradlew :feature:duplicate-finder:testFossDebugUnitTest --tests "*DuplicateFinderDomainTest" --no-daemon --build-cache --max-workers=3
+          bash ./gradlew :feature:recognize-text:testFossDebugUnitTest --tests "*OcrTextSpacingTest" --no-daemon --build-cache --max-workers=3
 
       - name: Upload Ready to Upload unit test reports
         if: always()
@@ -88,6 +89,7 @@ jobs:
             feature/delete-exif/build/test-results/
             feature/compression-lab/build/test-results/
             feature/duplicate-finder/build/test-results/
+            feature/recognize-text/build/test-results/
           if-no-files-found: warn
           retention-days: 7
 
@@ -128,7 +130,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [transparent, tools, background, theme-light, theme-dark, direct, gallery-core, gallery-editor, gallery-ai, gallery-collage, gallery-compare, gallery-watermark, gallery-stitch, gallery-stack, gallery-split, gallery-markup, gallery-rename, gallery-exif, gallery-privacy, gallery-compression-lab, gallery-duplicate, crop-assist]
+        lane: [transparent, tools, background, theme-light, theme-dark, direct, gallery-core, gallery-editor, gallery-ai, gallery-collage, gallery-compare, gallery-watermark, gallery-stitch, gallery-stack, gallery-split, gallery-markup, gallery-rename, gallery-exif, gallery-privacy, gallery-compression-lab, gallery-duplicate, gallery-ocr, crop-assist]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -365,7 +367,7 @@ jobs:
           gpu=swiftshader_indirect
           # The current emulator deprecates indirect rendering. Use the supported
           # software renderer for the lanes with repeated host segmentation faults.
-          if [ "${{ matrix.lane }}" = gallery-stitch ] || [ "${{ matrix.lane }}" = gallery-stack ] || [ "${{ matrix.lane }}" = gallery-split ] || [ "${{ matrix.lane }}" = gallery-markup ] || [ "${{ matrix.lane }}" = gallery-rename ] || [ "${{ matrix.lane }}" = gallery-exif ] || [ "${{ matrix.lane }}" = gallery-collage ] || [ "${{ matrix.lane }}" = gallery-privacy ] || [ "${{ matrix.lane }}" = gallery-compression-lab ] || [ "${{ matrix.lane }}" = gallery-duplicate ]; then gpu=software; fi
+          if [ "${{ matrix.lane }}" = gallery-stitch ] || [ "${{ matrix.lane }}" = gallery-stack ] || [ "${{ matrix.lane }}" = gallery-split ] || [ "${{ matrix.lane }}" = gallery-markup ] || [ "${{ matrix.lane }}" = gallery-rename ] || [ "${{ matrix.lane }}" = gallery-exif ] || [ "${{ matrix.lane }}" = gallery-collage ] || [ "${{ matrix.lane }}" = gallery-privacy ] || [ "${{ matrix.lane }}" = gallery-compression-lab ] || [ "${{ matrix.lane }}" = gallery-duplicate ] || [ "${{ matrix.lane }}" = gallery-ocr ]; then gpu=software; fi
           "$ANDROID_HOME/emulator/emulator" -avd imagestudio-gallery-only -no-window -no-audio -no-snapshot -gpu "$gpu" -no-boot-anim > "$RUNNER_TEMP/imagestudio-gallery-emulator.log" 2>&1 &
           emu_pid=$!
           trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
@@ -387,7 +389,7 @@ jobs:
           if [ "${{ matrix.lane }}" = crop-assist ]; then
             python3 scripts/qa/glass_crop_assist.py "$qa"
           else
-            if [ "${{ matrix.lane }}" = gallery-exif ] || [ "${{ matrix.lane }}" = gallery-privacy ] || [ "${{ matrix.lane }}" = gallery-compression-lab ]; then python3 -c 'import PIL' || python3 -m pip install --break-system-packages Pillow; fi
+            if [ "${{ matrix.lane }}" = gallery-exif ] || [ "${{ matrix.lane }}" = gallery-privacy ] || [ "${{ matrix.lane }}" = gallery-compression-lab ] || [ "${{ matrix.lane }}" = gallery-ocr ]; then python3 -c 'import PIL' || python3 -m pip install --break-system-packages Pillow; fi
             python3 scripts/qa/glass_gallery.py "$qa" --lane "${{ matrix.lane }}"
           fi
           adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors-regression.txt"

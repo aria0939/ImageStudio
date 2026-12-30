@@ -2626,12 +2626,141 @@ def duplicate_studio():
     print("PASS: native exact group, safe selection guard, explicit repair, cancellation and all original file hashes unchanged",flush=True)
 
 
+def seed_ocr_fixture():
+    from PIL import Image,ImageDraw,ImageFont
+    import urllib.request
+    model_specs=[
+        ("standard","tessdata","daa0c97d651c19fba3b25e81317cd697e9908c8208090c94c3905381c23fc047"),
+        ("fast","tessdata_fast","7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"),
+        ("best","tessdata_best","8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba"),
+    ]
+    for mode,repo,digest in model_specs:
+        model=OUT/("ocr-"+mode+".traineddata")
+        urllib.request.urlretrieve(f"https://raw.githubusercontent.com/tesseract-ocr/{repo}/main/eng.traineddata",model)
+        assert hashlib.sha256(model.read_bytes()).hexdigest()==digest,"Upstream fixture model changed"
+        remote=f"/data/local/tmp/ocr-{mode}.traineddata"
+        installed=f"files/tesseract/{mode}/tessdata/eng.traineddata"
+        adb("push",str(model),remote);adb("shell","chmod","644",remote)
+        adb("shell","run-as",PKG,"mkdir","-p",f"files/tesseract/{mode}/tessdata")
+        adb("shell","run-as",PKG,"cp",remote,installed)
+        assert adb("shell","run-as",PKG,"sha256sum",installed).decode().split()[0]==digest
+        model.unlink()
+    fixture=OUT/"StudioOCRQA.png"
+    img=Image.new("RGB",(1200,600),"white")
+    draw=ImageDraw.Draw(img)
+    font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",68)
+    draw.text((80,115),"IMAGE STUDIO 2026",font=font,fill="black")
+    draw.text((80,285),"OCR TEST 12345",font=font,fill="black")
+    img.save(fixture)
+    remote="/sdcard/Pictures/StudioOCRQA/"+fixture.name
+    adb("shell","mkdir","-p","/sdcard/Pictures/StudioOCRQA")
+    adb("push",str(fixture),remote)
+    adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+remote)
+    time.sleep(3)
+    return fixture,remote
+
+def open_ocr_studio(locale="en"):
+    if locale=="en":
+        launch_home();tap("Tools",bottom=True);wait_for("Find a tool")
+        if not find(read_ui(),"OCR (recognize text)"):
+            tap("Find a tool");adb("shell","input","text","OCR");adb("shell","input","keyevent","KEYCODE_BACK")
+        tap("OCR (recognize text)",bottom=True)
+    else:
+        from glass_b30_smoke import fa_open
+        fa_open("OCR","تشخیص متن (تشخیص متن)")
+    time.sleep(3)
+    raw=read_ui()
+    name="StudioOCRQA.png"
+    if not find(raw,name):
+        snapshot("61-ocr-intake-"+locale)
+        for label in ("OCR (recognize text)","تشخیص متن (تشخیص متن)","Choose photos","انتخاب عکس‌ها"):
+            if find(raw,label):
+                tap(label,bottom=True);break
+    raw=read_ui()
+    if not find(raw,name) or any(bounds(n)[1]>640 for n in find(raw,name)):
+        album="Album" if locale=="en" else "آلبوم"
+        if find(raw,album):tap(album);tap("StudioOCRQA")
+    wait_for(name)
+    tap(name);tap("Pick" if locale=="en" else "انتخاب",bottom=True)
+    wait_for("Recognized text" if locale=="en" else "متن شناسایی‌شده",timeout=120)
+    wait_ocr_text()
+
+def ocr_edit_field():
+    raw=read_ui()
+    fields=[n for n in ET.fromstring(raw).iter("node") if n.get("class")=="android.widget.EditText" and "IMAGE STUDIO 2026" in n.get("text","") and "OCR TEST 12345" in n.get("text","")]
+    return fields[0] if fields else None
+
+def wait_ocr_text(contains=None):
+    for _ in range(40):
+        n=ocr_edit_field()
+        if n is not None and (contains is None or contains in n.get("text","")):
+            return n.get("text","")
+        time.sleep(1)
+    snapshot("61-ocr-result-failure")
+    raise AssertionError("Native editable OCR result missing expected recognized text")
+
+def ocr_studio():
+    fixture,remote=seed_ocr_fixture()
+    digest=hashlib.sha256(fixture.read_bytes()).hexdigest()
+    assert adb("shell","sha256sum",remote).decode().split()[0]==digest
+    open_ocr_studio()
+    original=wait_ocr_text()
+    assert original=="IMAGE STUDIO 2026\n\nOCR TEST 12345",original
+    capture("61-ocr-result","Recognized text")
+    tap("Image");capture("61-ocr-image","Image preparation")
+    tap("Engine");capture("61-ocr-engine","Recognition setup")
+    tap("Text");wait_ocr_text()
+    field=ocr_edit_field();x,y=bounds(field)
+    adb("shell","input","tap",str(x),str(y));time.sleep(1)
+    assert any(n.get("class")=="android.widget.EditText" and n.get("focused")=="true" for n in ET.fromstring(read_ui()).iter("node")),"Native result field did not focus"
+    adb("shell","input","keyevent","KEYCODE_MOVE_END")
+    adb("shell","input","text","%sQA%s%sDONE")
+    edited=wait_ocr_text("QA  DONE")
+    # Leave editor focus by switching panels, not blind back navigation.
+    tap("Engine");tap("Text")
+    assert wait_ocr_text("QA  DONE")==edited
+    scroll_dialog_to("Clean spacing");capture("61-ocr-spaced","Clean spacing")
+    tap("Clean spacing")
+    scroll_dialog_to("Undo cleanup");capture("61-ocr-clean","Undo cleanup")
+    tap("Engine");tap("Text")
+    clean=wait_ocr_text("QA DONE")
+    expected="\n".join(re.sub(r"[ \t]+"," ",line).strip(" ") for line in edited.replace("\r\n","\n").replace("\r","\n").split("\n"))
+    assert clean==expected and clean!=edited,(clean,expected)
+    scroll_dialog_to("Undo cleanup");tap("Undo cleanup")
+    tap("Engine");tap("Text");assert wait_ocr_text("QA  DONE")==edited
+    scroll_dialog_to("Clean spacing");tap("Clean spacing");tap("Engine");tap("Text")
+    assert wait_ocr_text("QA DONE")==clean
+    capture("61-ocr-clean-result","Recognized text")
+    # Actual native TXT export must match the editable result, not original recognition.
+    adb("shell","mkdir","-p","/sdcard/Download","/sdcard/Documents")
+    def exported():
+        return set(adb("shell","find","/sdcard/Download","/sdcard/Documents","-type","f","-name","'OCR_*.txt'").decode().splitlines())
+    before=exported()
+    tap("Save edited text as TXT")
+    wait_for("Save",timeout=60)
+    snapshot("61-ocr-save-dialog")
+    tap("Save",bottom=True)
+    for _ in range(40):
+        result=exported()-before
+        if result:break
+        time.sleep(1)
+    assert len(result)==1, result
+    output=next(iter(result))
+    local=OUT/"61-ocr-edited-output.txt"
+    pull_verified_zip(output,local)
+    assert local.read_text()==clean,(local.read_text(),clean)
+    assert adb("shell","sha256sum",remote).decode().split()[0]==digest,"Source document changed"
+    (OUT/"61-ocr-evidence.txt").write_text("Raw OCR: "+repr(original)+"\nManual edit: "+repr(edited)+"\nCleaned/exported: "+repr(clean)+"\nSource SHA-256: "+digest+"\nTXT SHA-256: "+hashlib.sha256(local.read_bytes()).hexdigest()+"\n")
+    print("PASS: actual Tesseract text, native edit, spacing cleanup and undo, edited TXT byte readback; document unchanged",flush=True)
+
+
 def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("duplicate-studio",duplicate_studio),("compression-lab-studio",compression_lab_studio),("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("ocr-studio",ocr_studio),("duplicate-studio",duplicate_studio),("compression-lab-studio",compression_lab_studio),("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
+        "gallery-ocr": {"ocr-studio"},
         "gallery-duplicate": {"duplicate-studio"},
         "gallery-compression-lab": {"compression-lab-studio"},
         "gallery-privacy": {"privacy-studio"},

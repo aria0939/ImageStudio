@@ -29,6 +29,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedButton
+import com.t8rin.imagetoolbox.feature.recognize.text.domain.OcrTextSpacing
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -61,6 +67,7 @@ import com.t8rin.imagetoolbox.feature.recognize.text.presentation.screenLogic.Re
 @Composable
 internal fun RecognizeTextControls(
     component: RecognizeTextComponent,
+    section: Int,
     onShowCropper: () -> Unit,
     onShowImageText: (() -> Unit)?
 ) {
@@ -100,7 +107,11 @@ internal fun RecognizeTextControls(
 
     val onImportLanguages: () -> Unit = importLanguagesPicker::pickFile
 
-    if (isExtraction) {
+    if (section == 0) {
+      GlassPanel(Modifier.fillMaxWidth(), radius = 18.dp) {
+       Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.studio_ocr_prepare), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        if (isExtraction) {
         ImageTransformBar(
             onRotateLeft = component::rotateBitmapLeft,
             onFlip = component::flipImage,
@@ -130,7 +141,52 @@ internal fun RecognizeTextControls(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        }
+        FilterSelectionBar(
+            addedFilters = component.filtersAdded,
+            onContrastClick = component::toggleContrastFilter,
+            onThresholdClick = component::toggleThresholdFilter,
+            onSharpnessClick = component::toggleSharpnessFilter
+        )
+       }
+      }
+      return
+    }
+
+    if (section == 2 && isExtraction) {
+        GlassPanel(Modifier.fillMaxWidth(), radius = 18.dp) {
+          Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.studio_ocr_result_title), style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold)
+            if (editedText != null && !component.isTextLoading) {
+                val stats = OcrTextSpacing.stats(editedText)
+                Text(stringResource(R.string.studio_ocr_stats, stats.words, stats.characters, stats.lines),
+                    style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.studio_ocr_edit_help), style = MaterialTheme.typography.bodySmall)
+            }
+            OCRTextPreviewItem(
+                text = editedText,
+                onTextEdit = { newText -> if (editedText != null) component.updateEditedText(newText) },
+                isLoading = component.isTextLoading,
+                loadingProgress = component.textLoadingProgress,
+                accuracy = component.recognitionData?.accuracy,
+                isLatex = isLatex
+            )
+            if (!isLatex && editedText != null && !component.isTextLoading) {
+                Text(stringResource(R.string.studio_ocr_spacing_help), style = MaterialTheme.typography.bodySmall)
+                EnhancedButton(onClick = component::cleanEditedSpacing,
+                    enabled = component.canCleanEditedSpacing, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.studio_ocr_clean))
+                }
+                if (component.canUndoSpacingCleanup) {
+                    EnhancedButton(onClick = component::undoSpacingCleanup, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.studio_ocr_undo))
+                    }
+                }
+            }
+          }
+        }
+        LinkPreviewList(text = editedText.orEmpty(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
         val isLoading = component.isTextLoading
         AnimatedVisibility(
             visible = !isLatex && (isLoading || onShowImageText != null)
@@ -164,14 +220,12 @@ internal fun RecognizeTextControls(
                 }
             )
         }
+        return
     }
-    FilterSelectionBar(
-        addedFilters = component.filtersAdded,
-        onContrastClick = component::toggleContrastFilter,
-        onThresholdClick = component::toggleThresholdFilter,
-        onSharpnessClick = component::toggleSharpnessFilter
-    )
-    Spacer(modifier = Modifier.height(16.dp))
+
+    GlassPanel(Modifier.fillMaxWidth(), radius = 18.dp) {
+      Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.studio_ocr_model_setup), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     RecognitionEngineSelector(
         value = component.recognitionEngine,
         onValueChange = component::setRecognitionEngine
@@ -221,27 +275,6 @@ internal fun RecognizeTextControls(
             )
         }
     }
-    if (isExtraction) {
-        LinkPreviewList(
-            text = editedText ?: "",
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp)
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        OCRTextPreviewItem(
-            text = editedText,
-            onTextEdit = { newText ->
-                if (editedText != null) {
-                    component.updateEditedText(newText)
-                }
-            },
-            isLoading = component.isTextLoading,
-            loadingProgress = component.textLoadingProgress,
-            accuracy = component.recognitionData?.accuracy,
-            isLatex = isLatex
-        )
-    }
     Spacer(modifier = Modifier.height(8.dp))
     AnimatedVisibility(
         visible = component.recognitionEngine == RecognitionEngine.Tesseract,
@@ -272,4 +305,6 @@ internal fun RecognizeTextControls(
             )
         }
     }
+    }
+  }
 }

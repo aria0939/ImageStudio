@@ -24,6 +24,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.t8rin.imagetoolbox.core.resources.R
+import com.t8rin.imagetoolbox.core.ui.theme.StudioProcessingActions
 import com.t8rin.imagetoolbox.core.domain.model.MimeType
 import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.icons.CopyAll
@@ -73,8 +76,12 @@ internal fun RecognizeTextButtons(
             oneTimeSaveLocationUri = it
         )
     }
-    BottomButtonsBlock(
+    StudioProcessingActions(
+        primaryButtonText = stringResource(if (isExtraction) R.string.studio_ocr_copy else R.string.save),
+        roundedSave = true,
         isNoData = type == null,
+        isPrimaryButtonEnabled = !component.isTextLoading && !component.isSaving,
+        allowPrimaryOptions = !isExtraction,
         onSecondaryButtonClick = multipleImagePicker::pickImage,
         onSecondaryButtonLongClick = {
             showOneTimeImagePickingDialog = true
@@ -95,16 +102,9 @@ internal fun RecognizeTextButtons(
                 showFolderSelectionDialog = true
             }
         },
-        primaryButtonIcon = if (isExtraction) {
-            Icons.Outlined.CopyAll
-        } else {
-            Icons.Rounded.Save
-        },
         isPrimaryButtonVisible = if (isExtraction) isHaveText else type != null,
-        actions = {
-            if (isPortrait) actions()
-        },
-        showNullDataButtonAsContainer = true
+        actions = { actions() }
+
     )
     OneTimeSaveLocationSelectionDialog(
         visible = showFolderSelectionDialog,
