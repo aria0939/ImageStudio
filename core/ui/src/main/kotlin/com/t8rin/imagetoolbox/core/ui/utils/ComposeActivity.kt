@@ -17,6 +17,12 @@
 
 package com.t8rin.imagetoolbox.core.ui.utils
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.view.View
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -138,8 +144,32 @@ abstract class ComposeActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && intent?.action == Intent.ACTION_MAIN &&
+            intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true && settingsState.motionDurationScale > 0f
+        ) {
+            // Reuse the system splash. No keep condition, extra activity or timer before first draw.
+            splash.setOnExitAnimationListener { provider ->
+                val icon = provider.iconView
+                val squash = ObjectAnimator.ofPropertyValuesHolder(
+                    icon,
+                    PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.10f, .95f, 1.025f, .82f),
+                    PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, .90f, 1.07f, .985f, .82f)
+                ).apply { duration = 310L }
+                val reveal = ObjectAnimator.ofFloat(provider.view, View.ALPHA, 1f, 0f).apply {
+                    startDelay = 145L
+                    duration = 165L
+                }
+                AnimatorSet().apply {
+                    playTogether(squash, reveal)
+                    addListener(object : AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: Animator) = provider.remove()
+                    })
+                    start()
+                }
+            }
+        }
         enableEdgeToEdge()
         wrap(application)?.runSetup()
 
