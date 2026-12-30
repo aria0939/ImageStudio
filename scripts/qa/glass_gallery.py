@@ -2737,9 +2737,12 @@ def ocr_studio():
         return set(adb("shell","find","/sdcard/Download","/sdcard/Documents","-type","f","-name","'OCR_*.txt'").decode().splitlines())
     before=exported()
     tap("Save edited text as TXT")
-    wait_for("Save",timeout=60)
+    # DocumentsUI uses the uppercase native SAVE button in this Android image.
+    raw=wait_for("SAVE",timeout=60)
     snapshot("61-ocr-save-dialog")
-    tap("Save",bottom=True)
+    save=[n for n in ET.fromstring(read_ui()).iter("node") if n.get("resource-id")=="android:id/button1" and n.get("text")=="SAVE" and n.get("enabled")=="true"]
+    assert len(save)==1,"Native DocumentsUI save button not available"
+    x,y=bounds(save[0]);adb("shell","input","tap",str(x),str(y))
     for _ in range(40):
         result=exported()-before
         if result:break
