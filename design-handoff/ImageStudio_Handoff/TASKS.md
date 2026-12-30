@@ -36,3 +36,6 @@
 
 - [x] B35: implement native Resize & Convert tab workspace + elastic selection, cold-launch reset, exclude Games runtime and preserve legacy settings/shortcuts.
 - [ ] B35: compile full FOSS, run new geometry/order/shortcut and device regression tests, verify half-size PNG and unchanged originals; inspect screenshots, measure APK size and game code absence, same certificate sign and deliver test APK.
+
+- [x] B66 (cb9cdca088707f69391d27eb0befbf4b83bf2ea1) · All tools assets, lazy Home, indexed search, launcher exit and test APK verification. CI 118 passed all 29 jobs.
+- [ ] B66 device follow-up · Check the signed B64 upgrade and launcher motion, then compare repeated startup and frame timings on the same phone.

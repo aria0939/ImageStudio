@@ -67,3 +67,9 @@ Build code 308. Shared workspace scaffolds, file entry, bottom bar, and PDF page
 
 ## B35 handoff checkpoint
 VersionCode 315. User requested launch Home after closing, exact approved Resize & Convert preview layout/elastic selection, and full Games removal. Inspect changed files and exact GitHub Actions run for this revision, test actual native PNG export and process-death Home launch; test old data/shortcut migration. Check DEX for zero core/games and feature/arcade_games runtime descriptors. Compare size with signed B34 (175617574 bytes), inspect actual screenshots and sign with previous test certificate after verified build and tests. Retain Apache and all required notices; production distribution remains blocked pending license remediation. If a test fails, fix source or observed test-harness issue, never weaken functionality assertions.
+
+## B66 · cb9cdca088707f69391d27eb0befbf4b83bf2ea1
+
+Build 118 passed 29/29 jobs. The locally signed ARM64 test APK has versionCode 346 and SHA-256 b9fb4080cc895482ef36c7bfe2b8fd11caa8b4f86b3305feeee7e8e1fab9d367. Verified v2 signature, matching B64 certificate and package, and byte-identical payload entries against CI. The raw CI debug artifact has a different signer. No release published.
+
+The direct cold-start smoke test launches the activity without the launcher category. Check the 310 ms splash exit by tapping the launcher icon on hardware with animations enabled and disabled. Time repeated cold starts and catalogue scroll frames before claiming a speedup. Test an in-place B64 upgrade on a spare device.
