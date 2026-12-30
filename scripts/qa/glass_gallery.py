@@ -2974,21 +2974,22 @@ def open_image_preview_studio(locale="en"):
     tap("Pick" if locale=="en" else "انتخاب",bottom=True)
     wait_for("Browse" if locale=="en" else "مرور",timeout=60)
 
-def assert_preview_visual_selection():
-    # The standalone Preview grid exposes real Compose selected semantics.
-    # Require exactly one actual selected square thumbnail, not a tab or
-    # only a header count. This catches stale private grid selection state.
+def assert_preview_visual_selection(expected=1):
+    # Compose exposes the native tile's selected semantics to Android as
+    # checkable/checked for these gesture-driven grid cells, not selected.
+    # Require all three fixture tiles and the exact checked count. A partially
+    # clipped final tile in Persian is still a native checkable tile.
     for _ in range(10):
         raw=read_ui();nodes=[]
         for n in ET.fromstring(raw).iter("node"):
             r=tuple(map(int,re.findall(r"\d+",n.get("bounds",""))))
-            if n.get("selected")=="true" and len(r)==4 and 75<r[2]-r[0]<300 and 75<r[3]-r[1]<300 and abs((r[2]-r[0])-(r[3]-r[1]))<12:
+            if n.get("checkable")=="true" and len(r)==4 and 75<r[2]-r[0]<300 and 75<r[3]-r[1]<300 and 0.7<(r[3]-r[1])/(r[2]-r[0])<1.3:
                 nodes.append(n)
-        if len(nodes)==1:return nodes[0]
+        if len(nodes)==3 and sum(n.get("checked")=="true" for n in nodes)==expected:return nodes
         time.sleep(1)
     snapshot("64-preview-visual-selection-failure")
     raise AssertionError("Native preview tile selection is not synchronized")
-
+    
 def pick_preview_shape(shape, locale="en"):
     mapping={"portrait":("Portrait","عمودی","StudioInspect64-Portrait.png","512 × 768 px"),
              "landscape":("Landscape","افقی","StudioInspect64-Landscape.png","768 × 512 px"),
@@ -3017,6 +3018,7 @@ def image_preview_studio():
     paths=seed_image_preview_fixture();original=adb("shell","sha256sum",*paths)
     open_image_preview_studio()
     capture("64-preview-browse","Images: 3 · Selected: 0")
+    assert_preview_visual_selection(expected=0)
     name,size=pick_preview_shape("portrait")
     capture("64-preview-portrait","Images: 3 · Selected: 1")
     assert find(read_ui(),"Edit") and find(read_ui(),"Share"),"Native selection actions missing"
@@ -3030,6 +3032,7 @@ def image_preview_studio():
     capture("64-preview-square","Images: 3 · Selected: 1")
     assert_preview_visual_selection()
     tap("Clear selection");capture("64-preview-cleared","Images: 3 · Selected: 0")
+    assert_preview_visual_selection(expected=0)
     assert adb("shell","sha256sum",*paths)==original,"Original preview files changed"
     (OUT/"64-preview-evidence.txt").write_text("Selected portrait: "+name+" "+size+"\nReplaced with square: StudioInspect64-Square.png 512 × 512 px\n"+original.decode())
     print("PASS: native actual reported orientations, exact selected filename and dimensions, grid density retained selection, replacement and clear, originals unchanged",flush=True)
