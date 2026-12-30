@@ -1,0 +1,121 @@
+name: ImageStudio Gallery baseline
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - redesign/glass-noir
+    paths:
+      - '.github/workflows/gallery-studio_baseline.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/redesign/glass-noir'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: Prepare emulator and unchanged application
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force --name imagestudio-gallery-studio --package 'system-images;android-35;google_apis;x86_64'
+          if ! command -v 7zz > /dev/null && ! command -v 7z > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y 7zip
+          fi
+          bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+      - name: Capture actual existing Gallery
+        run: |
+          set -euo pipefail
+          qa="$RUNNER_TEMP/gallery-studio-baseline"
+          mkdir -p "$qa"
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-gallery-studio -no-window -no-audio -no-snapshot -gpu software -no-boot-anim > "$qa/emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          adb install -r -g "$apk"
+          adb shell cmd locale set-app-locales ru.tech.imageresizershrinker.debug --user 0 --locales en
+          adb shell wm size 393x873
+          adb shell wm density 160
+          python3 -c 'import PIL' || python3 -m pip install --break-system-packages Pillow
+          python3 - "$qa" <<'PY'
+          import sys,time,hashlib
+          from pathlib import Path
+          sys.path.insert(0,"scripts/qa")
+          import glass_gallery as g
+          qa=Path(sys.argv[1])
+          g.seed_photos()
+          fixture=qa/"StudioGalleryOther.png"
+          g.fixture_png(fixture,1)
+          remote="/sdcard/Pictures/StudioOther/"+fixture.name
+          g.adb("shell","mkdir","-p","/sdcard/Pictures/StudioOther")
+          g.adb("push",str(fixture),remote)
+          g.adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+remote)
+          time.sleep(3)
+          g.adb("shell","pm","grant",g.PKG,"android.permission.READ_MEDIA_IMAGES")
+          paths=["/sdcard/Pictures/StudioQA/StudioQA-1.png","/sdcard/Pictures/StudioQA/StudioQA-2.png",remote]
+          sha=g.adb("shell","sha256sum",*paths)
+          try:
+              g.launch_home()
+              g.tap("Tools",bottom=True)
+              g.tap("Find a tool")
+              g.adb("shell","input","text","Gallery")
+              g.adb("shell","input","keyevent","KEYCODE_BACK")
+              g.tap("Gallery",bottom=True)
+              g.wait_for("StudioQA-1.png",timeout=60)
+              g.wait_for("StudioGalleryOther.png",timeout=60)
+              g.snapshot("gallery-all")
+              g.tap("StudioQA")
+              g.wait_for("StudioQA-1.png");g.wait_for("StudioQA-2.png")
+              for _ in range(10):
+                  if not g.find(g.read_ui(),"StudioGalleryOther.png"):break
+                  time.sleep(1)
+              else:raise AssertionError("Album filter leaked other image")
+              g.snapshot("gallery-album")
+              g.tap("StudioQA-1.png")
+              time.sleep(3)
+              g.snapshot("gallery-preview")
+              g.adb("shell","input","keyevent","KEYCODE_BACK")
+              g.wait_for("StudioQA-1.png",timeout=60)
+              raw=g.read_ui();x,y=g.bounds(g.find(raw,"StudioQA-1.png")[0])
+              g.adb("shell","input","swipe",str(x),str(y),str(x),str(y),"800")
+              time.sleep(2)
+              g.tap("StudioQA-2.png")
+              g.wait_for("Pick",timeout=60)
+              g.snapshot("gallery-selection")
+              g.adb("shell","input","keyevent","KEYCODE_BACK")
+              g.wait_for("StudioQA-1.png")
+              g.tap("All")
+              g.wait_for("StudioGalleryOther.png")
+              g.snapshot("gallery-return")
+              assert sha==g.adb("shell","sha256sum",*paths),"Original fixture changed"
+              (qa/"gallery-evidence.txt").write_bytes(sha)
+          except Exception:
+              g.snapshot("gallery-failure")
+              raise
+          PY
+      - name: Upload baseline screenshots and UI evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: glass-gallery-studio-baseline
+          path: ${{ runner.temp }}/gallery-studio-baseline/
+          if-no-files-found: warn
+          retention-days: 7
