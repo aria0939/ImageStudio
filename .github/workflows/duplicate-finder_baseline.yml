@@ -1,0 +1,124 @@
+name: ImageStudio Duplicate Finder baseline
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - redesign/glass-noir
+    paths:
+      - '.github/workflows/duplicate-finder_baseline.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/redesign/glass-noir'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: Prepare emulator and unchanged application
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force --name imagestudio-duplicate-finder --package 'system-images;android-35;google_apis;x86_64'
+          if ! command -v 7zz > /dev/null && ! command -v 7z > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y 7zip
+          fi
+          bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+      - name: Capture actual existing Duplicate Finder tool
+        run: |
+          set -euo pipefail
+          qa="$RUNNER_TEMP/duplicate-finder-baseline"
+          mkdir -p "$qa"
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-duplicate-finder -no-window -no-audio -no-snapshot -gpu software -no-boot-anim > "$qa/emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          adb install -r -g "$apk"
+          adb shell cmd locale set-app-locales ru.tech.imageresizershrinker.debug --user 0 --locales en
+          adb shell wm size 393x873
+          adb shell wm density 160
+          python3 -c 'import PIL' || python3 -m pip install --break-system-packages Pillow
+          python3 - "$qa" <<'PY'
+          import sys,time,re,xml.etree.ElementTree as ET
+          from pathlib import Path
+          sys.path.insert(0,"scripts/qa")
+          import glass_gallery as g
+          qa=Path(sys.argv[1])
+          g.adb("shell","mkdir","-p","/sdcard/Pictures/StudioQA")
+          files=[qa/f"StudioDuplicateQA-{i}.png" for i in (1,2,3)]
+          g.fixture_png(files[0],0)
+          files[1].write_bytes(files[0].read_bytes())
+          g.fixture_png(files[2],1)
+          assert files[0].read_bytes()==files[1].read_bytes()!=files[2].read_bytes()
+          for f in files:
+              remote="/sdcard/Pictures/StudioQA/"+f.name
+              g.adb("push",str(f),remote)
+              g.adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+remote)
+          time.sleep(3)
+          g.adb("shell","pm","grant",g.PKG,"android.permission.READ_MEDIA_IMAGES")
+          try:
+              g.launch_home()
+              g.tap("Tools",bottom=True)
+              g.wait_for("Find a tool")
+              g.find_action("Duplicate Finder")
+              time.sleep(2)
+              raw=g.read_ui()
+              if g.find(raw,"Pick images to find duplicates"):
+                  g.tap("Pick images to find duplicates")
+              elif g.find(raw,"Pick image to start"):
+                  g.tap("Pick image to start")
+              g.wait_for("Choose your images")
+              for f in files:g.tap(f.name)
+              g.wait_for("3 images selected")
+              g.tap("Pick",bottom=True)
+              g.wait_for("Automatic analysis",timeout=120)
+              g.capture("duplicate-finder-loaded","Automatic analysis")
+              g.scroll_dialog_to("Exact copies only")
+              g.tap("Exact copies only")
+              time.sleep(4)
+              g.capture("duplicate-finder-exact-mode","Exact copies only")
+              for i in range(10):
+                  raw=g.read_ui()
+                  if any("exact copies" in n.get("text","").lower() and "reclaimable" in n.get("text","") for n in ET.fromstring(raw).iter("node")):
+                      g.snapshot("duplicate-finder-groups")
+                      break
+                  rects=[tuple(map(int,re.findall(r"\d+",n.get("bounds","")))) for n in ET.fromstring(raw).iter("node") if n.get("scrollable")=="true"]
+                  rects=[r for r in rects if len(r)==4 and r[3]-r[1]>80]
+                  if rects:
+                      l,t,r,b=max(rects,key=lambda x:(x[2]-x[0])*(x[3]-x[1]));x=(l+r)//2
+                      g.adb("shell","input","swipe",str(x),str(t+4*(b-t)//5),str(x),str(t+(b-t)//5),"400")
+                  time.sleep(1)
+              else:raise AssertionError("Native exact-copy group not visible")
+              g.tap("Select all exact duplicates")
+              g.snapshot("duplicate-finder-selection")
+              # Baseline is a read/selection-only capture; never delete.
+              g.tap("Clear selection")
+          except Exception:
+              g.snapshot("duplicate-finder-failure")
+              raise
+          PY
+      - name: Upload baseline screenshots and UI evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: glass-duplicate-finder-baseline
+          path: ${{ runner.temp }}/duplicate-finder-baseline/
+          if-no-files-found: warn
+          retention-days: 7
