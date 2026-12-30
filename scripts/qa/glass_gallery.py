@@ -2784,7 +2784,7 @@ def open_color_studio(locale="en"):
     raw=read_ui();name="StudioColorQA.png"
     if not find(raw,name):
         snapshot("62-color-intake-"+locale)
-        for label in ("Pick Image","Pick image to start","Choose photos","تصویر را انتخاب کنید","انتخاب عکس‌ها"):
+        for label in ("Pick Image","Pick image to start","Choose photos","تصویری برای شروع انتخاب کنید","تصویر را انتخاب کنید","انتخاب عکس‌ها"):
             if find(raw,label):
                 tap(label,bottom=True);break
     raw=read_ui()

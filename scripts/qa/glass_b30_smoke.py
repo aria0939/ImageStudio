@@ -6,7 +6,7 @@ All media is synthetic; verify originals unchanged after loaded-state actions.
 import re
 import time
 import xml.etree.ElementTree as ET
-from glass_gallery import adb, read_ui, find, bounds, tap, capture, shared_media_pick, launch_home, wait_for, snapshot, seed_photos, scroll_dialog_to, PKG
+from glass_gallery import adb, read_ui, find, bounds, tap, capture, shared_media_pick, launch_home, wait_for, snapshot, seed_photos, scroll_dialog_to, decode_png, PKG
 
 def open_tool(query, title):
     launch_home()
@@ -35,8 +35,21 @@ def direct_workspaces():
     tap("Pick image to start")
     shared_media_pick(1,single=True,evidence="21-color-picker")
     capture("21-color-loaded","Sampled color")
-    # Observed fixture image occupies x=24..369, y=332..562 on this emulator.
-    # A quick tap must sample sky; a continuous drag must reach the green hill.
+    # Resolve actual displayed fixture pixels on the current viewport. The
+    # redesigned sample panel changes the canvas bounds; fixed old coordinates
+    # hit the hill. Require a solid patch across adjacent pixels, excluding
+    # checkerboard, toolbar and swatches, then exercise the real tap and drag.
+    def fixture_point(predicate):
+        w,h,c,rows=decode_png(adb("exec-out","screencap","-p"))
+        x=w//2
+        eligible=[]
+        for y in range(int(h*.14),int(h*.57),2):
+            pixels=[tuple(rows[yy][xx*c:xx*c+3])
+                    for yy in (y-7,y,y+7) for xx in (x-8,x,x+8)]
+            if all(predicate(*rgb) for rgb in pixels) and max(max(a)-min(a) for a in zip(*pixels))<20:
+                eligible.append(y)
+        assert len(eligible)>10,"Actual fixture color patch missing"
+        return x,eligible[len(eligible)//2]
     def sampled_rgb(predicate, evidence):
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
@@ -54,9 +67,15 @@ def direct_workspaces():
         snapshot(evidence+"-failed")
         raise AssertionError(f"Fixture color was not sampled: {evidence}")
 
-    adb("shell","input","tap","196","400")
+    sky_pred=lambda r,g,b: 40<=r<g<b and g>=114 and b>=178
+    hill_pred=lambda r,g,b: 40<=r<b<g and g>=100 and 90<=b<=130
+    x,y=fixture_point(sky_pred)
+    adb("shell","input","tap",str(x),str(y))
     sky = sampled_rgb(lambda r,g,b: 0 < r < g < b, "21-color-sky-tap")
-    adb("shell","input","swipe","196","400","196","540","500")
+    # Sampling can slightly resize the panel. Recompute both points before
+    # dragging on the live canvas and preserve the original color assertions.
+    sx,sy=fixture_point(sky_pred);hx,hy=fixture_point(hill_pred)
+    adb("shell","input","swipe",str(sx),str(sy),str(hx),str(hy),"500")
     hill = sampled_rgb(lambda r,g,b: 0 < r < b < g, "21-color-hill-drag")
     assert sky != hill, "Different fixture pixels returned the same color"
     tap("Copy",bottom=True)
