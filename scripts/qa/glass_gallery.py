@@ -2555,7 +2555,7 @@ def open_duplicate_studio(locale="en"):
         fa_open("Duplicate Finder","یاب تکراری")
     time.sleep(2)
     raw=read_ui()
-    for name in ("Pick images to find duplicates","Pick image to start","انتخاب عکس‌ها"):
+    for name in ("Pick images to find duplicates","Pick image to start","تصاویر را برای یافتن موارد تکراری انتخاب کنید","انتخاب عکس‌ها"):
         if find(raw,name):
             tap(name);break
     album="Album" if locale=="en" else "آلبوم"
