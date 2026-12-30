@@ -74,6 +74,7 @@ jobs:
           bash ./gradlew :feature:recognize-text:testFossDebugUnitTest --tests "*OcrTextSpacingTest" --no-daemon --build-cache --max-workers=3
           bash ./gradlew :feature:pick-color:testFossDebugUnitTest --tests "*SamplePaletteTest" --no-daemon --build-cache --max-workers=3
           bash ./gradlew :feature:media-picker:testFossDebugUnitTest --tests "*GalleryQuickSelectionTest" --no-daemon --build-cache --max-workers=3
+          bash ./gradlew :feature:image-preview:testFossDebugUnitTest --tests "*PreviewSelectionTest" --no-daemon --build-cache --max-workers=3
 
       - name: Upload Ready to Upload unit test reports
         if: always()
@@ -94,6 +95,7 @@ jobs:
             feature/recognize-text/build/test-results/
             feature/pick-color/build/test-results/
             feature/media-picker/build/test-results/
+            feature/image-preview/build/test-results/
           if-no-files-found: warn
           retention-days: 7
 
@@ -134,7 +136,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [transparent, tools, background, theme-light, theme-dark, direct, gallery-core, gallery-editor, gallery-ai, gallery-collage, gallery-compare, gallery-watermark, gallery-stitch, gallery-stack, gallery-split, gallery-markup, gallery-rename, gallery-exif, gallery-privacy, gallery-compression-lab, gallery-duplicate, gallery-ocr, gallery-color, gallery-browse, crop-assist]
+        lane: [transparent, tools, background, theme-light, theme-dark, direct, gallery-core, gallery-editor, gallery-ai, gallery-collage, gallery-compare, gallery-watermark, gallery-stitch, gallery-stack, gallery-split, gallery-markup, gallery-rename, gallery-exif, gallery-privacy, gallery-compression-lab, gallery-duplicate, gallery-ocr, gallery-color, gallery-browse, gallery-preview, crop-assist]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -371,7 +373,7 @@ jobs:
           gpu=swiftshader_indirect
           # The current emulator deprecates indirect rendering. Use the supported
           # software renderer for the lanes with repeated host segmentation faults.
-          if [ "${{ matrix.lane }}" = gallery-stitch ] || [ "${{ matrix.lane }}" = gallery-stack ] || [ "${{ matrix.lane }}" = gallery-split ] || [ "${{ matrix.lane }}" = gallery-markup ] || [ "${{ matrix.lane }}" = gallery-rename ] || [ "${{ matrix.lane }}" = gallery-exif ] || [ "${{ matrix.lane }}" = gallery-collage ] || [ "${{ matrix.lane }}" = gallery-privacy ] || [ "${{ matrix.lane }}" = gallery-compression-lab ] || [ "${{ matrix.lane }}" = gallery-duplicate ] || [ "${{ matrix.lane }}" = gallery-ocr ] || [ "${{ matrix.lane }}" = gallery-color ] || [ "${{ matrix.lane }}" = gallery-browse ]; then gpu=software; fi
+          if [ "${{ matrix.lane }}" = gallery-stitch ] || [ "${{ matrix.lane }}" = gallery-stack ] || [ "${{ matrix.lane }}" = gallery-split ] || [ "${{ matrix.lane }}" = gallery-markup ] || [ "${{ matrix.lane }}" = gallery-rename ] || [ "${{ matrix.lane }}" = gallery-exif ] || [ "${{ matrix.lane }}" = gallery-collage ] || [ "${{ matrix.lane }}" = gallery-privacy ] || [ "${{ matrix.lane }}" = gallery-compression-lab ] || [ "${{ matrix.lane }}" = gallery-duplicate ] || [ "${{ matrix.lane }}" = gallery-ocr ] || [ "${{ matrix.lane }}" = gallery-color ] || [ "${{ matrix.lane }}" = gallery-browse ] || [ "${{ matrix.lane }}" = gallery-preview ]; then gpu=software; fi
           "$ANDROID_HOME/emulator/emulator" -avd imagestudio-gallery-only -no-window -no-audio -no-snapshot -gpu "$gpu" -no-boot-anim > "$RUNNER_TEMP/imagestudio-gallery-emulator.log" 2>&1 &
           emu_pid=$!
           trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
@@ -393,7 +395,7 @@ jobs:
           if [ "${{ matrix.lane }}" = crop-assist ]; then
             python3 scripts/qa/glass_crop_assist.py "$qa"
           else
-            if [ "${{ matrix.lane }}" = gallery-exif ] || [ "${{ matrix.lane }}" = gallery-privacy ] || [ "${{ matrix.lane }}" = gallery-compression-lab ] || [ "${{ matrix.lane }}" = gallery-ocr ] || [ "${{ matrix.lane }}" = gallery-color ] || [ "${{ matrix.lane }}" = gallery-browse ]; then python3 -c 'import PIL' || python3 -m pip install --break-system-packages Pillow; fi
+            if [ "${{ matrix.lane }}" = gallery-exif ] || [ "${{ matrix.lane }}" = gallery-privacy ] || [ "${{ matrix.lane }}" = gallery-compression-lab ] || [ "${{ matrix.lane }}" = gallery-ocr ] || [ "${{ matrix.lane }}" = gallery-color ] || [ "${{ matrix.lane }}" = gallery-browse ] || [ "${{ matrix.lane }}" = gallery-preview ]; then python3 -c 'import PIL' || python3 -m pip install --break-system-packages Pillow; fi
             python3 scripts/qa/glass_gallery.py "$qa" --lane "${{ matrix.lane }}"
           fi
           adb logcat -d -s AndroidRuntime:E > "$qa/runtime-errors-regression.txt"

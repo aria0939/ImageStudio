@@ -2935,12 +2935,94 @@ def gallery_studio():
     (OUT/"63-gallery-evidence.txt").write_text(summary+"\nSelected exact bytes: "+str(expected_bytes)+"\nActual scoped PNG selection: StudioGallery63-1.png + StudioGallery63-2.png; JPG excluded\n"+original.decode())
     print("PASS: Gallery scoped native format selection, actual selection badges/size, album/preview/sort, sources unchanged",flush=True)
 
+def seed_image_preview_fixture():
+    from PIL import Image
+    base="/sdcard/Pictures/StudioInspect64/"
+    landscape=OUT/"StudioInspect64-Landscape.png"
+    portrait=OUT/"StudioInspect64-Portrait.png"
+    square=OUT/"StudioInspect64-Square.png"
+    fixture_png(landscape,0)
+    img=Image.open(landscape)
+    img.transpose(Image.Transpose.ROTATE_90).save(portrait)
+    img.crop((0,0,512,512)).save(square)
+    files=[landscape,portrait,square]
+    paths=[base+f.name for f in files]
+    adb("shell","mkdir","-p",base)
+    for f,p in zip(files,paths):
+        adb("push",str(f),p);adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+p)
+    time.sleep(3)
+    return paths
+
+def open_image_preview_studio(locale="en"):
+    if locale=="en":
+        launch_home();tap("Tools",bottom=True);tap("Find a tool")
+        adb("shell","input","text","Image%sPreview");adb("shell","input","keyevent","KEYCODE_BACK")
+        tap("Image Preview",bottom=True)
+    else:
+        from glass_b30_smoke import fa_open
+        fa_open("Image Preview","پیش‌نمایش تصویر")
+    raw=read_ui()
+    for label in ("Pick image to start","Choose photos","تصویری برای شروع انتخاب کنید","انتخاب تصاویر","انتخاب عکس‌ها"):
+        if find(raw,label):
+            tap(label,bottom=True);break
+    names=["StudioInspect64-Landscape.png","StudioInspect64-Portrait.png","StudioInspect64-Square.png"]
+    raw=read_ui()
+    if any(not find(raw,name) or any(bounds(n)[1]>640 for n in find(raw,name)) for name in names):
+        album="Album" if locale=="en" else "آلبوم"
+        if find(raw,album):tap(album);tap("StudioInspect64")
+    for name in names:wait_for(name);tap(name)
+    tap("Pick" if locale=="en" else "انتخاب",bottom=True)
+    wait_for("Browse" if locale=="en" else "مرور",timeout=60)
+
+def pick_preview_shape(shape, locale="en"):
+    mapping={"portrait":("Portrait","عمودی","StudioInspect64-Portrait.png","512 × 768 px"),
+             "landscape":("Landscape","افقی","StudioInspect64-Landscape.png","768 × 512 px"),
+             "square":("Square","مربع","StudioInspect64-Square.png","512 × 512 px")}
+    en,fa,name,size=mapping[shape]
+    if locale!="en":size=size.replace("px","پیکسل")
+    tap("Select by shape" if locale=="en" else "انتخاب بر اساس ابعاد")
+    label=en if locale=="en" else fa
+    for _ in range(40):
+        raw=read_ui()
+        nodes=[n for n in ET.fromstring(raw).iter("node") if re.fullmatch(re.escape(label)+r"\s*·\s*[1۱]",n.get("text",""))]
+        if nodes:break
+        time.sleep(1)
+    else:raise AssertionError("Actual orientation count missing "+label)
+    x,y=bounds(nodes[0]);adb("shell","input","tap",str(x),str(y))
+    wait_for(name,timeout=30)
+    for _ in range(20):
+        raw=read_ui()
+        if any(n.get("text","").translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩","01234567890123456789"))==size for n in ET.fromstring(raw).iter("node")):break
+        time.sleep(1)
+    else:raise AssertionError("Actual selected dimension missing "+size)
+    return name,size
+
+def image_preview_studio():
+    paths=seed_image_preview_fixture();original=adb("shell","sha256sum",*paths)
+    open_image_preview_studio()
+    capture("64-preview-browse","Images: 3 · Selected: 0")
+    name,size=pick_preview_shape("portrait")
+    capture("64-preview-portrait","Images: 3 · Selected: 1")
+    assert find(read_ui(),"Edit") and find(read_ui(),"Share"),"Native selection actions missing"
+    tap("Browse");tap("Compact tiles");snapshot("64-preview-compact")
+    capture("64-preview-compact-selection","Images: 3 · Selected: 1")
+    tap("Select by shape");assert find(read_ui(),name)
+    # Select a different real shape, replacing rather than appending.
+    wait_for("Square · 1");tap("Square · 1")
+    wait_for("StudioInspect64-Square.png");wait_for("512 × 512 px")
+    capture("64-preview-square","Images: 3 · Selected: 1")
+    tap("Clear selection");capture("64-preview-cleared","Images: 3 · Selected: 0")
+    assert adb("shell","sha256sum",*paths)==original,"Original preview files changed"
+    (OUT/"64-preview-evidence.txt").write_text("Selected portrait: "+name+" "+size+"\nReplaced with square: StudioInspect64-Square.png 512 × 512 px\n"+original.decode())
+    print("PASS: native actual reported orientations, exact selected filename and dimensions, grid density retained selection, replacement and clear, originals unchanged",flush=True)
+
 def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("gallery-studio",gallery_studio),("color-studio",color_studio),("ocr-studio",ocr_studio),("duplicate-studio",duplicate_studio),("compression-lab-studio",compression_lab_studio),("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("image-preview-studio",image_preview_studio),("gallery-studio",gallery_studio),("color-studio",color_studio),("ocr-studio",ocr_studio),("duplicate-studio",duplicate_studio),("compression-lab-studio",compression_lab_studio),("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
+        "gallery-preview": {"image-preview-studio"},
         "gallery-browse": {"gallery-studio"},
         "gallery-color": {"color-studio"},
         "gallery-ocr": {"ocr-studio"},

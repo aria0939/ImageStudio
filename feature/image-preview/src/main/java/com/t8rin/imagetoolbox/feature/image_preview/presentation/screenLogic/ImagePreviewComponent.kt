@@ -31,6 +31,7 @@ import com.t8rin.imagetoolbox.core.ui.utils.helper.AppToastHost
 import com.t8rin.imagetoolbox.core.ui.utils.navigation.Screen
 import com.t8rin.imagetoolbox.core.ui.utils.state.update
 import com.t8rin.imagetoolbox.core.utils.appContext
+import com.t8rin.imagetoolbox.feature.image_preview.domain.PreviewSelection
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -66,8 +67,15 @@ class ImagePreviewComponent @AssistedInject internal constructor(
     val imageFrames by _imageFrames
 
     fun updateUris(uris: List<Uri>?) {
-        _uris.value = null
-        _uris.value = uris
+        replaceUrisKeepingSelection(uris)
+    }
+
+    private fun replaceUrisKeepingSelection(newUris: List<Uri>?) {
+        val existing = getSelectedUris().orEmpty().toSet()
+        _uris.value = newUris
+        _imageFrames.value = ImageFrames.ManualSelection(
+            PreviewSelection.retainPositions(newUris.orEmpty(), existing)
+        )
     }
 
     fun shareImages(
@@ -93,7 +101,7 @@ class ImagePreviewComponent @AssistedInject internal constructor(
 
     fun removeUri(
         uri: Uri
-    ) = _uris.update { it?.minus(uri) }
+    ) = replaceUrisKeepingSelection(uris?.minus(uri))
 
     fun updateImageFrames(imageFrames: ImageFrames) {
         _imageFrames.update { imageFrames }
@@ -132,7 +140,8 @@ class ImagePreviewComponent @AssistedInject internal constructor(
         action: suspend (List<Uri>?) -> List<Uri>
     ) {
         debouncedImageCalculation(delay = 100, onFinish = onFinish) {
-            _uris.value = action(_uris.value)
+            val result = action(_uris.value)
+            replaceUrisKeepingSelection(result)
         }
     }
 

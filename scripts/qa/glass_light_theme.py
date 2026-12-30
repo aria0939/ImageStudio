@@ -498,6 +498,22 @@ def gallery_studio(mode):
     assert adb("shell","sha256sum",*paths)==original
     print("PASS: Persian RTL Gallery actual scoped PNG selection in",mode,"theme",flush=True)
 
+def image_preview_studio(mode):
+    from glass_gallery import seed_image_preview_fixture, open_image_preview_studio, pick_preview_shape
+    adb("shell","cmd","uimode","night",mode);time.sleep(2)
+    paths=seed_image_preview_fixture();original=adb("shell","sha256sum",*paths)
+    open_image_preview_studio("fa")
+    capture("64-fa-preview-browse-"+mode,"مرور")
+    pick_preview_shape("portrait","fa")
+    label="انتخاب بر اساس ابعاد"
+    capture("64-fa-preview-portrait-"+mode,label)
+    raw=read_ui();cx,cy=bounds(find(raw,"مرور")[0])
+    w,h,c,rows=decode_png((OUT/("64-fa-preview-portrait-"+mode+".png")).read_bytes())
+    assert cx>w/2,"Preview browse segment is not RTL"
+    assert find(raw,"StudioInspect64-Portrait.png")
+    assert adb("shell","sha256sum",*paths)==original
+    print("PASS: Persian RTL Preview actual portrait selection and exact dimensions in",mode,"theme",flush=True)
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -512,6 +528,6 @@ if __name__=="__main__":
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
     for mode in modes:
         settings_catalog(locale="fa", mode=mode)
-    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio, compression_lab_studio, duplicate_studio, ocr_studio, color_studio, gallery_studio):
+    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio, compression_lab_studio, duplicate_studio, ocr_studio, color_studio, gallery_studio, image_preview_studio):
         for mode in modes:
             check(mode)

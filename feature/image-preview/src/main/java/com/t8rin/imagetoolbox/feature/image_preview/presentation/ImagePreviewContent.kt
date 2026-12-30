@@ -44,6 +44,16 @@ import com.t8rin.imagetoolbox.core.resources.icons.Share
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
 import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.utils.imageSize
+import com.t8rin.imagetoolbox.core.utils.filename
+import com.t8rin.imagetoolbox.feature.image_preview.domain.PreviewInspection
+import com.t8rin.imagetoolbox.feature.image_preview.domain.PreviewDimensions
+import com.t8rin.imagetoolbox.feature.image_preview.domain.PreviewSelection
+import com.t8rin.imagetoolbox.feature.image_preview.domain.PreviewShape
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.FolderImagePickerLoadingDialog
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberFolderPicker
@@ -87,6 +97,28 @@ fun ImagePreviewContent(component: ImagePreviewComponent) {
     val hasSources = !component.uris.isNullOrEmpty()
     val sourceCount = component.folderLoadingCount ?: component.uris.orEmpty().size
     val isSelection = selectedUris.isNotEmpty()
+    val currentUris = component.uris.orEmpty()
+    var section by rememberSaveable { mutableIntStateOf(0) }
+    var compactGrid by rememberSaveable { mutableStateOf(false) }
+    val inspections by produceState<Map<Uri, PreviewInspection>>(emptyMap(), currentUris) {
+        value = emptyMap()
+        val result = withContext(Dispatchers.IO) {
+            currentUris.distinct().associateWith { uri ->
+                ensureActive()
+                PreviewInspection(
+                    name = runCatching { uri.filename() }.getOrNull(),
+                    dimensions = runCatching { uri.imageSize()?.let { PreviewDimensions(it.width, it.height) } }.getOrNull()
+                )
+            }
+        }
+        value = result
+    }
+    val dimensions = remember(inspections) { inspections.mapValues { it.value.dimensions } }
+    val metadataReady = currentUris.isNotEmpty() && currentUris.all { inspections.containsKey(it) }
+    val shapes = PreviewShape.entries
+    val shapePositions = remember(currentUris, dimensions) {
+        shapes.associateWith { PreviewSelection.matchingPositions(currentUris, dimensions, it) }
+    }
 
     GlassNoirTheme {
         Scaffold(
@@ -124,13 +156,66 @@ fun ImagePreviewContent(component: ImagePreviewComponent) {
                     },
                     below = if (hasSources || isLoadingImages) {
                         {
-                            GlassPanel(Modifier.fillMaxWidth(), radius = 15.dp, surface = GlassSurface.Card) {
-                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            GlassPanel(Modifier.fillMaxWidth(), radius = 19.dp, surface = GlassSurface.Hero) {
+                                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    StudioJellyGrid(
+                                        labels = listOf(stringResource(R.string.studio_inspect_browse), stringResource(R.string.studio_inspect_smart)),
+                                        selectedIndex = section,
+                                        columns = 2,
+                                        onSelect = { section = it }
+                                    )
                                     Text(stringResource(R.string.studio_preview_count, sourceCount, selectedUris.size),
-                                        fontWeight = FontWeight.SemiBold)
-                                    Text(stringResource(R.string.studio_preview_hint),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    if (section == 0) {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically) {
+                                            Text(stringResource(R.string.studio_preview_hint),
+                                                modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            OutlinedButton(onClick = { compactGrid = !compactGrid }) {
+                                                Text(stringResource(if (compactGrid) R.string.studio_inspect_large else R.string.studio_inspect_compact))
+                                            }
+                                        }
+                                    } else {
+                                        Text(stringResource(if (metadataReady) R.string.studio_inspect_scope else R.string.studio_inspect_reading),
+                                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        shapes.chunked(2).forEach { row ->
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                row.forEach { shape ->
+                                                    val indexes = shapePositions[shape].orEmpty()
+                                                    val label = when (shape) {
+                                                        PreviewShape.Landscape -> R.string.studio_inspect_landscape
+                                                        PreviewShape.Portrait -> R.string.studio_inspect_portrait
+                                                        PreviewShape.Square -> R.string.studio_inspect_square
+                                                        PreviewShape.Unknown -> R.string.studio_inspect_unknown
+                                                    }
+                                                    OutlinedButton(
+                                                        onClick = {
+                                                            if (metadataReady && indexes.isNotEmpty()) {
+                                                                component.updateImageFrames(ImageFrames.ManualSelection(indexes))
+                                                            }
+                                                        },
+                                                        enabled = metadataReady && indexes.isNotEmpty(),
+                                                        modifier = Modifier.weight(1f).heightIn(min = 46.dp)
+                                                    ) { Text(stringResource(R.string.studio_inspect_shape_count, stringResource(label), indexes.size)) }
+                                                }
+                                            }
+                                        }
+                                        selectedUris.singleOrNull()?.let { uri ->
+                                            inspections[uri]?.let { info ->
+                                                info.name?.let { name ->
+                                                    Text(name, maxLines = 1, style = MaterialTheme.typography.labelMedium,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
+                                                info.dimensions?.let { size ->
+                                                    if (size.width > 0 && size.height > 0) Text(
+                                                        stringResource(R.string.studio_inspect_dimensions, size.width, size.height),
+                                                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -186,8 +271,8 @@ fun ImagePreviewContent(component: ImagePreviewComponent) {
                                 imageFrames = component.imageFrames,
                                 onFrameSelectionChange = component::updateImageFrames,
                                 contentPadding = PaddingValues(12.dp),
-                                verticalCellSize = 150.dp,
-                                horizontalCellSize = 150.dp,
+                                verticalCellSize = if (compactGrid) 105.dp else 150.dp,
+                                horizontalCellSize = if (compactGrid) 105.dp else 150.dp,
                                 isSelectable = true
                             )
                         }
