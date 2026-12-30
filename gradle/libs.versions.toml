@@ -6,7 +6,7 @@ androidCompileSdkMinor = "2"
 androidCompileSdkExtension = "-"
 
 versionName = "4.3.0-rc09"
-versionCode = "339"
+versionCode = "340"
 
 jvmTarget = "21"
 
@@ -261,3 +261,4 @@ image-toolbox-hilt = { id = "image.toolbox.hilt", version = "unspecified" }
 image-toolbox-feature = { id = "image.toolbox.feature", version = "unspecified" }
 image-toolbox-compose = { id = "image.toolbox.compose", version = "unspecified" }
 image-toolbox-application = { id = "image.toolbox.application", version = "unspecified" }
+

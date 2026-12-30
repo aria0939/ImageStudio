@@ -37,10 +37,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
+import androidx.compose.ui.text.font.FontWeight
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
+import com.t8rin.imagetoolbox.core.ui.theme.StudioJellyGrid
+import com.t8rin.imagetoolbox.core.ui.widget.enhanced.EnhancedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -83,9 +89,11 @@ internal fun DuplicateFinderControls(
     component: DuplicateFinderComponent,
     isPortrait: Boolean,
     onPickImages: () -> Unit,
-    onPreview: (String) -> Unit
+    onPreview: (String) -> Unit,
+    onReviewDeletion: () -> Unit
 ) {
     var showErrors by rememberSaveable { mutableStateOf(false) }
+    var showReview by rememberSaveable { mutableStateOf(false) }
     val exactGroups = remember(component.groups) {
         component.groups.filter { it.type == DuplicateType.Exact }
     }
@@ -93,22 +101,47 @@ internal fun DuplicateFinderControls(
         component.groups.filter { it.type == DuplicateType.Similar }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+    Column(Modifier.fillMaxSize()) {
+        GlassPanel(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            radius = 20.dp, surface = GlassSurface.Navigation
+        ) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.studio_duplicate_title), style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.studio_duplicate_source_count, component.sourceUris.size),
+                    style = MaterialTheme.typography.bodySmall)
+                StudioJellyGrid(
+                    labels = listOf(stringResource(R.string.studio_duplicate_scan), stringResource(R.string.studio_duplicate_review)),
+                    selectedIndex = if (showReview) 1 else 0,
+                    columns = 2,
+                    onSelect = { showReview = it == 1 },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+        key(showReview) {
+        LazyColumn(
+        modifier = Modifier.weight(1f).fillMaxWidth(),
         contentPadding = PaddingValues(
             start = 20.dp,
-            top = 20.dp,
+            top = 4.dp,
             end = 20.dp,
             bottom = if (isPortrait) 128.dp else 20.dp
         ) + WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         flingBehavior = enhancedFlingBehavior()
     ) {
-        item(key = "static") {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
+        if (!showReview) item(key = "static") {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 20.dp) {
+              Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+              ) {
+                Text(stringResource(R.string.studio_duplicate_scan_title), style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.studio_duplicate_scan_help), style = MaterialTheme.typography.bodySmall)
                 PreferenceRowSwitch(
                     title = stringResource(R.string.duplicate_auto_analyze),
                     subtitle = stringResource(R.string.duplicate_auto_analyze_sub),
@@ -183,10 +216,28 @@ internal fun DuplicateFinderControls(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+                EnhancedButton(
+                    onClick = {
+                        if (component.analysisResult == null) component.analyze()
+                        showReview = true
+                    },
+                    enabled = !component.isAnalyzing && !component.isDeleting,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(if (component.analysisResult == null) R.string.duplicate_start_analysis
+                        else R.string.studio_duplicate_view_results))
+                }
+              }
             }
         }
 
-        component.analysisResult?.let { result ->
+        if (showReview && component.analysisResult == null) item(key = "await-results") {
+            GlassPanel(Modifier.fillMaxWidth(), radius = 20.dp) {
+                Text(stringResource(R.string.studio_duplicate_waiting), Modifier.padding(16.dp))
+            }
+        }
+
+        if (showReview) component.analysisResult?.let { result ->
             item(key = "result-summary") {
                 ResultSummary(
                     exactGroupCount = exactGroups.size,
@@ -196,6 +247,30 @@ internal fun DuplicateFinderControls(
                         .fillMaxWidth()
                         .animateItem()
                 )
+            }
+
+            if (component.groups.isNotEmpty()) item(key = "review-selection") {
+                GlassPanel(Modifier.fillMaxWidth(), radius = 20.dp) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.studio_duplicate_selection_title),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.duplicate_selected_summary, component.selectedUris.size,
+                            rememberHumanFileSize(component.selectedSizeBytes)), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.studio_duplicate_review_help), style = MaterialTheme.typography.bodySmall)
+                        if (component.endangeredGroupCount > 0) {
+                            Text(stringResource(R.string.studio_duplicate_protection_warning, component.endangeredGroupCount),
+                                color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Medium)
+                            EnhancedButton(onClick = component::protectLastCopies, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.studio_duplicate_protect))
+                            }
+                        } else if (component.selectedUris.isNotEmpty()) {
+                            EnhancedButton(onClick = onReviewDeletion, modifier = Modifier.fillMaxWidth(),
+                                enabled = !component.isAnalyzing && !component.isDeleting) {
+                                Text(stringResource(R.string.studio_duplicate_review_delete))
+                            }
+                        }
+                    }
+                }
             }
 
             if (result.errors.isNotEmpty()) {
@@ -250,6 +325,8 @@ internal fun DuplicateFinderControls(
                     onPreview = onPreview
                 )
             }
+        }
+    }
         }
     }
 
@@ -349,3 +426,4 @@ private fun LazyListScope.duplicateGroups(
         }
     }
 }
+

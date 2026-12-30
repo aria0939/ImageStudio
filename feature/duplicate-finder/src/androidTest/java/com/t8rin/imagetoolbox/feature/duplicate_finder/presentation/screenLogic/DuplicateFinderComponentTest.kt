@@ -119,6 +119,24 @@ class DuplicateFinderComponentTest {
     }
 
     @Test
+    fun deletingEveryCopyIsBlockedUntilExplicitRepair() = runBlocking {
+        val component = component()
+        withContext(Dispatchers.Main) {
+            val group = component.groups.first()
+            group.items.forEach { component.toggleSelection(it.uri) }
+            assertTrue(component.endangeredGroupCount > 0)
+            component.deleteSelected()
+            assertFalse(component.isDeleting)
+            assertNull(deletion)
+            component.protectLastCopies()
+            assertEquals(0, component.endangeredGroupCount)
+            assertFalse(group.recommendedUri in component.selectedUris)
+            assertTrue(component.selectedUris.isNotEmpty())
+            component.clearSelection()
+        }
+    }
+
+    @Test
     fun deletionAndConcurrentSettingsDoNotRestoreRemovedItems() = runBlocking {
         val component = component()
         withContext(Dispatchers.Main) {

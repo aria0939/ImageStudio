@@ -38,6 +38,23 @@ import java.io.ByteArrayInputStream
 class DuplicateFinderDomainTest {
 
     @Test
+    fun lastCopyProtectionRepairsOnlyEndangeredGroups() = runBlocking {
+        val a = item(uri = "a", sha256 = "same", dHash = 0L)
+        val b = item(uri = "b", sha256 = "same", dHash = 0L)
+        val c = item(uri = "c", sha256 = "other", dHash = 0L)
+        val d = item(uri = "d", sha256 = "other", dHash = 0L)
+        val groups = DuplicateGrouping.regroup(listOf(a,b,c,d), scanMode = DuplicateScanMode.ExactOnly)
+        assertEquals(2, groups.size)
+        val otherChoice = groups[1].items.first { it.uri != groups[1].recommendedUri }.uri
+        val selected = setOf("a","b",otherChoice)
+        assertEquals(listOf(groups[0]), DuplicateGrouping.fullySelectedGroups(groups, selected))
+        val repaired = DuplicateGrouping.protectLastCopies(groups, selected)
+        assertEquals(selected - groups[0].recommendedUri, repaired)
+        assertTrue(DuplicateGrouping.fullySelectedGroups(groups, repaired).isEmpty())
+        assertEquals(repaired, DuplicateGrouping.protectLastCopies(groups, repaired))
+    }
+
+    @Test
     fun exactOnlyModeDoesNotCreateSimilarGroups() = runBlocking {
         val first = item(
             uri = "first",

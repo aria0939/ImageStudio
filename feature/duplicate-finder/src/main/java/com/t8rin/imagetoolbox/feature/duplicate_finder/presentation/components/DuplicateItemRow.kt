@@ -96,7 +96,7 @@ internal fun DuplicateItemRow(
             Box(
                 modifier = Modifier
                     .padding(end = 12.dp)
-                    .size(56.dp)
+                    .size(64.dp)
                     .clip(ShapeDefaults.small)
                     .hapticsClickable(onClick = onPreview)
             ) {
@@ -114,7 +114,7 @@ internal fun DuplicateItemRow(
                         .background(
                             MaterialTheme.colorScheme
                                 .surfaceContainer
-                                .copy(0.6f)
+                                .copy(0.20f)
                         ),
                     contentAlignment = Alignment.Center
                 ) {

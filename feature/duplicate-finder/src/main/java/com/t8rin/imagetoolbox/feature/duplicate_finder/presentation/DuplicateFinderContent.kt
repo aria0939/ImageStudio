@@ -18,6 +18,8 @@
 package com.t8rin.imagetoolbox.feature.duplicate_finder.presentation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -42,6 +44,7 @@ import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.Delete
 import com.t8rin.imagetoolbox.core.resources.icons.ImageSearch
 import com.t8rin.imagetoolbox.core.resources.icons.Refresh
+import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.Picker
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberImagePicker
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ContextUtils.shareUris
@@ -70,7 +73,7 @@ import com.t8rin.imagetoolbox.feature.duplicate_finder.presentation.screenLogic.
 @Composable
 fun DuplicateFinderContent(
     component: DuplicateFinderComponent
-) {
+) = GlassNoirTheme {
     val imagePicker = rememberImagePicker(onSuccess = component::addUris)
     val pickImages = imagePicker::pickImage
     val isPortrait by isPortraitOrientationAsState()
@@ -148,7 +151,8 @@ fun DuplicateFinderContent(
                 component = component,
                 isPortrait = isPortrait,
                 onPickImages = pickImages,
-                onPreview = { previewUri = it }
+                onPreview = { previewUri = it },
+                onReviewDeletion = { showDeleteConfirmation = true }
             )
         },
         centerEmptyIntake = true,
@@ -179,7 +183,7 @@ fun DuplicateFinderContent(
                     stringResource(R.string.duplicate_start_analysis)
                 } else "",
                 isPrimaryButtonEnabled = !component.isAnalyzing && !component.isDeleting &&
-                        (needsAnalysis || component.selectedUris.isNotEmpty()),
+                        (needsAnalysis || (component.selectedUris.isNotEmpty() && component.endangeredGroupCount == 0)),
                 actions = {
                     AnimatedVisibility(component.selectedUris.isNotEmpty()) {
                         EnhancedChip(
@@ -253,13 +257,24 @@ fun DuplicateFinderContent(
         },
         title = { Text(stringResource(R.string.delete)) },
         text = {
-            Text(stringResource(R.string.confirm_duplicate_deletion_text))
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(R.string.duplicate_selected_summary, component.selectedUris.size,
+                        rememberHumanFileSize(component.selectedSizeBytes)),
+                    fontWeight = FontWeight.Bold
+                )
+                Text(stringResource(R.string.confirm_duplicate_deletion_text))
+                if (component.endangeredGroupCount > 0) {
+                    Text(stringResource(R.string.studio_duplicate_protection_warning, component.endangeredGroupCount),
+                        color = MaterialTheme.colorScheme.error)
+                }
+            }
         },
         confirmButton = {
             EnhancedButton(
                 onClick = {
                     showDeleteConfirmation = false
-                    component.deleteSelected()
+                    if (component.endangeredGroupCount == 0) component.deleteSelected()
                 }
             ) {
                 Text(stringResource(R.string.delete))

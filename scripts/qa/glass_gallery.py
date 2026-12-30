@@ -2533,12 +2533,106 @@ def compression_lab_studio():
     print("PASS: real encoder measurements, smallest native result and two decoded batch outputs with unchanged originals, target-size strategy",flush=True)
 
 
+def seed_duplicate_fixtures():
+    adb("shell","mkdir","-p","/sdcard/Pictures/StudioDuplicateQA")
+    files=[OUT/f"StudioDuplicateQA-{i}.png" for i in (1,2,3)]
+    fixture_png(files[0],0)
+    files[1].write_bytes(files[0].read_bytes())
+    fixture_png(files[2],1)
+    assert files[0].read_bytes()==files[1].read_bytes()!=files[2].read_bytes()
+    for f in files:
+        remote="/sdcard/Pictures/StudioDuplicateQA/"+f.name
+        adb("push",str(f),remote)
+        adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+remote)
+    time.sleep(3)
+    return files
+
+def open_duplicate_studio(locale="en"):
+    if locale=="en":
+        launch_home();tap("Tools",bottom=True);wait_for("Find a tool");find_action("Duplicate Finder")
+    else:
+        from glass_b30_smoke import fa_open
+        fa_open("Duplicate Finder","یاب تکراری")
+    time.sleep(2)
+    raw=read_ui()
+    for name in ("Pick images to find duplicates","Pick image to start","انتخاب عکس‌ها"):
+        if find(raw,name):
+            tap(name);break
+    album="Album" if locale=="en" else "آلبوم"
+    raw=read_ui()
+    if not all(find(raw,f"StudioDuplicateQA-{i}.png") for i in (1,2,3)) or any(bounds(n)[1]>640 for i in (1,2,3) for n in find(raw,f"StudioDuplicateQA-{i}.png")):
+        if find(raw,album):tap(album)
+        tap("StudioDuplicateQA")
+    for i in (1,2,3):tap(f"StudioDuplicateQA-{i}.png")
+    if locale=="en":wait_for("3 images selected")
+    tap("Pick" if locale=="en" else "انتخاب",bottom=True)
+    wait_for("Scan setup" if locale=="en" else "تنظیم جست‌وجو",timeout=120)
+    time.sleep(4)
+
+def duplicate_studio():
+    files=seed_duplicate_fixtures()
+    hashes=[hashlib.sha256(f.read_bytes()).hexdigest() for f in files]
+    remote=["/sdcard/Pictures/StudioDuplicateQA/"+f.name for f in files]
+    def unchanged():assert [adb("shell","sha256sum",r).decode().split()[0] for r in remote]==hashes
+    unchanged()
+    open_duplicate_studio()
+    capture("60-duplicate-scan","Scan setup")
+    scroll_dialog_to("Exact copies only");tap("Exact copies only");time.sleep(4)
+    tap("Review");capture("60-duplicate-results","Detected groups")
+    scroll_dialog_to("StudioDuplicateQA-1.png")
+    raw=read_ui()
+    assert any("2 Exact copies" in n.get("text","") for n in ET.fromstring(raw).iter("node")), "Actual exact group not visible"
+    scroll_dialog_to("StudioDuplicateQA-2.png")
+    assert not find(read_ui(),"StudioDuplicateQA-3.png"), "Distinct fixture unexpectedly grouped"
+    snapshot("60-duplicate-group")
+    tap("Select all exact duplicates")
+    # Tap the recommended photo too, using actual Keep label within its native row.
+    tap("Scan");tap("Review")
+    scroll_dialog_to("StudioDuplicateQA-1.png")
+    raw=read_ui()
+    tree=ET.fromstring(raw);parents={c:p for p in tree.iter() for c in p}
+    keep=find(raw,"Keep")
+    if not keep:
+        scroll_dialog_to("StudioDuplicateQA-2.png");raw=read_ui()
+        tree=ET.fromstring(raw);parents={c:p for p in tree.iter() for c in p};keep=find(raw,"Keep")
+    # XML elements must share the same tree for ancestor lookup.
+    keep=[n for n in tree.iter("node") if n.get("text")=="Keep"]
+    assert keep,"Actual recommended copy not found"
+    node=keep[0]
+    while node is not None:
+        names=[n.get("text","") for n in node.iter("node") if re.fullmatch(r"StudioDuplicateQA-[12]\.png",n.get("text",""))]
+        if len(names)==1:break
+        node=parents.get(node)
+    assert node is not None and len(names)==1
+    recommended=names[0]
+    tap(recommended)
+    tap("Scan");tap("Review")
+    scroll_dialog_to("Protect one copy per group")
+    capture("60-duplicate-protection","Protect one copy per group")
+    assert not find(read_ui(),"Review deletion"),"Unsafe deletion action was available"
+    unchanged()
+    tap("Protect one copy per group")
+    scroll_dialog_to("Review deletion")
+    capture("60-duplicate-repaired","Review deletion")
+    tap("Review deletion")
+    capture("60-duplicate-confirm","This cannot be undone. Android may ask you to confirm deletion in a system dialog.")
+    tap("Cancel",bottom=True)
+    unchanged()
+    tap("Clear selection")
+    tap("Scan");tap("Review")
+    capture("60-duplicate-cleared","Selection review")
+    assert not find(read_ui(),"Review deletion"),"Clear selection did not clear deletion"
+    (OUT/"60-duplicate-evidence.txt").write_text("Fixture SHA-256: "+str(hashes)+"\nRecommended: "+recommended+"\nExact group, full-group protection, repair, confirmation cancellation and untouched files verified.\n")
+    print("PASS: native exact group, safe selection guard, explicit repair, cancellation and all original file hashes unchanged",flush=True)
+
+
 def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("compression-lab-studio",compression_lab_studio),("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("duplicate-studio",duplicate_studio),("compression-lab-studio",compression_lab_studio),("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
+        "gallery-duplicate": {"duplicate-studio"},
         "gallery-compression-lab": {"compression-lab-studio"},
         "gallery-privacy": {"privacy-studio"},
         "gallery-exif": {"edit-exif-studio"},

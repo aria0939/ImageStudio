@@ -96,6 +96,14 @@ data object DuplicateGrouping {
     fun selectAllExceptRecommended(groups: List<DuplicateGroup>): Set<String> =
         selectAllDuplicates(groups)
 
+    /** Never permit a selection that would remove every file in a detected group. */
+    fun fullySelectedGroups(groups: List<DuplicateGroup>, selected: Set<String>): List<DuplicateGroup> =
+        groups.filter { group -> group.items.all { it.uri in selected } }
+
+    /** Explicit repair only: keep the recommendation in endangered groups, preserving other choices. */
+    fun protectLastCopies(groups: List<DuplicateGroup>, selected: Set<String>): Set<String> =
+        selected - fullySelectedGroups(groups, selected).map { it.recommendedUri }.toSet()
+
     fun clearSelection(): Set<String> = emptySet()
 
     private suspend fun groupSimilar(

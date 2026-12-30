@@ -426,6 +426,25 @@ def compression_lab_studio(mode):
     print("PASS: Persian compression result and setup in",mode,"theme",median,flush=True)
 
 
+def duplicate_studio(mode):
+    from glass_gallery import open_duplicate_studio, seed_duplicate_fixtures
+    adb("shell","cmd","uimode","night",mode);time.sleep(2)
+    seed_duplicate_fixtures()
+    open_duplicate_studio("fa")
+    label="استودیوی تصاویر تکراری"
+    capture("60-fa-duplicate-scan-"+mode,label)
+    raw=read_ui();cx,cy=bounds(find(raw,label)[0])
+    w,h,c,rows=decode_png((OUT/("60-fa-duplicate-scan-"+mode+".png")).read_bytes())
+    assert cx>w/2,"Duplicate Studio heading not RTL"
+    samples=sorted(sum(rows[y][x*c:x*c+3])/3 for y in range(cy-6,cy+7,2) for x in range(int(w*.10),int(w*.22),3))
+    median=samples[len(samples)//2]
+    assert (median>190 if mode=="no" else median<105),(mode,median,"Duplicate Studio glass theme mismatch")
+    scroll_dialog_to("فقط کپی های دقیق");tap("فقط کپی های دقیق");time.sleep(4)
+    tap("بازبینی");capture("60-fa-duplicate-review-"+mode,"گروه‌های شناسایی‌شده")
+    scroll_dialog_to("StudioDuplicateQA-1.png")
+    capture("60-fa-duplicate-group-"+mode,"StudioDuplicateQA-1.png")
+    print("PASS: Persian duplicate scan and review in",mode,"theme",median,flush=True)
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -440,6 +459,6 @@ if __name__=="__main__":
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
     for mode in modes:
         settings_catalog(locale="fa", mode=mode)
-    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio, compression_lab_studio):
+    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio, compression_lab_studio, duplicate_studio):
         for mode in modes:
             check(mode)

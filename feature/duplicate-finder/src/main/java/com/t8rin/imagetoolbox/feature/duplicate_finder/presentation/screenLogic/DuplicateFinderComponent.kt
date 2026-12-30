@@ -113,6 +113,13 @@ class DuplicateFinderComponent @AssistedInject internal constructor(
             ?.sumOf { it.sizeBytes }
             ?: 0L
 
+    val endangeredGroupCount: Int
+        get() = DuplicateGrouping.fullySelectedGroups(groups, selectedUris).size
+
+    fun protectLastCopies() {
+        _selectedUris.update { DuplicateGrouping.protectLastCopies(groups, it) }
+    }
+
     val previewUris: List<Uri>
         get() = groups
             .flatMap(DuplicateGroup::sortedItems)
@@ -285,7 +292,7 @@ class DuplicateFinderComponent @AssistedInject internal constructor(
     }
 
     fun deleteSelected() {
-        if (selectedUris.isEmpty() || isDeleting) return
+        if (selectedUris.isEmpty() || isDeleting || isAnalyzing || endangeredGroupCount > 0) return
 
         val uris = selectedUris.toList()
         _isDeleting.value = true
@@ -348,3 +355,4 @@ class DuplicateFinderComponent @AssistedInject internal constructor(
         ): DuplicateFinderComponent
     }
 }
+

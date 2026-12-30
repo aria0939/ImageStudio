@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_duplicate_title">Duplicate Studio</string>
+    <string name="studio_duplicate_source_count">%1$d photos added</string>
+    <string name="studio_duplicate_scan">Scan</string>
+    <string name="studio_duplicate_review">Review</string>
+    <string name="studio_duplicate_scan_title">Scan setup</string>
+    <string name="studio_duplicate_scan_help">Exact copies have identical file bytes. Similar images may contain different edits.</string>
+    <string name="studio_duplicate_waiting">Start analysis to review groups.</string>
+    <string name="studio_duplicate_results_title">Detected groups</string>
+    <string name="studio_duplicate_reclaim">Potential space recovered: %1$s</string>
+    <string name="studio_duplicate_selection_title">Selection review</string>
+    <string name="studio_duplicate_review_help">Review each image before deletion, especially similar photos.</string>
+    <string name="studio_duplicate_protection_warning">Keep at least one photo in each group. %1$d groups are fully selected.</string>
+    <string name="studio_duplicate_protect">Protect one copy per group</string>
+    <string name="studio_duplicate_review_delete">Review deletion</string>
+    <string name="studio_duplicate_view_results">View detected groups</string>
+</resources>

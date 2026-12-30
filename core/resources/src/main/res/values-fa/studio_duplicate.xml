@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_duplicate_title">استودیوی تصاویر تکراری</string>
+    <string name="studio_duplicate_source_count">%1$d عکس افزوده شده</string>
+    <string name="studio_duplicate_scan">اسکن</string>
+    <string name="studio_duplicate_review">بازبینی</string>
+    <string name="studio_duplicate_scan_title">تنظیم جست‌وجو</string>
+    <string name="studio_duplicate_scan_help">کپی‌های دقیق فایل‌های کاملاً یکسان‌اند. تصاویر مشابه ممکن است ویرایش‌های متفاوت داشته باشند.</string>
+    <string name="studio_duplicate_waiting">برای بازبینی گروه‌ها جست‌وجو را آغاز کنید.</string>
+    <string name="studio_duplicate_results_title">گروه‌های شناسایی‌شده</string>
+    <string name="studio_duplicate_reclaim">فضای قابل بازیابی احتمالی: %1$s</string>
+    <string name="studio_duplicate_selection_title">بازبینی انتخاب</string>
+    <string name="studio_duplicate_review_help">پیش از حذف، هر تصویر به‌ویژه عکس‌های مشابه را بررسی کنید.</string>
+    <string name="studio_duplicate_protection_warning">حداقل یک عکس در هر گروه نگه دارید. تمام عکس‌های %1$d گروه انتخاب شده‌اند.</string>
+    <string name="studio_duplicate_protect">حفظ یک نسخه در هر گروه</string>
+    <string name="studio_duplicate_review_delete">بازبینی حذف</string>
+    <string name="studio_duplicate_view_results">مشاهدهٔ گروه‌ها</string>
+</resources>

@@ -19,18 +19,19 @@ package com.t8rin.imagetoolbox.feature.duplicate_finder.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontWeight
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
-import com.t8rin.imagetoolbox.core.resources.icons.FolderMatch
-import com.t8rin.imagetoolbox.core.resources.icons.ImageSearch
 import com.t8rin.imagetoolbox.core.ui.utils.helper.ImageUtils.rememberHumanFileSize
-import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
-import com.t8rin.imagetoolbox.core.ui.widget.preferences.PreferenceItem
 
 @Composable
 internal fun ResultSummary(
@@ -39,28 +40,25 @@ internal fun ResultSummary(
     reclaimableBytes: Long,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier,
+    GlassPanel(modifier, radius = 20.dp) {
+      Column(
+        modifier = Modifier.fillMaxWidth().padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        PreferenceItem(
-            title = stringResource(R.string.exact_copies),
-            subtitle = exactGroupCount.takeIf { it > 0 }?.toString()
-                ?: stringResource(R.string.not_found),
-            startIcon = Icons.Outlined.FolderMatch,
-            shape = ShapeDefaults.top,
-            modifier = Modifier.fillMaxWidth()
-        )
-        PreferenceItem(
-            title = stringResource(R.string.similar_images),
-            subtitle = stringResource(
-                R.string.duplicate_groups_summary,
-                similarGroupCount + exactGroupCount,
-                rememberHumanFileSize(reclaimableBytes)
-            ),
-            startIcon = Icons.Outlined.ImageSearch,
-            shape = ShapeDefaults.bottom,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Text(stringResource(R.string.studio_duplicate_results_title), style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(exactGroupCount.toString(), style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.exact_copies), style = MaterialTheme.typography.bodySmall)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(similarGroupCount.toString(), style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.similar_images), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Text(stringResource(R.string.studio_duplicate_reclaim, rememberHumanFileSize(reclaimableBytes)),
+            style = MaterialTheme.typography.bodyMedium)
     }
+  }
 }
