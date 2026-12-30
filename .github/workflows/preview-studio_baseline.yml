@@ -102,7 +102,10 @@ jobs:
               while node in parents:
                   node=parents[node]
                   rect=tuple(map(int,re.findall(r"\d+",node.get("bounds",""))))
-                  if node.get("clickable")=="true" and len(rect)==4 and rect[2]-rect[0]>75 and rect[3]-rect[1]>75:
+                  # The native gesture detector has no clickable semantics.
+                  # The PNG badge's immediate ancestor is the actual square
+                  # image cell observed in the screenshot and XML.
+                  if len(rect)==4 and 75<rect[2]-rect[0]<300 and 75<rect[3]-rect[1]<300 and abs((rect[2]-rect[0])-(rect[3]-rect[1]))<12:
                       cell=node;break
               assert cell is not None,"Native preview grid cell not found"
               x,y=g.bounds(cell);g.adb("shell","input","tap",str(x),str(y))
