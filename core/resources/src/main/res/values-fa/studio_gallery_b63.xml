@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_gallery_library">کتابخانهٔ شما</string>
+    <string name="studio_gallery_visible_files">%1$d فایل در نما</string>
+    <string name="studio_gallery_select_format">انتخاب فرمت</string>
+    <string name="studio_gallery_other_format">سایر</string>
+    <string name="studio_gallery_format_count">%1$s · %2$d</string>
+    <string name="studio_gallery_selected_partial">انتخاب‌شده: %1$d · %2$s معلوم · %3$d نامشخص</string>
+    <string name="studio_gallery_selected_size">انتخاب‌شده: %1$d · %2$s</string>
+    <string name="studio_gallery_clear_first">برای انتخاب فرمت دیگر، انتخاب‌ها را پاک کنید.</string>
+    <string name="studio_gallery_select_scope">فایل‌های هم‌فرمت همین نما را انتخاب کنید.</string>
+    <string name="studio_gallery_search_action">جستجوی گالری</string>
+    <string name="studio_gallery_sort_action">گروه‌بندی و مرتب‌سازی</string>
+    <string name="studio_gallery_selected_bytes">بایت معلوم: %1$d · اندازه نامشخص: %2$d</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_gallery_library">Your library</string>
+    <string name="studio_gallery_visible_files">%1$d files in view</string>
+    <string name="studio_gallery_select_format">Select format</string>
+    <string name="studio_gallery_other_format">Other</string>
+    <string name="studio_gallery_format_count">%1$s · %2$d</string>
+    <string name="studio_gallery_selected_partial">Selected: %1$d · %2$s known · %3$d unknown</string>
+    <string name="studio_gallery_selected_size">Selected: %1$d · %2$s</string>
+    <string name="studio_gallery_clear_first">Clear selection to choose another format.</string>
+    <string name="studio_gallery_select_scope">Select matching files from this view.</string>
+    <string name="studio_gallery_search_action">Search gallery</string>
+    <string name="studio_gallery_sort_action">Group and sort</string>
+    <string name="studio_gallery_selected_bytes">Known bytes: %1$d · Unknown sizes: %2$d</string>
+</resources>

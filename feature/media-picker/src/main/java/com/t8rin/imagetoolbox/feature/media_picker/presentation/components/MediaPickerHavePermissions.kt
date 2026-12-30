@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -224,6 +225,7 @@ internal fun MediaPickerHavePermissions(
                         mutableStateOf(false)
                     }
                     val listState = rememberLazyListState()
+                    GlassPanel(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), radius = 20.dp, surface = GlassSurface.Navigation) {
                     Row {
                         LazyRow(
                             modifier = Modifier
@@ -252,8 +254,8 @@ internal fun MediaPickerHavePermissions(
                                 val isImageVisible = showAlbumThumbnail && album.uri.isNotEmpty()
                                 EnhancedChip(
                                     selected = selected,
-                                    useAppBackground = true,
-                                    selectedColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    useAppBackground = false,
+                                    selectedColor = MaterialTheme.colorScheme.primaryContainer,
                                     unselectedColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     onClick = {
@@ -283,7 +285,7 @@ internal fun MediaPickerHavePermissions(
                                             showThumbnail = showAlbumThumbnail
                                         )
                                     },
-                                    defaultMinSize = 32.dp,
+                                    defaultMinSize = 40.dp,
                                     shape = ShapeDefaults.default
                                 )
                             }
@@ -298,6 +300,7 @@ internal fun MediaPickerHavePermissions(
                                 modifier = Modifier.rotate(rotation)
                             )
                         }
+                    }
                     }
                 }
                 AnimatedVisibility(

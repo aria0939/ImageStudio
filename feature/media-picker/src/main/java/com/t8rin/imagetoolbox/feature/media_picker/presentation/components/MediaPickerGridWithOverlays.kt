@@ -39,6 +39,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.Button
+import com.t8rin.imagetoolbox.feature.media_picker.domain.GalleryQuickSelection
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.res.pluralStringResource
 import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
@@ -151,6 +152,8 @@ internal fun MediaPickerGridWithOverlays(
     val selectedMedia = component.selectedMedia
     val inTrash = selectedAlbumIndex == Album.TRASH_ID
     val studioPick = !isGalleryMode && !inTrash
+    val galleryStudio = isGalleryMode && !inTrash
+    var galleryPanelHeight by remember { mutableStateOf(0.dp) }
     val hasTrash = albumsState.albums.any { it.id == Album.TRASH_ID && it.count > 0 }
     val isSemanticSearchEnabled by component.isSemanticSearchEnabled.collectAsStateWithLifecycle()
     val isSearchingContent by component.isSearchingContent.collectAsStateWithLifecycle()
@@ -228,6 +231,11 @@ internal fun MediaPickerGridWithOverlays(
         MediaGrouping.DateModified -> false
         else -> sortByDateTaken
     }
+    val galleryPanelVisible = galleryStudio && !isSearching && !filteredMediaState.isLoading &&
+        filteredMediaState.media.isNotEmpty()
+    val eligibleGalleryMedia = remember(filteredMediaState.media, galleryStudio) {
+        if (galleryStudio) filteredMediaState.media.distinctBy(Media::uri) else emptyList()
+    }
     val selectedUris = if (inTrash) selectedMedia.mapTo(hashSetOf()) { it.uri } else emptySet()
     val canSelectAll = inTrash && filteredMediaState.media.any { it.uri !in selectedUris }
 
@@ -261,8 +269,25 @@ internal fun MediaPickerGridWithOverlays(
                 ) + 32.dp,
                 topContentPadding = if (studioPick) {
                     if (isSearching) searchPanelHeight + 20.dp else controlsHeight + 20.dp
-                } else 0.dp
+                } else if (galleryPanelVisible) galleryPanelHeight + 8.dp else 0.dp
             )
+            if (galleryPanelVisible) {
+                GalleryStudioPanel(
+                    visibleMedia = eligibleGalleryMedia,
+                    selection = selectedMedia.toList(),
+                    canSelect = allowMultiple && !component.isMediaActionRunning && selectedMedia.isEmpty(),
+                    onSelectFormat = { format ->
+                        if (!component.isMediaActionRunning && selectedMedia.isEmpty()) {
+                            val items = GalleryQuickSelection.matching(
+                                eligibleGalleryMedia, format, Media::uri, Media::label
+                            )
+                            selectedMedia.addAll(items)
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 12.dp, vertical = 4.dp)
+                        .onSizeChanged { galleryPanelHeight = with(density) { it.height.toDp() } }
+                )
+            }
             if (studioPick) {
                 if (!isSearching) StudioSelectionDock(
                     selection = selectedMedia.toList(),
@@ -690,6 +715,7 @@ internal fun MediaPickerGridWithOverlays(
                     } else {
                         MediaSearchAndFilter(
                             component = component,
+                            galleryStudio = galleryStudio,
                             selectionActionsVisibility = selectionActionsVisibility,
                             onSearch = {
                                 onSearchingChange(true)

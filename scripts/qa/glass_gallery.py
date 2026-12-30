@@ -2844,12 +2844,104 @@ def color_studio():
     (OUT/"62-color-evidence.txt").write_text("Actual sampled colors: "+first+" "+second+"\nRetained and copied: "+second+"\nSource SHA-256: "+digest+"\n")
     print("PASS: actual native color samples, palette add/remove, copy format dialog, clipboard paste, source unchanged",flush=True)
 
+def seed_gallery_studio():
+    from PIL import Image
+    base="/sdcard/Pictures/StudioGallery63/"
+    first=OUT/"StudioGallery63-1.png";fixture_png(first,0)
+    second=OUT/"StudioGallery63-2.png";fixture_png(second,1)
+    jpeg=OUT/"StudioGalleryJPG.jpg"
+    Image.open(first).convert("RGB").save(jpeg,quality=91)
+    other=OUT/"StudioGalleryOther.png";fixture_png(other,1)
+    paths=[base+first.name,base+second.name,base+jpeg.name,"/sdcard/Pictures/StudioOther63/"+other.name]
+    adb("shell","mkdir","-p","/sdcard/Pictures/StudioGallery63","/sdcard/Pictures/StudioOther63")
+    for f,p in zip([first,second,jpeg,other],paths):
+        adb("push",str(f),p);adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+p)
+    time.sleep(3)
+    return paths
+
+def open_gallery_studio(locale="en"):
+    if locale=="en":
+        launch_home();tap("Tools",bottom=True);tap("Find a tool")
+        adb("shell","input","text","Gallery");adb("shell","input","keyevent","KEYCODE_BACK")
+        tap("Gallery",bottom=True)
+    else:
+        from glass_b30_smoke import fa_open
+        fa_open("Gallery","آلبوم عکس")
+    wait_for("StudioGallery63-1.png",timeout=60)
+    wait_for("StudioGalleryOther.png",timeout=60)
+
+def select_gallery63_album(locale="en"):
+    for _ in range(12):
+        raw=read_ui()
+        if find(raw,"StudioGallery63"):
+            tap("StudioGallery63");return
+        rects=[tuple(map(int,re.findall(r"\d+",n.get("bounds","")))) for n in ET.fromstring(raw).iter("node") if n.get("scrollable")=="true"]
+        rows=[r for r in rects if len(r)==4 and r[2]-r[0]>180 and r[3]-r[1]<180 and r[1]<300]
+        assert rows,"Native album rail missing"
+        l,t,r,b=rows[0];y=(t+b)//2
+        a=l+20;z=r-20
+        if locale=="en":a,z=z,a
+        adb("shell","input","swipe",str(a),str(y),str(z),str(y),"500")
+        time.sleep(1)
+    raise AssertionError("Gallery test album not reachable on native rail")
+
+def choose_gallery_png(locale="en"):
+    tap("Select format" if locale=="en" else "انتخاب فرمت")
+    for _ in range(10):
+        raw=read_ui()
+        nodes=[n for n in ET.fromstring(raw).iter("node") if re.fullmatch(r"PNG\s*·\s*[2۲]",n.get("text",""))]
+        if nodes:break
+        time.sleep(1)
+    else:raise AssertionError("Native format menu missing exact two PNGs")
+    snapshot("63-gallery-format-menu-"+locale)
+    x,y=bounds(nodes[0]);adb("shell","input","tap",str(x),str(y))
+    time.sleep(2)
+
+def assert_gallery_selection(locale="en"):
+    raw=read_ui()
+    nodes=list(ET.fromstring(raw).iter("node"))
+    summary=[n.get("text","") for n in nodes if re.match(r"Selected: 2 ·|انتخاب‌شده: [2۲] ·",n.get("text",""))]
+    assert len(summary)==1,("Expected actual two selected files and byte count",summary)
+    # Native ordered selection badges should be on both PNGs, not JPEG.
+    for name,want in [("StudioGallery63-1.png",True),("StudioGallery63-2.png",True),("StudioGalleryJPG.jpg",False)]:
+        tile=find(raw,name)[0]
+        l,t,r,b=map(int,re.findall(r"\d+",tile.get("bounds","")))
+        badges=[n for n in nodes if n.get("text") in ("1","2","۱","۲") and l<=bounds(n)[0]<=r and t<=bounds(n)[1]<=b]
+        assert bool(badges)==want,(name,want,[n.get("text") for n in badges])
+    return summary[0]
+
+def gallery_studio():
+    paths=seed_gallery_studio();original=adb("shell","sha256sum",*paths)
+    open_gallery_studio()
+    capture("63-gallery-all","Your library")
+    select_gallery63_album();wait_for("3 files in view")
+    assert not find(read_ui(),"StudioGalleryOther.png")
+    capture("63-gallery-album","3 files in view")
+    # Native full-screen preview still opens and returns.
+    tap("StudioGallery63-1.png");time.sleep(2);snapshot("63-gallery-preview")
+    adb("shell","input","keyevent","KEYCODE_BACK");wait_for("Select format")
+    choose_gallery_png()
+    summary=assert_gallery_selection();snapshot("63-gallery-selection")
+    expected_bytes=sum(int(adb("shell","stat","-c","%s",p).decode().strip()) for p in paths[:2])
+    assert find(read_ui(),f"Known bytes: {expected_bytes} · Unknown sizes: 0"),"Native selected byte sum is incorrect"
+    assert find(read_ui(),"Pick"),"Native Pick action missing"
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    wait_for("Select format")
+    tap("All");wait_for("StudioGalleryOther.png")
+    # Search and sorting still operate through their existing native controls.
+    tap("Group and sort");wait_for("Grouping and sorting");snapshot("63-gallery-sort")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    assert adb("shell","sha256sum",*paths)==original,"Gallery changed original files"
+    (OUT/"63-gallery-evidence.txt").write_text(summary+"\nSelected exact bytes: "+str(expected_bytes)+"\nActual scoped PNG selection: StudioGallery63-1.png + StudioGallery63-2.png; JPG excluded\n"+original.decode())
+    print("PASS: Gallery scoped native format selection, actual selection badges/size, album/preview/sort, sources unchanged",flush=True)
+
 def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("color-studio",color_studio),("ocr-studio",ocr_studio),("duplicate-studio",duplicate_studio),("compression-lab-studio",compression_lab_studio),("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("gallery-studio",gallery_studio),("color-studio",color_studio),("ocr-studio",ocr_studio),("duplicate-studio",duplicate_studio),("compression-lab-studio",compression_lab_studio),("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
+        "gallery-browse": {"gallery-studio"},
         "gallery-color": {"color-studio"},
         "gallery-ocr": {"ocr-studio"},
         "gallery-duplicate": {"duplicate-studio"},

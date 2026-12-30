@@ -75,6 +75,7 @@ import com.t8rin.imagetoolbox.core.settings.presentation.provider.LocalSettingsS
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.enhancedFlingBehavior
 import com.t8rin.imagetoolbox.core.ui.widget.enhanced.longPress
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.dragHandler
+import com.t8rin.imagetoolbox.feature.media_picker.domain.model.Album
 import com.t8rin.imagetoolbox.feature.media_picker.domain.model.Media
 import com.t8rin.imagetoolbox.feature.media_picker.domain.model.MediaAction
 import com.t8rin.imagetoolbox.feature.media_picker.domain.model.MediaItem
@@ -164,12 +165,13 @@ internal fun BoxScope.MediaPickerGrid(
         state.mappedMedia.any { it is MediaItem.Header }
     }
     val adaptiveCellSize = 100.dp
-    val spacing = 5.dp
+    val galleryGutter = if (isGalleryMode && albumId != Album.TRASH_ID) 10.dp else 0.dp
+    val spacing = if (galleryGutter > 0.dp) 8.dp else 5.dp
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize().padding(top = topContentPadding)) {
         val gridWidth = constraints.maxWidth - with(density) {
             (cutout.calculateStartPadding(layoutDirection) +
-                    cutout.calculateEndPadding(layoutDirection)).roundToPx()
+                    cutout.calculateEndPadding(layoutDirection) + galleryGutter * 2).roundToPx()
         }
         val spacingPx = with(density) { spacing.roundToPx() }
         val columnCount = if (columns > 0) columns else with(density) {
@@ -215,8 +217,8 @@ internal fun BoxScope.MediaPickerGrid(
                 .fillMaxSize()
                 .clipToBounds()
                 .padding(
-                    start = cutout.calculateStartPadding(layoutDirection),
-                    end = cutout.calculateEndPadding(layoutDirection)
+                    start = cutout.calculateStartPadding(layoutDirection) + galleryGutter,
+                    end = cutout.calculateEndPadding(layoutDirection) + galleryGutter
                 )
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -346,7 +348,7 @@ internal fun BoxScope.MediaPickerGrid(
 
                         MediaImage(
                             modifier = Modifier
-                                .then(Modifier.clip(RoundedCornerShape(10.dp))
+                                .then(Modifier.clip(RoundedCornerShape(if (galleryGutter > 0.dp) 15.dp else 10.dp))
                                     .semantics { contentDescription = item.media.label })
                                 .animateItem(
                                     fadeInSpec = null,

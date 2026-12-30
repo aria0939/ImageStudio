@@ -30,6 +30,9 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -108,7 +111,8 @@ internal fun MediaSearchAndFilter(
     component: MediaPickerComponent,
     selectionActionsVisibility: MutableTransitionState<Boolean>,
     onSearch: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    galleryStudio: Boolean = false
 ) {
     val settings by component.displaySettings.collectAsStateWithLifecycle()
     val albumsState by component.albumsState.collectAsStateWithLifecycle()
@@ -136,11 +140,18 @@ internal fun MediaSearchAndFilter(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             maxItemsInEachRow = if (stackActions) 1 else Int.MAX_VALUE
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(
+                modifier = if (galleryStudio) Modifier
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
+                    .padding(3.dp) else Modifier,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 EnhancedIconButton(
                     onClick = onSearch,
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    modifier = Modifier.size(width = 38.dp, height = 48.dp),
+                    modifier = Modifier.size(width = if (galleryStudio && !showSelectionActions) 48.dp else 38.dp, height = 48.dp),
                     shape = ShapeDefaults.byIndex(
                         index = 0,
                         size = buttonCount,
@@ -149,7 +160,7 @@ internal fun MediaSearchAndFilter(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Search,
-                        contentDescription = null
+                        contentDescription = if (galleryStudio) stringResource(R.string.studio_gallery_search_action) else null
                     )
                 }
                 EnhancedIconButton(
@@ -164,7 +175,7 @@ internal fun MediaSearchAndFilter(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.FilterAlt,
-                        contentDescription = null
+                        contentDescription = if (galleryStudio) stringResource(R.string.studio_gallery_sort_action) else null
                     )
                 }
                 AnimatedVisibility(

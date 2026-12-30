@@ -480,6 +480,24 @@ def color_studio(mode):
     tap("نمونه");capture("62-fa-color-return-"+mode,label)
     print("PASS: Persian RTL Color Studio and actual hex in",mode,"theme",flush=True)
 
+def gallery_studio(mode):
+    from glass_gallery import seed_gallery_studio, open_gallery_studio, select_gallery63_album, choose_gallery_png, assert_gallery_selection
+    adb("shell","cmd","uimode","night",mode);time.sleep(2)
+    paths=seed_gallery_studio();original=adb("shell","sha256sum",*paths)
+    open_gallery_studio("fa")
+    capture("63-fa-gallery-all-"+mode,"کتابخانهٔ شما")
+    raw=read_ui();cx,cy=bounds(find(raw,"کتابخانهٔ شما")[0])
+    w,h,c,rows=decode_png((OUT/("63-fa-gallery-all-"+mode+".png")).read_bytes())
+    assert cx>w/2,"Gallery header is not RTL"
+    select_gallery63_album("fa");wait_for("StudioGalleryJPG.jpg")
+    assert not find(read_ui(),"StudioGalleryOther.png")
+    choose_gallery_png("fa")
+    assert_gallery_selection("fa")
+    snapshot("63-fa-gallery-selection-"+mode)
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    assert adb("shell","sha256sum",*paths)==original
+    print("PASS: Persian RTL Gallery actual scoped PNG selection in",mode,"theme",flush=True)
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -494,6 +512,6 @@ if __name__=="__main__":
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
     for mode in modes:
         settings_catalog(locale="fa", mode=mode)
-    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio, compression_lab_studio, duplicate_studio, ocr_studio, color_studio):
+    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio, compression_lab_studio, duplicate_studio, ocr_studio, color_studio, gallery_studio):
         for mode in modes:
             check(mode)
