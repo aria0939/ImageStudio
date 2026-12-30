@@ -67,7 +67,8 @@ fun ImagePreviewGrid(
     contentPadding: PaddingValues? = null,
     isSelectable: Boolean = false,
     initialShowImagePreviewDialog: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    syncExternalSelection: Boolean = false
 ) {
     val imagePicker = rememberImagePicker { uriList: List<Uri> ->
         val uris = (data ?: emptyList()).toMutableList()
@@ -167,7 +168,8 @@ fun ImagePreviewGrid(
             }
         } else null,
         isContentAlignToCenter = false,
-        enableSelection = isSelectable
+        enableSelection = isSelectable,
+        syncExternalSelection = syncExternalSelection
     )
 
     ImagePager(

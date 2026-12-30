@@ -60,6 +60,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -113,7 +115,8 @@ fun ImagesPreviewWithSelection(
     isContentAlignToCenter: Boolean = true,
     contentScale: ContentScale = ContentScale.Crop,
     enableSelection: Boolean = true,
-    modifier: Modifier? = null
+    modifier: Modifier? = null,
+    syncExternalSelection: Boolean = false
 ) {
     val state = rememberLazyGridState()
 
@@ -131,7 +134,7 @@ fun ImagesPreviewWithSelection(
     }
 
     LaunchedEffect(imageFrames, selectedItems) {
-        if (imageFrames !is ImageFrames.ManualSelection || selectedItems.isEmpty()) {
+        if (syncExternalSelection || imageFrames !is ImageFrames.ManualSelection || selectedItems.isEmpty()) {
             privateSelectedItems.value = selectedItems
         }
     }
@@ -226,9 +229,11 @@ fun ImagesPreviewWithSelection(
                             index + 1 in privateSelectedItems.value
                         }
                     }
+                    val itemSelected = selected
                     ImageItem(
-                        selected = selected,
+                        selected = itemSelected,
                         modifier = Modifier
+                            .then(if (syncExternalSelection) Modifier.semantics { this.selected = itemSelected } else Modifier)
                             .fillMaxSize()
                             .aspectRatio(1f),
                         index = index,
@@ -286,9 +291,11 @@ fun ImagesPreviewWithSelection(
                             index + 1 in privateSelectedItems.value
                         }
                     }
+                    val itemSelected = selected
                     ImageItem(
-                        selected = selected,
+                        selected = itemSelected,
                         modifier = Modifier
+                            .then(if (syncExternalSelection) Modifier.semantics { this.selected = itemSelected } else Modifier)
                             .fillMaxSize()
                             .aspectRatio(1f),
                         index = index,

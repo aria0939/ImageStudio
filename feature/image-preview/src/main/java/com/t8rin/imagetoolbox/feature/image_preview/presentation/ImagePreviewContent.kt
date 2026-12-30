@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.t8rin.imagetoolbox.core.domain.image.model.ImageFrames
 import com.t8rin.imagetoolbox.core.resources.Icons
@@ -210,7 +211,7 @@ fun ImagePreviewContent(component: ImagePreviewComponent) {
                                                 info.dimensions?.let { size ->
                                                     if (size.width > 0 && size.height > 0) Text(
                                                         stringResource(R.string.studio_inspect_dimensions, size.width, size.height),
-                                                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold
+                                                        style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr), fontWeight = FontWeight.SemiBold
                                                     )
                                                 }
                                             }
@@ -273,7 +274,8 @@ fun ImagePreviewContent(component: ImagePreviewComponent) {
                                 contentPadding = PaddingValues(12.dp),
                                 verticalCellSize = if (compactGrid) 105.dp else 150.dp,
                                 horizontalCellSize = if (compactGrid) 105.dp else 150.dp,
-                                isSelectable = true
+                                isSelectable = true,
+                                syncExternalSelection = true
                             )
                         }
                     }
