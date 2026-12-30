@@ -53,10 +53,10 @@ internal fun PickColorFromImageTopAppBar(
 ) {
     val colorName = remember(color) { ColorNameParser.parseColorName(color) }
     StudioWorkspaceHeader(
-        title = { Text(stringResource(R.string.pick_color)) },
+        title = { Text(stringResource(R.string.studio_color_title)) },
         onBack = onGoBack,
         actions = { if (bitmap != null && isPortrait) magnifierButton() },
-        below = if (bitmap != null) {
+        below = if (bitmap != null && !isPortrait) {
             {
                 GlassPanel(Modifier.fillMaxWidth(), radius = 18.dp, surface = GlassSurface.Hero) {
                     Row(

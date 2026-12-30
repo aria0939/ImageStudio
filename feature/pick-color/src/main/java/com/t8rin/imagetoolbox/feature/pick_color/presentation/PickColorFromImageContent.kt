@@ -183,6 +183,11 @@ fun PickColorFromImageContent(
                 magnifierButton = magnifierButton,
                 switch = switch,
                 color = displayColor,
+                hasSample = component.color != Color.Unspecified,
+                samples = component.samples,
+                onAddSample = { component.addSample() },
+                onRemoveSample = component::removeSample,
+                onCopyColor = { showColorCopyDialog = true },
                 contentPadding = contentPadding
             )
         }

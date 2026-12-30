@@ -464,6 +464,22 @@ def ocr_studio(mode):
     tap("متن");capture("61-fa-ocr-return-"+mode,label)
     print("PASS: Persian RTL studio tabs and actual English OCR fixture in",mode,"theme",median,flush=True)
 
+def color_studio(mode):
+    from glass_gallery import seed_color_fixture, open_color_studio, sample_color_patch
+    adb("shell","cmd","uimode","night",mode);time.sleep(2)
+    seed_color_fixture();open_color_studio("fa")
+    expected=sample_color_patch((220,48,76))
+    label="رنگ نمونه‌برداری‌شده"
+    capture("62-fa-color-sample-"+mode,label)
+    raw=read_ui();cx,cy=bounds(find(raw,label)[0])
+    w,h,c,rows=decode_png((OUT/("62-fa-color-sample-"+mode+".png")).read_bytes())
+    assert cx>w/2,"Color Studio sampled heading not RTL"
+    tap("افزودن به پالت");tap("پالت")
+    capture("62-fa-color-palette-"+mode,"کپی پالت")
+    assert find(read_ui(),expected),"Real sampled color missing in Persian palette"
+    tap("نمونه");capture("62-fa-color-return-"+mode,label)
+    print("PASS: Persian RTL Color Studio and actual hex in",mode,"theme",flush=True)
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -478,6 +494,6 @@ if __name__=="__main__":
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
     for mode in modes:
         settings_catalog(locale="fa", mode=mode)
-    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio, compression_lab_studio, duplicate_studio, ocr_studio):
+    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio, compression_lab_studio, duplicate_studio, ocr_studio, color_studio):
         for mode in modes:
             check(mode)

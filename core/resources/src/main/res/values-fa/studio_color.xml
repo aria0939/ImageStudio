@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_color_title">استودیوی رنگ</string>
+    <string name="studio_color_sample">نمونه</string>
+    <string name="studio_color_palette">پالت</string>
+    <string name="studio_color_current">رنگ نمونه‌برداری‌شده</string>
+    <string name="studio_color_touch">تصویر را لمس کنید</string>
+    <string name="studio_color_add">افزودن به پالت</string>
+    <string name="studio_color_count">%1$d از %2$d رنگ ثبت شده</string>
+    <string name="studio_color_empty">رنگی از تصویر بردارید و به این پالت اضافه کنید.</string>
+    <string name="studio_color_remove">حذف %1$s</string>
+    <string name="studio_color_remove_short">حذف</string>
+    <string name="studio_color_copy_palette">کپی پالت</string>
+    <string name="studio_color_copied">پالت کپی شد</string>
+</resources>

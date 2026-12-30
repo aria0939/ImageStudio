@@ -2757,12 +2757,100 @@ def ocr_studio():
     print("PASS: actual Tesseract text, native edit, spacing cleanup and undo, edited TXT byte readback; document unchanged",flush=True)
 
 
+def seed_color_fixture():
+    from PIL import Image,ImageDraw
+    fixture=OUT/"StudioColorQA.png"
+    img=Image.new("RGB",(900,600));draw=ImageDraw.Draw(img)
+    for i,rgb in enumerate([(220,48,76),(42,180,112),(40,110,220)]):
+        draw.rectangle((i*300,0,(i+1)*300-1,599),fill=rgb)
+    img.save(fixture)
+    remote="/sdcard/Pictures/StudioColorQA/"+fixture.name
+    adb("shell","mkdir","-p","/sdcard/Pictures/StudioColorQA")
+    adb("push",str(fixture),remote)
+    adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+remote)
+    time.sleep(3)
+    return fixture,remote
+
+def open_color_studio(locale="en"):
+    if locale=="en":
+        launch_home();tap("Tools",bottom=True);wait_for("Find a tool")
+        if not find(read_ui(),"Color Picker"):
+            tap("Find a tool");adb("shell","input","text","Color%sPicker");adb("shell","input","keyevent","KEYCODE_BACK")
+        tap("Color Picker",bottom=True)
+    else:
+        from glass_b30_smoke import fa_open
+        fa_open("Color Picker","انتخابگر رنگ")
+    time.sleep(3)
+    raw=read_ui();name="StudioColorQA.png"
+    if not find(raw,name):
+        snapshot("62-color-intake-"+locale)
+        for label in ("Pick Image","Pick image to start","Choose photos","تصویر را انتخاب کنید","انتخاب عکس‌ها"):
+            if find(raw,label):
+                tap(label,bottom=True);break
+    raw=read_ui()
+    if not find(raw,name) or any(bounds(n)[1]>640 for n in find(raw,name)):
+        album="Album" if locale=="en" else "آلبوم"
+        if find(raw,album):tap(album);tap("StudioColorQA")
+    wait_for(name);tap(name);tap("Pick" if locale=="en" else "انتخاب",bottom=True)
+    wait_for("Add to palette" if locale=="en" else "افزودن به پالت",timeout=120)
+
+def sample_color_patch(rgb):
+    from PIL import Image
+    import io
+    screen=Image.open(io.BytesIO(adb("exec-out","screencap","-p"))).convert("RGB")
+    pts=[(x,y) for y in range(int(screen.height*.14),int(screen.height*.65),3)
+         for x in range(10,screen.width-10,3) if screen.getpixel((x,y))==rgb]
+    assert len(pts)>120,("Displayed sample patch missing",rgb,len(pts))
+    xs=sorted(x for x,y in pts);ys=sorted(y for x,y in pts)
+    x=xs[len(xs)//2];y=ys[len(ys)//2]
+    assert screen.getpixel((x,y))==rgb
+    adb("shell","input","swipe",str(x),str(y),str(x+5),str(y+5),"250")
+    expected="#%02X%02X%02X"%rgb
+    wait_for(expected,timeout=30)
+    return expected
+
+def color_studio():
+    fixture,remote=seed_color_fixture()
+    digest=hashlib.sha256(fixture.read_bytes()).hexdigest()
+    assert adb("shell","sha256sum",remote).decode().split()[0]==digest
+    open_color_studio()
+    first=sample_color_patch((220,48,76))
+    capture("62-color-sample","Sampled color")
+    tap("Add to palette")
+    second=sample_color_patch((42,180,112));tap("Add to palette")
+    tap("Palette");capture("62-color-palette","2 / 12 colors collected")
+    assert find(read_ui(),first) and find(read_ui(),second),"Actual samples missing"
+    tap("Sample");assert find(read_ui(),second)
+    # Native original per-color copy formats remain accessible.
+    tap("Copy",bottom=True);wait_for("Copy color as");snapshot("62-color-native-copy")
+    assert find(read_ui(),"HEX") and find(read_ui(),"RGB")
+    tap("Close",bottom=True)
+    tap("Palette");wait_for("2 / 12 colors collected")
+    tap("Remove "+first);wait_for("1 / 12 colors collected")
+    assert not find(read_ui(),first) and find(read_ui(),second)
+    capture("62-color-retained","Copy palette")
+    tap("Copy palette")
+    time.sleep(3)
+    # Verify actual clipboard by pasting it into a fresh native search field.
+    launch_home();tap("Tools",bottom=True);wait_for("Find a tool");tap("Find a tool")
+    adb("shell","input","keyevent","KEYCODE_PASTE")
+    for _ in range(12):
+        raw=read_ui()
+        if any(n.get("class")=="android.widget.EditText" and n.get("text")==second for n in ET.fromstring(raw).iter("node")):break
+        time.sleep(1)
+    else:raise AssertionError("Native clipboard paste did not return the retained palette color")
+    snapshot("62-color-clipboard")
+    assert adb("shell","sha256sum",remote).decode().split()[0]==digest,"Source image changed"
+    (OUT/"62-color-evidence.txt").write_text("Actual sampled colors: "+first+" "+second+"\nRetained and copied: "+second+"\nSource SHA-256: "+digest+"\n")
+    print("PASS: actual native color samples, palette add/remove, copy format dialog, clipboard paste, source unchanged",flush=True)
+
 def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("ocr-studio",ocr_studio),("duplicate-studio",duplicate_studio),("compression-lab-studio",compression_lab_studio),("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("color-studio",color_studio),("ocr-studio",ocr_studio),("duplicate-studio",duplicate_studio),("compression-lab-studio",compression_lab_studio),("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
+        "gallery-color": {"color-studio"},
         "gallery-ocr": {"ocr-studio"},
         "gallery-duplicate": {"duplicate-studio"},
         "gallery-compression-lab": {"compression-lab-studio"},

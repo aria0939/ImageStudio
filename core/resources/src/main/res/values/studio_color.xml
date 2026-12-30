@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_color_title">Color Studio</string>
+    <string name="studio_color_sample">Sample</string>
+    <string name="studio_color_palette">Palette</string>
+    <string name="studio_color_current">Sampled color</string>
+    <string name="studio_color_touch">Touch the image</string>
+    <string name="studio_color_add">Add to palette</string>
+    <string name="studio_color_count">%1$d / %2$d colors collected</string>
+    <string name="studio_color_empty">Sample a color from the image and add it here.</string>
+    <string name="studio_color_remove">Remove %1$s</string>
+    <string name="studio_color_remove_short">Remove</string>
+    <string name="studio_color_copy_palette">Copy palette</string>
+    <string name="studio_color_copied">Palette copied</string>
+</resources>

@@ -68,6 +68,8 @@ import com.t8rin.imagetoolbox.core.ui.widget.image.ImageNotPickedWidget
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.ShapeDefaults
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.container
 import com.t8rin.imagetoolbox.core.ui.widget.modifier.transparencyChecker
+import com.t8rin.imagetoolbox.core.ui.theme.GlassPanel
+import com.t8rin.imagetoolbox.core.ui.theme.GlassSurface
 
 @Composable
 internal fun PickColorFromImageContentImpl(
@@ -80,6 +82,11 @@ internal fun PickColorFromImageContentImpl(
     switch: @Composable () -> Unit,
     onOneTimePickImage: () -> Unit,
     color: Color,
+    hasSample: Boolean,
+    samples: List<Int>,
+    onAddSample: () -> Unit,
+    onRemoveSample: (Int) -> Unit,
+    onCopyColor: () -> Unit,
     contentPadding: PaddingValues
 ) {
     val settingsState = LocalSettingsState.current
@@ -91,32 +98,23 @@ internal fun PickColorFromImageContentImpl(
     ) {
         bitmap?.let {
             if (isPortrait) {
-                AnimatedContent(
-                    targetState = it
-                ) { bitmap ->
-                    ImageColorDetector(
-                        filterQuality = FilterQuality.Default,
-                        panEnabled = panEnabled,
-                        imageBitmap = bitmap.asImageBitmap(),
-                        color = color,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(16.dp)
-                            .windowInsetsPadding(
-                                WindowInsets.navigationBars
-                                    .only(WindowInsetsSides.Bottom)
-                                    .union(WindowInsets.displayCutout)
+                Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassPanel(Modifier.weight(1f).fillMaxWidth(), radius = 20.dp, surface = GlassSurface.Hero) {
+                        AnimatedContent(targetState = it, modifier = Modifier.fillMaxSize()) { bitmap ->
+                            ImageColorDetector(
+                                filterQuality = FilterQuality.Default,
+                                panEnabled = panEnabled,
+                                imageBitmap = bitmap.asImageBitmap(),
+                                color = color,
+                                modifier = Modifier.fillMaxSize().padding(6.dp).clip(ShapeDefaults.small).transparencyChecker(),
+                                isMagnifierEnabled = settingsState.magnifierEnabled,
+                                magnifierDotColor = settingsState.activeMagnifierDotColor,
+                                magnifierDotSize = settingsState.magnifierDotSize,
+                                onColorChange = onColorChange
                             )
-                            .container(resultPadding = 8.dp)
-                            .clip(
-                                ShapeDefaults.small
-                            )
-                            .transparencyChecker(),
-                        isMagnifierEnabled = settingsState.magnifierEnabled,
-                        magnifierDotColor = settingsState.activeMagnifierDotColor,
-                        magnifierDotSize = settingsState.magnifierDotSize,
-                        onColorChange = onColorChange
-                    )
+                        }
+                    }
+                    ColorSamplePanel(color, hasSample, samples, onAddSample, onRemoveSample, onCopyColor)
                 }
             } else {
                 Row {
@@ -166,16 +164,20 @@ internal fun PickColorFromImageContentImpl(
                                 resultPadding = 0.dp
                             )
                             .fillMaxHeight()
-                            .padding(horizontal = 20.dp)
+                            .enhancedVerticalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp)
                             .padding(
                                 end = WindowInsets.displayCutout
                                     .asPaddingValues()
                                     .calculateEndPadding(direction)
                             )
-                            .navigationBarsPadding(),
+                            .navigationBarsPadding()
+                            .weight(0.65f),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
+                        ColorSamplePanel(color, hasSample, samples, onAddSample, onRemoveSample, onCopyColor)
+                        Spacer(modifier = Modifier.height(8.dp))
                         magnifierButton()
                         Spacer(modifier = Modifier.height(8.dp))
                         switch()

@@ -24,6 +24,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.graphics.toArgb
+import com.t8rin.imagetoolbox.feature.pick_color.domain.SamplePalette
 import com.arkivanov.decompose.ComponentContext
 import com.t8rin.imagetoolbox.core.domain.coroutines.DispatchersHolder
 import com.t8rin.imagetoolbox.core.domain.image.ImageGetter
@@ -53,6 +55,16 @@ class PickColorFromImageComponent @AssistedInject internal constructor(
 
     private val _color: MutableState<Color> = mutableStateOf(Color.Unspecified)
     val color: Color by _color
+    private val _samples = mutableStateOf<List<Int>>(emptyList())
+    val samples: List<Int> by _samples
+
+    fun addSample() {
+        if (color != Color.Unspecified) _samples.value = SamplePalette.add(samples, color.toArgb())
+    }
+
+    fun removeSample(argb: Int) {
+        _samples.value = SamplePalette.remove(samples, argb)
+    }
 
     private val _uri = mutableStateOf<Uri?>(null)
 
@@ -62,10 +74,12 @@ class PickColorFromImageComponent @AssistedInject internal constructor(
         _uri.value = uri
         componentScope.launch {
             runSuspendCatching {
-                _bitmap.value = imageGetter.getImage(
+                val picked = imageGetter.getImage(
                     data = uri,
                     size = 4000
                 )
+                _color.value = Color.Unspecified
+                _bitmap.value = picked
             }.onFailure(AppToastHost::showFailureToast)
         }
     }
