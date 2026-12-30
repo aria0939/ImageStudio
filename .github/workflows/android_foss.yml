@@ -70,6 +70,7 @@ jobs:
           bash ./gradlew :feature:batch-rename:testFossDebugUnitTest --tests "*FilenamePatternResolverTest" --no-daemon --build-cache --max-workers=3
           bash ./gradlew :feature:delete-exif:testFossDebugUnitTest --tests "*ExifRemovalPresetTest" --no-daemon --build-cache --max-workers=3
           bash ./gradlew :feature:compression-lab:testFossDebugUnitTest --tests "*BenchmarkRankingTest" --no-daemon --build-cache --max-workers=3
+          bash ./gradlew :feature:duplicate-finder:testFossDebugUnitTest --tests "*DuplicateFinderDomainTest" --no-daemon --build-cache --max-workers=3
 
       - name: Upload Ready to Upload unit test reports
         if: always()
@@ -86,6 +87,7 @@ jobs:
             feature/batch-rename/build/test-results/
             feature/delete-exif/build/test-results/
             feature/compression-lab/build/test-results/
+            feature/duplicate-finder/build/test-results/
           if-no-files-found: warn
           retention-days: 7
 
@@ -307,6 +309,7 @@ jobs:
           boot_emulator "$RUNNER_TEMP/imagestudio-emulator.log"
           bash ./gradlew :feature:weight-resize:connectedFossDebugAndroidTest --no-daemon --build-cache --max-workers=2 -Pandroid.testInstrumentationRunnerArguments.class=com.t8rin.imagetoolbox.feature.weight_resize.data.BatchBackgroundProcessorInstrumentedTest
           bash ./gradlew :core:ui:connectedFossDebugAndroidTest --no-daemon --build-cache --max-workers=2 -Pandroid.testInstrumentationRunnerArguments.class=com.t8rin.imagetoolbox.core.ui.theme.GlassProcessingTest,com.t8rin.imagetoolbox.core.ui.utils.navigation.ScreenShortcutTest
+          bash ./gradlew :feature:duplicate-finder:connectedFossDebugAndroidTest --no-daemon --build-cache --max-workers=2 -Pandroid.testInstrumentationRunnerArguments.class=com.t8rin.imagetoolbox.feature.duplicate_finder.presentation.screenLogic.DuplicateFinderComponentTest
           mkdir -p "$RUNNER_TEMP/imagestudio-visual-qa"
           qa="$RUNNER_TEMP/imagestudio-visual-qa"
           apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
@@ -347,6 +350,8 @@ jobs:
             feature/weight-resize/build/outputs/androidTest-results/
             core/ui/build/reports/androidTests/
             core/ui/build/outputs/androidTest-results/
+            feature/duplicate-finder/build/reports/androidTests/
+            feature/duplicate-finder/build/outputs/androidTest-results/
             ${{ runner.temp }}/imagestudio-emulator*.log
             ${{ runner.temp }}/imagestudio-visual-qa/
           if-no-files-found: warn
