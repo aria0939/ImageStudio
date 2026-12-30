@@ -93,7 +93,13 @@ jobs:
               g.launch_home()
               g.tap("Tools",bottom=True)
               g.wait_for("Find a tool")
-              g.find_action("OCR (recognize text)")
+              # Search by the plain OCR token, then select the exact native title.
+              # Android input text treats unquoted parentheses as shell syntax.
+              if not g.find(g.read_ui(),"OCR (recognize text)"):
+                  g.tap("Find a tool")
+                  g.adb("shell","input","text","OCR")
+                  g.adb("shell","input","keyevent","KEYCODE_BACK")
+              g.tap("OCR (recognize text)",bottom=True)
               time.sleep(3)
               raw=g.read_ui()
               if not g.find(raw,fixture.name):
