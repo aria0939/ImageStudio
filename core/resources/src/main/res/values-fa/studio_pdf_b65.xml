@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_pdf_pinned">سنجاق‌شده‌ها</string>
+    <string name="studio_pdf_pinned_count">ابزارهای سنجاق‌شده · %1$d</string>
+    <string name="studio_pdf_pin_hint">ابزارهای پرکاربرد پی‌دی‌اف را از فهرست سنجاق کنید. میان‌برها در همین دستگاه ذخیره می‌شوند.</string>
+    <string name="studio_pdf_browse_tools">مرور ابزارهای پی‌دی‌اف</string>
+    <string name="studio_pdf_pin_tool">سنجاق کردن %1$s</string>
+    <string name="studio_pdf_unpin_tool">برداشتن سنجاق %1$s</string>
+    <string name="studio_pdf_quick_selection">انتخاب سریع</string>
+    <string name="studio_pdf_remove_even">حذف صفحات زوج</string>
+    <string name="studio_pdf_remove_odd">حذف صفحات فرد</string>
+</resources>

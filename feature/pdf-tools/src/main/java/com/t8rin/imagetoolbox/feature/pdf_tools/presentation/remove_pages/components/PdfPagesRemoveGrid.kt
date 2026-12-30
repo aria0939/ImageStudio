@@ -70,6 +70,7 @@ internal fun PdfPagesRemoveGrid(
     pagesCount: Int
 ) {
     var showPageSelector by rememberSaveable { mutableStateOf(false) }
+    var showQuickSelection by remember { mutableStateOf(false) }
     val removedCount = pagesToDelete.distinct().count { it in 0 until pagesCount }
     val keptCount = (pagesCount - removedCount).coerceAtLeast(0)
     val maxGridHeight = if (coerceHeight) LocalWindowInfo.current.containerDpSize.height * 0.56f else 500.dp
@@ -100,10 +101,24 @@ internal fun PdfPagesRemoveGrid(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    OutlinedButton(onClick = { showPageSelector = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Icon(Icons.Rounded.Pages, null, Modifier.size(19.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.manually))
+                    Box {
+                        OutlinedButton(onClick = { showQuickSelection = true }, enabled = pagesCount > 0, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.studio_pdf_quick_selection))
+                        }
+                        DropdownMenu(expanded = showQuickSelection, onDismissRequest = { showQuickSelection = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.manually)) }, onClick = {
+                                showQuickSelection = false
+                                showPageSelector = true
+                            })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.studio_pdf_remove_even)) }, enabled = pagesCount > 1, onClick = {
+                                showQuickSelection = false
+                                onUpdatePages((0 until pagesCount).filter { (it + 1) % 2 == 0 })
+                            })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.studio_pdf_remove_odd)) }, enabled = pagesCount > 1, onClick = {
+                                showQuickSelection = false
+                                onUpdatePages((0 until pagesCount).filter { (it + 1) % 2 != 0 })
+                            })
+                        }
                     }
                     TextButton(onClick = onClearAll, enabled = removedCount > 0, modifier = Modifier.heightIn(min = 48.dp)) {
                         Icon(Icons.Rounded.Restore, null, Modifier.size(19.dp))

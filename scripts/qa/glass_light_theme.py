@@ -514,6 +514,23 @@ def image_preview_studio(mode):
     assert adb("shell","sha256sum",*paths)==original
     print("PASS: Persian RTL Preview actual portrait selection and exact dimensions in",mode,"theme",flush=True)
 
+def pdf_pin_studio(mode):
+    from glass_b30_smoke import fa_home
+    adb("shell","cmd","uimode","night",mode);time.sleep(2)
+    fa_home();tap("استودیو پی‌دی‌اف")
+    tap("سنجاق‌شده‌ها")
+    capture("65-fa-pdf-empty-"+mode,"مرور ابزارهای پی‌دی‌اف")
+    tap("مرور ابزارهای پی‌دی‌اف")
+    tap("سنجاق کردن تصاویر به پی‌دی‌اف")
+    tap("سنجاق‌شده‌ها")
+    capture("65-fa-pdf-pinned-"+mode,"برداشتن سنجاق تصاویر به پی‌دی‌اف")
+    raw=read_ui();cx,cy=bounds(find(raw,"فضای کار")[0])
+    w,h,c,rows=decode_png((OUT/("65-fa-pdf-pinned-"+mode+".png")).read_bytes())
+    assert cx>w/2,"PDF workspace segments are not RTL"
+    tap("برداشتن سنجاق تصاویر به پی‌دی‌اف")
+    capture("65-fa-pdf-cleared-"+mode,"مرور ابزارهای پی‌دی‌اف")
+    print("PASS: Persian RTL PDF pin and unpin in",mode,"theme",flush=True)
+
 if __name__=="__main__":
     # This dedicated disposable AVD starts with default System theme. Set
     # Android light explicitly before onboarding; no user data is involved.
@@ -528,6 +545,6 @@ if __name__=="__main__":
         modes = ({"theme-light":"no","theme-dark":"yes"}[sys.argv[sys.argv.index("--mode")+1]],)
     for mode in modes:
         settings_catalog(locale="fa", mode=mode)
-    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio, compression_lab_studio, duplicate_studio, ocr_studio, color_studio, gallery_studio, image_preview_studio):
+    for check in (cutter, draw, curves, ai_studio, collage, compare_studio, watermark_studio, stitch_studio, stack_studio, split_studio, markup_studio, rename_studio, edit_exif_studio, privacy_studio, compression_lab_studio, duplicate_studio, ocr_studio, color_studio, gallery_studio, image_preview_studio, pdf_pin_studio):
         for mode in modes:
             check(mode)

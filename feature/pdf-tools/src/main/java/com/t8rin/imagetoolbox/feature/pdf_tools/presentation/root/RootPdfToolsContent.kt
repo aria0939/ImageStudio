@@ -18,6 +18,7 @@
 package com.t8rin.imagetoolbox.feature.pdf_tools.presentation.root
 
 import android.net.Uri
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -51,6 +52,7 @@ import com.t8rin.imagetoolbox.core.resources.Icons
 import com.t8rin.imagetoolbox.core.resources.R
 import com.t8rin.imagetoolbox.core.resources.icons.FileOpen
 import com.t8rin.imagetoolbox.core.resources.icons.ArrowBack
+import com.t8rin.imagetoolbox.core.resources.icons.Bookmark
 import com.t8rin.imagetoolbox.core.ui.utils.content_pickers.rememberFilePicker
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoir
 import com.t8rin.imagetoolbox.core.ui.theme.GlassNoirTheme
@@ -72,10 +74,22 @@ fun RootPdfToolsContent(component: RootPdfToolsComponent) {
 private fun PdfStudioBody(component: RootPdfToolsComponent) {
     var query by rememberSaveable { mutableStateOf("") }
     var catalog by rememberSaveable { mutableStateOf(false) }
+    var pinned by rememberSaveable { mutableStateOf(false) }
     var selectedGroup by rememberSaveable { mutableStateOf<PdfStudioGroup?>(null) }
     val context = LocalContext.current
     val searching = catalog && WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val options = Screen.PdfTools.options
+    // Private local tool identifiers only; never save PDF URIs or document data.
+    val preferences = remember(context) { context.getSharedPreferences("studio_pdf_pins", Context.MODE_PRIVATE) }
+    var pinnedIds by remember(preferences) {
+        mutableStateOf(preferences.getStringSet("tool_ids", emptySet()).orEmpty().toSet())
+    }
+    val pinnedOptions = options.filter { it.id.toString() in pinnedIds }
+    fun togglePin(screen: Screen) {
+        val id = screen.id.toString()
+        pinnedIds = if (id in pinnedIds) pinnedIds - id else pinnedIds + id
+        preferences.edit().putStringSet("tool_ids", pinnedIds).apply()
+    }
     val filtered = options.filter { screen ->
         (selectedGroup == null || pdfStudioGroup(screen) == selectedGroup) &&
             (query.isBlank() || context.getString(screen.title).contains(query.trim(), ignoreCase = true) ||
@@ -93,7 +107,7 @@ private fun PdfStudioBody(component: RootPdfToolsComponent) {
     )
 
     val goBack: () -> Unit = {
-        if (catalog) { catalog = false; query = ""; selectedGroup = null }
+        if (catalog || pinned) { catalog = false; pinned = false; query = ""; selectedGroup = null }
         else component.onGoBack()
     }
     BackHandler(enabled = !showSelectionPdfPicker, onBack = goBack)
@@ -112,16 +126,35 @@ private fun PdfStudioBody(component: RootPdfToolsComponent) {
             }
         }
         if (!searching) StudioJellyGrid(
-            labels = listOf(stringResource(R.string.studio_pdf_workspace), stringResource(R.string.studio_pdf_catalog)),
-            selectedIndex = if (catalog) 1 else 0,
-            columns = 2,
+            labels = listOf(stringResource(R.string.studio_pdf_workspace), stringResource(R.string.studio_pdf_catalog), stringResource(R.string.studio_pdf_pinned)),
+            selectedIndex = if (pinned) 2 else if (catalog) 1 else 0,
+            columns = 3,
             onSelect = { index ->
                 catalog = index == 1
+                pinned = index == 2
                 if (!catalog) { query = ""; selectedGroup = null }
             }
         )
-        key(catalog) {
-            if (!catalog) {
+        key(catalog, pinned) {
+            if (pinned) {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 12.dp)) {
+                    item {
+                        GlassPanel(Modifier.fillMaxWidth(), surface = GlassSurface.Hero, radius = GlassNoir.HeroRadius) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(stringResource(R.string.studio_pdf_pinned_count, pinnedOptions.size), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.studio_pdf_pin_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (pinnedOptions.isEmpty()) Button(onClick = { pinned = false; catalog = true }, modifier = Modifier.fillMaxWidth().heightIn(min = GlassNoir.Touch)) {
+                                    Text(stringResource(R.string.studio_pdf_browse_tools))
+                                }
+                            }
+                        }
+                    }
+                    items(pinnedOptions, key = { it.id }) { screen ->
+                        PdfCatalogRow(screen, true, onOpen = { component.onNavigate(screen) }, onPin = { togglePin(screen) })
+                    }
+                }
+            } else if (!catalog) {
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 8.dp)) {
                     item {
@@ -211,17 +244,8 @@ private fun PdfStudioBody(component: RootPdfToolsComponent) {
                         if (groupOptions.isNotEmpty()) {
                             item { Text(stringResource(group.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
                             items(groupOptions, key = { it.id }) { screen ->
-                                GlassPanel(Modifier.fillMaxWidth(), radius = GlassNoir.TileRadius, onClick = { component.onNavigate(screen) }) {
-                                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        Icon(screen.icon ?: Icons.Rounded.FileOpen, null, tint = GlassNoir.pdfAccent, modifier = Modifier.size(30.dp))
-                                        Column(Modifier.weight(1f)) {
-                                            Text(stringResource(screen.title), fontWeight = FontWeight.Bold)
-                                            Text(stringResource(screen.subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                        }
-                                    }
-                                }
+                                PdfCatalogRow(screen, screen.id.toString() in pinnedIds,
+                                    onOpen = { component.onNavigate(screen) }, onPin = { togglePin(screen) })
                             }
                         }
                     }
@@ -302,6 +326,31 @@ private fun pdfStudioGroup(screen: Screen): PdfStudioGroup = when (screen) {
     is Screen.PdfTools.Protect, is Screen.PdfTools.Unlock, is Screen.PdfTools.SanitizePdf,
     is Screen.PdfTools.Metadata -> PdfStudioGroup.Secure
     else -> PdfStudioGroup.ViewConvert
+}
+
+@Composable
+private fun PdfCatalogRow(screen: Screen, pinned: Boolean, onOpen: () -> Unit, onPin: () -> Unit) {
+    val title = stringResource(screen.title)
+    GlassPanel(Modifier.fillMaxWidth(), radius = GlassNoir.TileRadius, onClick = onOpen) {
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 5.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GlassPanel(radius = 14.dp) {
+                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                    Icon(screen.icon ?: Icons.Rounded.FileOpen, null, tint = GlassNoir.pdfAccent, modifier = Modifier.size(26.dp))
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.Bold)
+                Text(stringResource(screen.subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+            IconButton(onClick = onPin) {
+                Icon(if (pinned) Icons.Rounded.Bookmark else Icons.Outlined.Bookmark,
+                    contentDescription = stringResource(if (pinned) R.string.studio_pdf_unpin_tool else R.string.studio_pdf_pin_tool, title),
+                    tint = if (pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }
 
 @Composable

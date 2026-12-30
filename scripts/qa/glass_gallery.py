@@ -919,16 +919,17 @@ def seed_pdf():
     adb("push",str(path),"/sdcard/Download/StudioQA-remove.pdf")
     adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file:///sdcard/Download/StudioQA-remove.pdf")
 
-def pdf_remove_pages():
+def pdf_remove_pages(quick=False, already_open=False):
     seed_pdf()
-    launch_home()
-    tap("PDF Studio")
-    tap("PDF tools")
-    tap("Search PDF tools")
-    adb("shell","input","text","Remove%sPDF%spages")
-    adb("shell","input","keyevent","KEYCODE_BACK")
-    # Search text and card title are identical; select the observed card subtitle.
-    tap("Remove specific pages from PDF document")
+    if not already_open:
+        launch_home()
+        tap("PDF Studio")
+        tap("PDF tools")
+        tap("Search PDF tools")
+        adb("shell","input","text","Remove%sPDF%spages")
+        adb("shell","input","keyevent","KEYCODE_BACK")
+        # Search text and card title are identical; select the observed card subtitle.
+        tap("Remove specific pages from PDF document")
     capture("19-remove-pdf-empty","Start with a file")
     tap("Pick file to start")
     time.sleep(2)
@@ -946,9 +947,20 @@ def pdf_remove_pages():
             adb("shell","input","text","StudioQA-remove")
     tap("StudioQA-remove.pdf")
     capture("19-remove-pdf-loaded","Select pages to remove")
-    scroll_dialog_to("Page 2")
-    tap("Page 2")
-    capture("19-remove-pdf-marked","Page 2")
+    if quick:
+        scroll_dialog_to("Quick selection");tap("Quick selection")
+        tap("Remove odd pages")
+        capture("65-pdf-odd-marked","Pages to remove")
+        raw=read_ui()
+        for label, expected in [("Pages to keep","1"),("Pages to remove","2")]:
+            lx,ly=bounds(find(raw,label)[0])
+            assert any(abs(bounds(n)[0]-lx)<95 and 0<ly-bounds(n)[1]<70 for n in find(raw,expected)),f"{label} did not update to {expected}"
+        tap("Quick selection");tap("Remove even pages")
+        capture("65-pdf-even-marked","Pages to remove")
+    else:
+        scroll_dialog_to("Page 2")
+        tap("Page 2")
+    capture("19-remove-pdf-marked","Page 2" if not quick else "Pages to remove")
     # Android UIAutomator exposes the Compose page card as a plain View
     # (checkable=false even after selection). The actual UI changes its
     # keep/remove counts to 2/1 and enables Save, as observed in the device
@@ -981,7 +993,34 @@ def pdf_remove_pages():
             verified=("StudioQA Page 1" in extracted and "StudioQA Page 3" in extracted and "StudioQA Page 2" not in extracted)
             if verified: break
     assert verified, "Export did not retain exactly original pages 1 and 3"
+    (OUT/("65-pdf-parity-output.txt" if quick else "19-pdf-output.txt")).write_bytes(original+b"\n"+extracted.encode())
     print("PASS: actual 2-page PDF verified, selected page removed, original file SHA unchanged",flush=True)
+
+def pdf_pin_studio():
+    launch_home();tap("PDF Studio")
+    tap("Pinned");capture("65-pdf-empty-pins","Browse PDF tools")
+    tap("Browse PDF tools")
+    tap("Pin Images to PDF")
+    capture("65-pdf-pin-images","Unpin Images to PDF")
+    tap("Search PDF tools")
+    adb("shell","input","text","Remove%sPDF%spages")
+    adb("shell","input","keyevent","KEYCODE_BACK")
+    tap("Pin Remove PDF pages")
+    tap("Pinned")
+    capture("65-pdf-two-pins","Pinned tools · 2")
+    assert find(read_ui(),"Unpin Images to PDF") and find(read_ui(),"Unpin Remove PDF pages")
+    # Real cold restart: only the tool identifiers persist, not navigation or documents.
+    launch_home();tap("PDF Studio");tap("Pinned")
+    capture("65-pdf-pins-restored","Pinned tools · 2")
+    tap("Unpin Images to PDF")
+    capture("65-pdf-single-pin","Pinned tools · 1")
+    assert not find(read_ui(),"Images to PDF")
+    tap("Remove PDF pages")
+    pdf_remove_pages(quick=True, already_open=True)
+    launch_home();tap("PDF Studio");tap("Pinned")
+    tap("Unpin Remove PDF pages")
+    capture("65-pdf-pin-cleared","Browse PDF tools")
+    print("PASS: native pin/unpin, cold restart persistence, pinned navigation, odd/even replacement and exact PDF export",flush=True)
 
 def jpeg_dimensions(data):
     import struct
@@ -3041,8 +3080,9 @@ def main(lane=None):
     seed_photos()
     adb("shell","pm","grant",PKG,"android.permission.READ_MEDIA_IMAGES")
     failed=[]
-    routes = [("image-preview-studio",image_preview_studio),("gallery-studio",gallery_studio),("color-studio",color_studio),("ocr-studio",ocr_studio),("duplicate-studio",duplicate_studio),("compression-lab-studio",compression_lab_studio),("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
+    routes = [("pdf-pin-studio",pdf_pin_studio),("image-preview-studio",image_preview_studio),("gallery-studio",gallery_studio),("color-studio",color_studio),("ocr-studio",ocr_studio),("duplicate-studio",duplicate_studio),("compression-lab-studio",compression_lab_studio),("privacy-studio",privacy_studio),("edit-exif-studio",edit_exif_studio),("markup-studio",markup_studio),("split-studio",split_studio),("stack-studio",stack_studio),("stitch-studio",stitch_studio),("watermark-studio",watermark_studio),("compare-studio",compare_studio),("collage-studio",collage_studio),("ai-studio",ai_studio),("curves-studio",curves_studio),("ready-to-upload",ready_to_upload),("batch-studio",batch_studio),("tools",tools),("native-multi-picker",native_multi_picker),("legacy-tool-picker",legacy_tool_picker),("workflow-menu-gallery",workflow_menu_and_gallery),("pdf-entry-audit",audit_remaining_pdf_entries),("compress-export",compress_and_export),("editor",editor),("compare",compare),("pdf-workspace",pdf_create),("pdf-remove-pages",pdf_remove_pages),("resize-convert",lambda: conversion_workspace("Resize and Convert","resize-convert")),("limits",lambda: conversion_workspace("Resize by Limits","limits")),("format",lambda: conversion_workspace("Format Conversion","format")),("image-cutting",image_cutting),("background-remover",background_remover),("filter-studio",filter_studio),("draw-studio",draw_studio),("native-batch-rename",batch)]
     lanes = {
+        "gallery-pdf": {"pdf-pin-studio"},
         "gallery-preview": {"image-preview-studio"},
         "gallery-browse": {"gallery-studio"},
         "gallery-color": {"color-studio"},

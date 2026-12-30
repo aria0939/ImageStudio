@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_pdf_pinned">Pinned</string>
+    <string name="studio_pdf_pinned_count">Pinned tools · %1$d</string>
+    <string name="studio_pdf_pin_hint">Pin your most-used PDF tools in the catalogue. Your shortcuts stay on this device.</string>
+    <string name="studio_pdf_browse_tools">Browse PDF tools</string>
+    <string name="studio_pdf_pin_tool">Pin %1$s</string>
+    <string name="studio_pdf_unpin_tool">Unpin %1$s</string>
+    <string name="studio_pdf_quick_selection">Quick selection</string>
+    <string name="studio_pdf_remove_even">Remove even pages</string>
+    <string name="studio_pdf_remove_odd">Remove odd pages</string>
+</resources>
