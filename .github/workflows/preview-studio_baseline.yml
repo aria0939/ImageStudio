@@ -1,0 +1,132 @@
+name: ImageStudio Image Preview baseline
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - redesign/glass-noir
+    paths:
+      - '.github/workflows/preview-studio_baseline.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/redesign/glass-noir'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: Prepare emulator and unchanged application
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0' 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | avdmanager create avd --force --name imagestudio-preview-studio --package 'system-images;android-35;google_apis;x86_64'
+          if ! command -v 7zz > /dev/null && ! command -v 7z > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y 7zip
+          fi
+          bash ./gradlew :app:assembleFossDebug --no-daemon --build-cache --max-workers=3 -Pkotlin.daemon.jvmargs=-Xmx4g
+      - name: Capture actual existing Image Preview
+        run: |
+          set -euo pipefail
+          qa="$RUNNER_TEMP/preview-studio-baseline"
+          mkdir -p "$qa"
+          "$ANDROID_HOME/emulator/emulator" -avd imagestudio-preview-studio -no-window -no-audio -no-snapshot -gpu software -no-boot-anim > "$qa/emulator.log" 2>&1 &
+          emu_pid=$!
+          trap 'adb emu kill || true; wait "$emu_pid" || true' EXIT
+          timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          apk="$(find app/build/outputs/apk/foss/debug -name '*-x86_64-debug.apk' -print -quit)"
+          test -n "$apk"
+          adb install -r -g "$apk"
+          adb shell cmd locale set-app-locales ru.tech.imageresizershrinker.debug --user 0 --locales en
+          adb shell wm size 393x873
+          adb shell wm density 160
+          python3 -c 'import PIL' || python3 -m pip install --break-system-packages Pillow
+          python3 - "$qa" <<'PY'
+          import sys,time,hashlib,xml.etree.ElementTree as ET,re
+          from pathlib import Path
+          from PIL import Image
+          sys.path.insert(0,"scripts/qa")
+          import glass_gallery as g
+          qa=Path(sys.argv[1])
+          base="/sdcard/Pictures/StudioInspect/"
+          landscape=qa/"StudioInspect-Landscape.png"
+          portrait=qa/"StudioInspect-Portrait.png"
+          square=qa/"StudioInspect-Square.png"
+          g.fixture_png(landscape,0)
+          img=Image.open(landscape)
+          img.transpose(Image.Transpose.ROTATE_90).save(portrait)
+          img.crop((0,0,512,512)).save(square)
+          files=[landscape,portrait,square]
+          paths=[base+f.name for f in files]
+          g.adb("shell","mkdir","-p",base)
+          for f,p in zip(files,paths):
+              g.adb("push",str(f),p)
+              g.adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+p)
+          time.sleep(3)
+          g.adb("shell","pm","grant",g.PKG,"android.permission.READ_MEDIA_IMAGES")
+          sha=g.adb("shell","sha256sum",*paths)
+          try:
+              g.launch_home();g.tap("Tools",bottom=True);g.tap("Find a tool")
+              g.adb("shell","input","text","Image%sPreview")
+              g.adb("shell","input","keyevent","KEYCODE_BACK")
+              g.tap("Image Preview",bottom=True)
+              g.wait_for("Choose your source")
+              g.snapshot("preview-intake")
+              g.tap("Pick image to start")
+              g.wait_for(landscape.name)
+              for f in files:g.tap(f.name)
+              g.snapshot("preview-picker-selection")
+              g.tap("Pick",bottom=True)
+              g.wait_for("Images: 3 · Selected: 0")
+              g.snapshot("preview-loaded")
+              # Tap actual grid cell containing its native PNG badge.
+              root=ET.fromstring(g.read_ui())
+              parents={child:parent for parent in root.iter() for child in parent}
+              # Element from find() may be a separate tree; use equivalent node.
+              node=next(n for n in root.iter("node") if n.get("text")=="PNG")
+              cell=None
+              while node in parents:
+                  node=parents[node]
+                  rect=tuple(map(int,re.findall(r"\d+",node.get("bounds",""))))
+                  if node.get("clickable")=="true" and len(rect)==4 and rect[2]-rect[0]>75 and rect[3]-rect[1]>75:
+                      cell=node;break
+              assert cell is not None,"Native preview grid cell not found"
+              x,y=g.bounds(cell);g.adb("shell","input","tap",str(x),str(y))
+              time.sleep(3);g.snapshot("preview-inspected")
+              g.adb("shell","input","keyevent","KEYCODE_BACK")
+              g.wait_for("Images: 3 · Selected: 0")
+              g.tap("Select all")
+              g.wait_for("Images: 3 · Selected: 3")
+              g.snapshot("preview-selected")
+              assert g.find(g.read_ui(),"Edit") and g.find(g.read_ui(),"Share")
+              g.tap("Clear selection")
+              g.wait_for("Images: 3 · Selected: 0")
+              g.snapshot("preview-cleared")
+              assert sha==g.adb("shell","sha256sum",*paths),"Original fixture changed"
+              (qa/"preview-evidence.txt").write_bytes(sha)
+          except Exception:
+              g.snapshot("preview-failure")
+              raise
+          PY
+      - name: Upload baseline screenshots and UI evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: glass-preview-studio-baseline
+          path: ${{ runner.temp }}/preview-studio-baseline/
+          if-no-files-found: warn
+          retention-days: 7
